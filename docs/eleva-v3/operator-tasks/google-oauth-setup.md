@@ -30,6 +30,16 @@ pnpm check:google-oauth
 | Calendar connect    | `linkSocial` + calendar scopes               |
 | Token storage       | Better Auth `account` (`encryptOAuthTokens`) |
 
+Signing in asks Google for name, email and picture only, and Google shows
+its consent screen the first time only. Connecting a calendar is the one
+place that asks for the calendar scopes, for offline access and for the
+consent screen each time (`CALENDAR_OAUTH_PARAMS` in `@eleva/auth`), because
+Google returns a refresh token only then. So from 2026-12-02 a new refresh
+token is stored only when an expert connects a calendar, not at each
+sign-in. Tokens stored before that stay where they are, also for people who
+never connected a calendar, until the account is disconnected or deleted:
+the change removes none.
+
 **Do not register** stale paths (removed from the environment matrix):
 
 - `…/calendar/oauth/google/callback`
@@ -133,6 +143,9 @@ Stamp only after a **live** Google round-trip. Implicit Google linking is **on**
 - [ ] Open account login (local gateway or `https://dev.eleva.care` / prod)
 - [ ] Network: `accounts.google.com` → `…/auth/callback/google`
 - [ ] Happy path (new Google e-mail): signup → session cookie lands
+- [ ] Sign out and sign in again with the same Google account: Google goes
+      straight back to Eleva (at most its account chooser), with no consent
+      screen and no calendar permission asked
 - [ ] Same-email link: Eleva user with password/magic-link/passkey and **no**
       Google `account` row → Continue with Google (same verified e-mail) →
       Google account linked + session (not `account_not_linked`)
@@ -147,7 +160,10 @@ Keep docs as **waived / unproven**. This is engineering evidence only.
 - [ ] Expert practice → `/{orgSlug}/calendars`
 - [ ] **Connect Google** → consent shows calendar scopes → return to page
 - [ ] Integration syncs (`google-calendar`); refresh token present
-      (`prompt=consent` + `accessType=offline` in auth server)
+      (the connect call sends `prompt=consent` + `access_type=offline`)
+- [ ] The expert signs out and in again with that Google account, waits an
+      hour, and busy times still load (the refresh token survived a
+      sign-in that brought none)
 - [ ] Toggle `use_for_busy` + set destination calendar
 - [ ] Busy block on that Google calendar shrinks public slots (freeBusy)
 - [ ] Optional: second Google account; only enabled busy sources affect slots
