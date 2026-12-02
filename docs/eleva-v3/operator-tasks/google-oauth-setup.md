@@ -34,8 +34,11 @@ Signing in asks Google for name, email and picture only, and Google shows
 its consent screen the first time only. Connecting a calendar is the one
 place that asks for the calendar scopes, for offline access and for the
 consent screen each time (`CALENDAR_OAUTH_PARAMS` in `@eleva/auth`), because
-Google returns a refresh token only then. A refresh token is therefore kept
-for experts who connected a calendar, not for everyone who signed in.
+Google returns a refresh token only then. So from 2026-12-02 a new refresh
+token is stored only when an expert connects a calendar, not at each
+sign-in. Tokens stored before that stay where they are, also for people who
+never connected a calendar, until the account is disconnected or deleted:
+the change removes none.
 
 **Do not register** stale paths (removed from the environment matrix):
 
