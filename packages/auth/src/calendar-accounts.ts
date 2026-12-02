@@ -8,7 +8,10 @@ const PROVIDER_TO_SLUG = {
 } as const
 
 const CALENDAR_SCOPE_HINTS: Record<keyof typeof PROVIDER_TO_SLUG, string[]> = {
-  // `calendar.events` also matches the narrower `calendar.events.owned`.
+  // `calendar.events` is found inside the two scopes a connection needs to
+  // be of any use, `calendar.events.freebusy` and `calendar.events.owned`
+  // (`CALENDAR_OAUTH_SCOPES`). `calendar.readonly` is here for accounts
+  // connected before 2026-11-16, when Eleva asked for the broader pair.
   google: ["calendar.readonly", "calendar.events"],
   microsoft: ["Calendars.ReadWrite"],
 }
@@ -19,7 +22,14 @@ function isCalendarProvider(
   return providerId === "google" || providerId === "microsoft"
 }
 
-function hasCalendarScope(providerId: string, scope: string | null): boolean {
+/**
+ * Whether the permissions stored for an account make it a calendar
+ * connection: any one hint, found anywhere in the stored list.
+ */
+export function hasCalendarScope(
+  providerId: string,
+  scope: string | null
+): boolean {
   if (!isCalendarProvider(providerId)) return false
   const granted = scope ?? ""
   return CALENDAR_SCOPE_HINTS[providerId].some((hint) => granted.includes(hint))
