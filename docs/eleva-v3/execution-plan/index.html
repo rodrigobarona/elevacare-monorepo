@@ -887,8 +887,8 @@ Plan: docs/eleva-v3/execution-plan/phases/NN-&lt;slug&gt;.md
 <td>1, 2</td>
 </tr>
 <tr>
-<td>WorkOS Vault records must be decrypted before WorkOS is cancelled</td>
-<td>Export + checksum in Phase 14 before any WorkOS account closure</td>
+<td>The MVP&#39;s session notes open only with the MVP&#39;s own encryption key</td>
+<td>The operator hands the key to the Phase 14 tool before the MVP&#39;s hosting is retired (14.15); notes are checksummed there</td>
 <td>14</td>
 </tr>
 <tr>
@@ -1131,8 +1131,10 @@ against a vendor.</p>
 </tbody></table>
 <p>Two more to confirm with a person, not in code:</p>
 <ul>
-<li>The MVP snapshot in <code>_context/clone-repo/</code> is the WorkOS version, while an older note says
-production runs Clerk. Nobody has confirmed what production runs (F-02).</li>
+<li><strong>Answered on 2026-12-02 (founder): production runs Clerk.</strong> The MVP snapshot in
+<code>_context/clone-repo/</code> is the WorkOS version: a move that was planned and then dropped, so
+it is not the source for the migration. What this changes is under Phase 14 in section 8
+(F-02).</li>
 <li><code>execution-plan/README.md</code> says branch protection needs one human approval. The pull requests
 of 2026-11-21 merged without one (F-13).</li>
 </ul>
@@ -1155,7 +1157,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-02</td>
-<td>What does the production MVP run today (Clerk or WorkOS), and who grants a read-only database role and the provider&#39;s export?</td>
+<td>Answered in part on 2026-12-02: production runs Clerk. Still open: who grants a read-only role on the MVP database and Clerk&#39;s user export?</td>
 <td>14.3 onward</td>
 </tr>
 <tr>
@@ -1217,6 +1219,11 @@ them, and stops at the one that does.</p>
 <td>F-14</td>
 <td>Book an EU penetration test, and choose the DPO provider.</td>
 <td>Phase 15 gate</td>
+</tr>
+<tr>
+<td>F-17</td>
+<td>The MVP sells session packs, used up with a promotion code. v3 has no packs. What does someone with sessions left in a pack get at the move?</td>
+<td>14.11, 14.12</td>
 </tr>
 </tbody></table>
 <p><strong>DPO</strong> (ids start with P, for privacy; <code>D-NN</code> stays the name of the decision gates in the README)</p>
@@ -1350,6 +1357,10 @@ them, and stops at the one that does.</p>
 <tr>
 <td>O-6</td>
 <td>Staging evidence still owed: pay to payout (Phase 06) and the two-browser session with webhooks (Phase 09).</td>
+</tr>
+<tr>
+<td>O-15</td>
+<td>Google&#39;s review of v3&#39;s calendar access is open. Checklist: <code>operator-tasks/google-oauth-setup.md</code>.</td>
 </tr>
 </tbody></table>
 <h2 id="remaining-roadmap--5-order-of-work"><a class="anchor" href="#remaining-roadmap--5-order-of-work" aria-label="Link to section">#</a>5. Order of work</h2>
@@ -2197,6 +2208,48 @@ zone; one schedule per person; no status on a meeting; no practice country, lang
 or licence fields; calendar tokens that are dropped (experts reconnect); files in storage that
 Phase 14 does not mention; and no consent table. References <code>05-auth/12</code> and <code>13</code> cover &quot;set a new
 password&quot; and &quot;reconnect your calendar&quot;; Mobbin had no &quot;we have moved&quot; screen.</p>
+<p><strong>Corrected on 2026-12-02: that list was read from the wrong source.</strong> The snapshot in
+<code>_context/clone-repo/</code> is the WorkOS version, a move that was planned and dropped. Production
+runs Clerk (founder, F-02). Each point above is checked again against the real MVP in 14.3,
+before any mapper is written. What was read that day, in the schema and code on <code>main</code> of
+<code>eleva-care-app</code> and in Clerk&#39;s dashboard, without running anything against its database:</p>
+<ul>
+<li><strong>People.</strong> About 15 accounts in all. The people who book have none: they exist as the
+guest&#39;s name and email on a meeting, and as the buyer&#39;s on a pack purchase. The mappers
+decide what a past guest becomes in v3, and nobody gets a sign-in they never had (P-05
+covers their consent).</li>
+<li><strong>Sign-in.</strong> Email (a code or a link), a password, and Google as the only social sign-in.
+Clerk holds the passwords; 14.6 still moves people without one, as planned, and with this
+few accounts a new password or a sign-in link is the simpler path. A username is required,
+which feeds the public names of 14.9.</li>
+<li><strong>Google ids</strong> come from Clerk&#39;s user export (N2). Google describes the id as unique among
+all Google accounts, so it should be the same in v3&#39;s own Google Cloud project; 14.8 checks
+one account on staging before it relies on that.</li>
+<li><strong>Roles are not in the database.</strong> They are in Clerk&#39;s public metadata, one of <code>user</code>,
+<code>top_expert</code>, <code>community_expert</code>, <code>lecturer</code>, <code>admin</code> or <code>superadmin</code>. The export of N2
+must carry them: 14.7 and 14.14 need them for the workspace, the plan and the commission
+(A-02), and staff accounts follow F-03. The plan itself is on the person&#39;s row, as Stripe
+subscription fields.</li>
+<li><strong>No organizations.</strong> They are switched off in Clerk, so there are no memberships to move:
+every expert becomes the owner of their own practice (14.7).</li>
+<li><strong>Every table is keyed on Clerk&#39;s user id</strong> (<code>clerkUserId</code>), which the id map of 14.4 keeps.</li>
+<li><strong>Session notes</strong> are encrypted by the MVP itself (AES-256-GCM, with one key from its
+environment), not by a vault service. 14.15 needs that key from the operator, handed over
+as a secret, and no longer depends on any provider&#39;s account staying open.</li>
+<li><strong>Tables.</strong> Production&#39;s schema has ten that the snapshot lacks: <code>session_packs</code>,
+<code>pack_purchases</code>, <code>booking_requests</code>, <code>short_links</code>, <code>expert_billing_profiles</code>,
+<code>platform_fee_invoices</code>, <code>campaign_expert_notes</code>, <code>campaign_recipients</code>,
+<code>email_unsubscribes</code> and <code>stripe_processed_events</code>. It lacks ten that the snapshot has
+(organizations, memberships, roles, applications, setup, subscription plans and events,
+commissions, plan eligibility, an audit log). The inventory of 14.3 decides which are
+moved. Three need an owner now: packs (F-17); <code>platform_fee_invoices</code>, which 14.12 should
+read for the legacy invoice rows; and <code>email_unsubscribes</code>, which must reach v3&#39;s
+suppression list before the welcome email of 14.23.</li>
+</ul>
+<p>N1 is half done: what production runs is known, and the read-only role is what is left
+(F-02). The Phase 14 file and ADR-019 still describe the WorkOS version as the source: the
+identity export, the vault client and its key, the lint exception for that SDK. They are
+corrected in the slice that writes the inventory (14.3), not here.</p>
 <h3 id="remaining-roadmap--phase-15-launch"><a class="anchor" href="#remaining-roadmap--phase-15-launch" aria-label="Link to section">#</a>Phase 15: launch</h3>
 <table>
 <thead>
@@ -2267,8 +2320,9 @@ on staging.</li>
 <li><strong>Records (10):</strong> the DPO&#39;s sign-off on retention and on the AI-processing copy (P-07).</li>
 <li><strong>Offer builder (04B):</strong> the human evidence was waived, so it is unproven, not proven.</li>
 <li><strong>Others:</strong> the SMS sender&#39;s EU setup, the consent banner&#39;s languages and its five browser
-journeys, Google&#39;s review of the sign-in screen (on staging until cutover), and the draft
-banners on three marketing pages (design slices D3.3 and D3.4).</li>
+journeys, Google&#39;s review of v3&#39;s calendar access (open since 2026-11-16, on
+<code>dev.eleva.care</code> until the cutover; O-15), and the draft banners on three marketing pages
+(design slices D3.3 and D3.4).</li>
 </ul>
 <h2 id="remaining-roadmap--10-design-open-slices-and-saved-references"><a class="anchor" href="#remaining-roadmap--10-design-open-slices-and-saved-references" aria-label="Link to section">#</a>10. Design: open slices and saved references</h2>
 <p>The design plan (<code>design-audit/plan.json</code>) has 21 slices open:</p>
@@ -2497,7 +2551,8 @@ suppress an address, with an <code>email.suppressed</code> event our webhook doe
 <li>Anything running: no browser, no database, no Stripe, Neon, Sentry or Vercel account.</li>
 <li>Whether the Stripe products, portal and webhooks exist in any account, and which API version
 is deployed.</li>
-<li>What the production MVP database holds: counts, quality, time zones, which provider.</li>
+<li>What the production MVP database holds: counts, quality, time zones. Which provider it runs
+was settled on 2026-12-02: Clerk (F-02).</li>
 <li>The statuses in sections 6 to 8 beyond the six findings checked by hand. They come from
 reviewer agents reading code, with a file for each; treat a surprising row as a lead.</li>
 <li>Sizes and the order of waves: they are a proposal for the founder to change.</li>
@@ -3294,7 +3349,8 @@ cookie-only POST -&gt; 403 <code>CSRF_ORIGIN_MISMATCH</code>; tossed/duplicate s
 row-count parity script prints <code>auth.* == main.*</code> for users, orgs, memberships; every FK
 validated (<code>pg_constraint.convalidated = true</code>).</li>
 <li><input disabled="" type="checkbox"> <code>requireApiAuth()</code> accepts: cookie session; <code>Authorization: Bearer &lt;session token&gt;</code>;
-<code>x-api-key</code> created via <code>apiKey</code> plugin scoped to an org; JWT from <code>/auth/token</code> verified
+<code>x-api-key</code> created via <code>apiKey</code> plugin (owned by a person since slice 12.5, not scoped to an
+org); JWT from <code>/auth/token</code> verified
 via JWKS (Bearer value routed by shape: compact JWS -&gt; JWT verifier, anything else -&gt;
 session-token verifier). JWTs are short-lived (<code>15m</code>) and <strong>non-revocable</strong> (JWKS only;
 no session-table check). After <code>revoke-other-sessions</code>, cookie/opaque bearer of that
@@ -3500,7 +3556,9 @@ PR 02.1 — server + schema + API:
    (b) Authorization: Bearer &lt;token&gt;: if the value is a compact JWS (three base64url segments,
    kid header) verify it as a JWT with JWKS from /auth/jwks (jwt plugin), otherwise verify it as
    a Better Auth session token (bearer plugin) — one discriminator, two verifiers, never both;
-   (c) x-api-key (apiKey plugin -&gt; referenceId = orgId; an API key sent as Bearer is rejected).
+   (c) x-api-key (apiKey plugin; since Better Auth 1.7 a key names one owner in `referenceId`, here a
+   person, and the workspace comes from `x-eleva-org` or the owner&#39;s default one: decision log
+   2026-11-22, slice 12.5; an API key sent as Bearer is rejected).
    Before verifying anything, count the credential sources present (cookie, Authorization,
    x-api-key); if more than one is present return 400 AMBIGUOUS_CREDENTIALS (audited) — never
    pick the first match. Return { userId, orgId, roles, capabilities, authMode }. Unit tests:
