@@ -173,8 +173,8 @@ overrides:
   '@modelcontextprotocol/sdk': ^1.32.2
   body-parser: ^2.4.0
   brace-expansion@5: ^5.0.12
-  cross-spawn@7: ^7.1.0
   browserslist: ^4.29.5
+  cross-spawn@7: ^7.1.2
   dompurify: ^3.4.17
   engine.io: ^6.6.12
   fast-uri: ^3.1.9
