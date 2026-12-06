@@ -143,6 +143,529 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
 - Owner: engineering (the gate); the founder (every approval line)
 - Related: ADR-019; `execution-plan/phases/15-launch-cutover.md`
   (section B of the prompt); `operator-tasks/scripts-catalog.md`
+### 2026-11-23: The public site gets its own track, a full rethink and a seven-seat panel (active)
+
+- **Decision (founder, 2026-11-23):** the public site (homepage, expert
+  explorer and profile, checkout, marketing, landing and content pages) is
+  its own track, Track E, worked in its own thread and worktree. Every design
+  choice on it is open: "ALL design changes are possible. From the brand
+  colors to the website, image, ALL, rethink all." The voice stays. The logo
+  stays unless the founder asks for a new one (the founder named colours,
+  the website and images; the logo is this entry's reading, to be confirmed).
+- **Scope split.** Track E owns D3.1 to D3.4, D2.3, D2.4, D6.1, checkout and
+  thank-you polish, and the content pages. Track D keeps the signed-in
+  product (D2.5, D4, D5, D7.6 to D7.8). Recorded in
+  `execution-plan/remaining-roadmap.md` section 5. A change to a shared
+  package that would alter a dashboard is agreed in the pull request first.
+- **Research saved (no product code in this change).** A six-seat panel
+  searched Mobbin and Awwwards:
+  - 119 new Mobbin reference entries in `_context/mobbin/library/`: homepage (14),
+    explorer (8), profile (10), booking funnel (19), marketing pages (11),
+    trust and legal (16), and two new surfaces, `14-content-pages` (17) and
+    `15-brand-art-direction` (24).
+  - 23 Awwwards-recognised sites in `_context/awwwards/library/`, each with
+    screenshots of the live site and, for Sites of the Day, the jury scores
+    Awwwards published. `_context/awwwards/evaluation.md` records how the
+    Awwwards jury scores, with a source beside every fact.
+  - 16 new findings: BRAND-01 to BRAND-07, HOME-12, DISC-10, PROF-15,
+    BOOK-22 to BOOK-25, TRUST-17. Each is assigned to a slice in
+    `design-audit/plan.json`, which gains Phase 8 (D8.1 a brand direction,
+    D8.2 checkout on a phone, D8.3 content pages).
+  - `design-audit/brand-directions.md`: three brand directions with
+    palettes, type, imagery and calculated contrast. **Proposed, not
+    chosen.** The founder chooses after seeing them on real pages (D8.1).
+  - `design-audit/voice-notes.md`: ten writing rules with a before and after.
+    Some "after" lines carry facts nobody has confirmed (how often the
+    newsletter goes out, a reply time, a fee example in euros); each is
+    marked and must be true before it ships.
+- **The panel for the public site** is `design-audit/judges-panel.md`: seven
+  blind seats (Awwwards jury, UI, UX, UX writing, GDPR, compliance and
+  accessibility, security), each 8.5 or more to pass. The Awwwards seat uses
+  Awwwards' four parameters and weights (design 40%, usability 30%,
+  creativity 20%, content 10%).
+- **One choice to confirm with the founder.** The Sites of the Day in the
+  library scored 7.11 to 7.73 on Awwwards' own scale, and an Honorable
+  Mention needs 6.5. An 8.5 on that scale is above every winner we saved. So
+  the Awwwards seat gives two numbers: one on the panel's scale (8.5 means
+  "stands beside the saved references"), which is the gate, and an honest
+  estimate on Awwwards' scale, which is recorded and is not a gate.
+- **Not proven, and limits.**
+  - Nothing was built or captured, so no judge has scored anything yet.
+  - Awards, dates and scores were copied from Awwwards pages on 2026-11-23.
+    Sixteen of the 23 sites are Honorable Mentions, which publish no scores.
+    Two entries (11 and 23) were awarded for an earlier design than the one
+    captured; five have changed their hero since the award. Each entry says so.
+  - No well-known women's health brand has an Awwwards award in the listings
+    searched, and Mobbin has no menopause, pelvic health or midwifery site.
+    Those references are structural.
+  - Twenty-one of the 24 brand references were checked from Mobbin's
+    previews, three at full size.
+  - The content pages have references and criteria but no captures or
+    findings yet.
+  - The checklists in `judges-panel.md` name EU laws and WCAG criteria as
+    review prompts. They are not legal advice and no lawyer has read them.
+  - Reference screenshots belong to their owners. **Founder, 2026-11-23:
+    keep them in a private library shared across projects.** Done the same
+    day: `rodrigobarona/design-references` (private) holds every reference
+    from this repository, 401 catalogued entries. The 200 screenshots added
+    by this change were taken out of it before merge and live only there;
+    the notes and links stay here, and the audit page reads images from
+    `_context/design-references` when the library is linked. Screenshots
+    committed to `main` before that date are still public here, and stay in
+    its history whatever is done next; removing them from the working tree
+    is the founder's call, because the other tracks save references the
+    same way.
+- Owner: founder (direction, brand choice), Track E thread (work).
+- Related: `design-audit/judges-panel.md`, `design-audit/brand-directions.md`,
+  `design-audit/voice-notes.md`, `design-audit/plan.json` (Phase 8),
+  `execution-plan/remaining-roadmap.md` (section 5).
+- Next review: when the founder has chosen a brand direction (D8.1).
+### 2026-12-02: Signing in with Google asks once; only a calendar connection asks for consent and offline access (active)
+
+- Why: the founder's rule is that a member signs in with Google without
+  being asked for calendar access, and calendar access is asked only from
+  an expert's "connect calendar" step. The scopes already followed it. The
+  consent screen did not: the Google provider carried `prompt: "consent"`
+  and `accessType: "offline"`, which Better Auth sends on every Google
+  flow. A member met Google's consent screen at each sign-in, and Eleva
+  kept a refresh token for everyone who signed in with Google, with no use
+  for it.
+- Change: the provider has neither option. The calendar connection sends
+  both itself, as `additionalParams` on `linkSocial`
+  (`CALENDAR_OAUTH_PARAMS` in `@eleva/auth/client`, beside the scopes).
+  Better Auth 1.7 documents per-request parameters for this case. What an
+  expert sees when connecting a calendar is the same as before.
+- What follows:
+  - Sign-in: Google shows consent the first time only. No `prompt` is
+    sent, so a person with one Google session is not shown the account
+    chooser either. `prompt: "select_account"` on the provider would always
+    show it; not chosen, as the shortest path is Google's default.
+  - Fewer tokens held: a new sign-in stores an access token that lasts
+    about an hour and no refresh token. Refresh tokens stored before this
+    change stay until the account is disconnected or deleted.
+  - An expert who signs in with the Google account whose calendar is
+    connected keeps the connection. Better Auth leaves a stored refresh
+    token alone when a sign-in brings none (`handleOAuthUserInfo` drops
+    undefined token fields), and the sign-in sends
+    `include_granted_scopes=true`, so the fresh access token still covers
+    the calendar.
+  - Adding Google as a way to sign in from the account's Security page
+    sends no extra parameters, so it shows no consent screen after the
+    first time.
+- Proof: `packages/auth/src/server/auth-google.memory.test.ts` drives the
+  real configuration and reads the address a browser is sent to, for
+  sign-in, the calendar connection, the Security page link and Outlook.
+  Two of its nine tests fail on the configuration before this change.
+- Not proven: a round trip through Google itself (the consent screen as a
+  person sees it; a stored refresh token still working after a later
+  sign-in). The steps are in `operator-tasks/google-oauth-setup.md`, steps
+  6 and 7, for `dev.eleva.care`.
+- Supersedes: the provider line in the copy-paste prompt of
+  `execution-plan/phases/02-better-auth-foundation.md`, which still shows
+  both options on the provider. The phase file is left as written.
+- Owner: engineering
+- Reference: `packages/auth/src/server/auth.ts` (`socialProviders`),
+  `packages/auth/src/client.ts`,
+  `apps/expert/src/app/expert/[orgSlug]/calendars/calendar-manager.tsx`
+### 2026-12-02: The MVP runs Clerk; the migration reads the real MVP, not the snapshot (F-02, in part) (active)
+
+- Decision (founder, 2026-12-02): the MVP in production uses Clerk. A move
+  to WorkOS was planned and then dropped, and v3 uses Better Auth (ADR-017).
+  Three things that are not to be mixed: the MVP is Clerk, v3 is Better
+  Auth, and the copy in `_context/clone-repo/eleva-care-app` is the dropped
+  WorkOS version.
+- Evidence, read on 2026-12-02 without changing anything: the site at
+  `eleva.care` serves a Clerk live key; Clerk's production instance has
+  `eleva.care` as its primary domain and had active users that month;
+  `main` of `eleva-care-app` depends on `@clerk/nextjs`, and its schema is
+  keyed on `clerkUserId`.
+- What changes: the snapshot is not the source for Phase 14. Two of
+  ADR-019's constraints describe the dropped version and not production
+  (`needs-review` for those two, the rest of the ADR stands): "passwords
+  cannot be exported", and "records sit in a vault that must be decrypted
+  before the provider is cancelled". In production the MVP encrypts session
+  notes itself with a key from its environment, so 14.15 needs that key
+  from the operator and waits on no provider.
+- Recorded in `execution-plan/remaining-roadmap.md`: section 3 (answered),
+  F-02 (narrowed), section 8 under Phase 14 (people, sign-in, roles, Google
+  ids, notes, the tables that differ), section 12, and the risk table of
+  `execution-plan/README.md`.
+- New question for the founder, F-17: the MVP sells session packs, used up
+  with a promotion code, and v3 has no packs. v3 also refuses a promotion
+  code that covers the whole price.
+- Still open, and the founder's (F-02): who grants a read-only role on the
+  MVP's database, and Clerk's user export. The export must carry the
+  Google ids and the role in each person's public metadata, because roles
+  are not in the database.
+- Not done here: the Phase 14 file and ADR-019 still describe the dropped
+  version as the source. They are corrected with the inventory (14.3),
+  before any mapper is written.
+- Left out on purpose: Clerk's application and instance identifiers. The
+  operator has them; this repository is public.
+- Owner: founder (decision, access) + engineering (plan)
+- Reference: `execution-plan/remaining-roadmap.md`,
+  `execution-plan/phases/14-mvp-migration.md`,
+  `adrs/ADR-019-mvp-migration-and-cutover.md`
+
+### 2026-12-02: v3 keeps its own Google Cloud project; Google's review of calendar access is open (active)
+
+- Founder, 2026-12-02: Eleva has two Google Cloud projects, kept apart. The
+  MVP's holds the client that Clerk uses. v3's own holds the Better Auth
+  client, and its review by Google is open. Follows the two entries of
+  2026-11-16 (narrower Google access; verification prep), whose "not yet"
+  for the submission is now done: it was sent on 2026-11-16.
+- Why they stay apart: Google reviews one list of scopes per project, and
+  the MVP's declares broad calendar scopes that v3 neither needs nor could
+  justify; a permission given to one client counts for every client in the
+  same project, so a shared project would hand v3 what people granted the
+  MVP; and the cap of 100 users for an unverified app is counted over a
+  project's life and cannot be reset.
+- Tracked as O-15 in `execution-plan/remaining-roadmap.md`. The steps
+  (while the review is open, at the cutover, when the MVP retires) are in
+  `operator-tasks/google-oauth-setup.md`.
+- When the MVP retires: its Google client is deleted, then its project.
+  Nothing is carried into v3.
+- Owner: founder (Google Cloud console) + engineering (guide)
+- Reference: `operator-tasks/google-oauth-setup.md`,
+  `packages/auth/src/client.ts` (`CALENDAR_OAUTH_SCOPES`)
+### 2026-11-23: The roadmap after a night of seven slices, and a database over its allowance, production included (active)
+
+- `execution-plan/remaining-roadmap.md` is updated to `main` at `3a4bec75`.
+  Merged since the review of 2026-11-21: 13.2 (#456), 13.3 (#457), 12.5
+  (#458), 11.7 (#459), 13.28 (#460), 13.4 (#461), 12.6 (#462). The
+  review's findings 1 to 4 and 7 are fixed. Eight slices are open and
+  wait to merge: 12.7 (#463), 14.2 (#465), 13.34 (#466), 13.18 (#467),
+  13.10 (#468), 13.13 (#469), 13.5 (#470), 14.22 (#471).
+- **The database is over its monthly allowance, and production is on
+  it.** One Neon project on the free plan holds production, development
+  and the pull-request branches. Since about 02:45 UTC on 2026-11-23
+  every branch answers "exceeded the quota": production reads that are
+  not cached fail with a 500, nothing local that needs a database runs,
+  and every pull request's database job fails, so nothing merges until
+  the plan is changed or the new period begins on 1 December (O-2).
+- **This entry first said production reads worked. They did not.** The
+  read used to check was one the API answers from its cache. An uncached
+  read and production's logs showed the failure; lesson 21 is rewritten
+  around that.
+- **The cause was measured afterwards** (Neon's API and production's
+  logs, read only): production's own branch used 92.6 of the 110.5
+  compute-hours of the period, because the job that runs every minute
+  keeps its compute awake: sixteen days around the clock since 2026-11-07,
+  about 180 hours in a month by itself. The night's runs brought the stop
+  forward; left as it was it returns about the 18th of every month
+  without them. Slice 13.35 (#474) is the fix.
+- New for people, in the roadmap's section 4: F-15 (the rules an API key
+  must follow before one can be made again), F-16 (whether a key may read
+  a staff queue), P-08 (who reads and reviews the staff access log), the
+  interim sentence staff read (P-03), prorated seat charges on first
+  sync (A-03), and seven operator actions (O-7 to O-13).
+- Six lessons (17 to 22): score every fix again; a recorded read happens
+  only when a person asks; tell the browser how long, not when; prove it
+  in the real app; production shares the database allowance, and a cached
+  answer is not a check; say what was written and not run.
+- Owner: engineering (the plan); operator (O-2 first); founder, DPO and
+  accountant (their rows)
+- Related: `execution-plan/remaining-roadmap.md`
+### 2026-11-23: The MVP's signed-in addresses go to their new place (14.22) (active)
+
+- Problem: in the MVP an expert's pages sat at the root of the site
+  (`/appointments`, `/booking/schedule`, `/setup`). In v3 the first word of
+  an address is a public profile unless it is reserved, and `appointments`,
+  `booking`, `register` and `unauthorized` were not. An old bookmark opened
+  "page not found", and an expert could have taken one of those words as a
+  username and received everyone's old links.
+- Change (Phase 14.22): `@eleva/config/legacy-private-routes` is the map,
+  and the gateway answers each with a redirect before it decides which
+  app the address belongs to (after its three older redirects: retired
+  locales, `for-organizations`, and the public pages of Phase 4).
+
+  | The MVP's address                                                                    | Goes to                             |
+  | ------------------------------------------------------------------------------------ | ----------------------------------- |
+  | `/appointments`, `/booking`, `/setup`, `/events`, `/settings`, and everything under  | `/dashboard`                        |
+  | `/profile`, `/appointment`, `/receipt`, `/receipts`, `/payment`, `/meet`, and under  | `/dashboard`                        |
+  | `/unauthorized`, `/sign-in`                                                          | `/dashboard`                        |
+  | `/sign-out`, `/sign-up`                                                              | `/logout`, `/signup`                |
+  | `/register`                                                                          | `/signup`                           |
+  | `/register?expert=true` (its "become an expert" button)                              | `/account/workspaces/create/expert` |
+  | `/unsubscribe`                                                                       | `/account/notifications`            |
+  | any page under `/dashboard` (`/dashboard/subscription`)                              | `/dashboard`                        |
+  | `/account/identity`, `/account/verification`                                         | `/dashboard`                        |
+  | `/account/schedule`, `/account/earnings`, `/account/payments`, `/account/connect`    | `/dashboard`                        |
+  | any page under `/account/security` (`password`, `sessions`, `two-factor`, `devices`) | `/account/security`                 |
+  | `/account/billing/receipts`, `retry`, `multibanco`, `refunds`                        | `/account/billing`                  |
+  | `/account/profile`                                                                   | `/account/settings`                 |
+
+- **Why `/dashboard` and not the page itself.** In v3 each practice has its
+  own address (`/expert/{slug}`), which only the session knows.
+  `/dashboard` sends a signed-in person to their own practice or Space, and
+  anyone else to sign in. An old link to one person's record goes there
+  too: v3 has no page at that old address. `/unauthorized` and `/sign-in`
+  go there and not straight to the sign-in page, so a person who is signed
+  in is not shown a sign-in form. `/sign-out` goes to v3's own page, which
+  asks before signing anyone out.
+- **Addresses that were never pages of the MVP.** Its pages were
+  `/appointments`, `/booking`, `/setup`, `/register`, `/unauthorized`,
+  `/dashboard/subscription`, `/dashboard/widgets-kitchen-sink` and
+  `/account/identity`. Every other row was
+  written by its code without a page behind it: `/sign-in` (where its
+  sign-out sent a person), `/events` (its notice of a coming payout), `/settings`
+  (its calendar connection), `/profile`, `/appointment`, `/receipt`,
+  `/receipts`, `/payment` and `/meet` (what its emails linked to when the
+  sender gave no address), `/unsubscribe` (the foot of its emails), and
+  the `/account/...` addresses other than `identity` (its notices and its
+  payment webhooks). Two more are words it set aside and its settings
+  named, with nothing of its own writing them: `/sign-up` goes to
+  `/signup` and `/sign-out` to `/logout`. Which of those emails and notices were in fact sent
+  was not checked; each now lands on the page in v3 that covers the same
+  thing.
+- **The list is what a read of the code found, and a test repeats the
+  read.** Every address that begins a quoted text in the MVP's code (505 files),
+  alone or after the site's own address, is read by the test. Each must be moved, answered by v3, or named in the test as
+  something that is not a signed-in address, with what it is: its API
+  routes, its email template files, two folders its robots file names,
+  the route its error reports went through, a permission entry with no
+  page (`/partner`), sample data in an email preview (`/providers`), the
+  ends of addresses written after another address, and
+  two public addresses that Phase 4's map does not have (`/services/...`
+  from its footer, `/become-partner`).
+- **Every answer is a 302, none is permanent.** These were pages behind a
+  sign-in, so a permanent answer gains nothing in search, and a browser
+  that kept one could never be told otherwise if v3 wants the address one
+  day (`/unsubscribe` is the likeliest).
+- The query is dropped, once the rule has read it. The one thing read is
+  `expert=true` on `/register`, which every "Get started" button on the
+  MVP's become-an-expert page carried. The plan named beside it
+  (`plan=community-paygo`) is lost: in v3 a new expert starts on the basic
+  plan and can change it later.
+- Every first word in the first seven rows is a reserved username, taken
+  from the map itself. Fifteen were not reserved before: `appointments`,
+  `booking`, `events`, `register`, `unauthorized`, `sign-in`, `sign-out`,
+  `sign-up`, `profile`, `appointment`, `receipt`, `receipts`, `payment`,
+  `meet` and `unsubscribe`. The roadmap's rule for the move (14.9, not
+  built) is that a reserved name stops the run, so a person in the MVP
+  who has one of these as a username will have to be handled there.
+- The address where a person starts a work organization is now built in
+  one place, `createWorkspacePath()` in `@eleva/config/routing`, used by
+  this map, the two public pages that link to it and the picker. The page
+  that answers it checks the kind against the same list.
+- Left alone, because v3 answers the same address: `/login`, `/onboarding`,
+  `/dashboard`, `/account`, `/account/billing`, `/account/notifications`,
+  `/account/security`. `/admin/*` goes to the staff console's own host,
+  where the MVP's five staff pages (`categories`, `payments`,
+  `payments/{id}`, `subscriptions`, `users`) are "page not found": the
+  console has clinics and partners today. The MVP's public addresses were
+  done in Phase 4 (`public-site-parity`).
+- The tests read four things from the repository: the MVP's route list
+  (a signed-in page that is neither moved nor named as one v3 answers
+  fails); every quoted address in the MVP's code (as above); the account
+  app's own folders (a destination that is not a page there fails, and so
+  does any page there that the rule would move); and the public site's
+  own folders, with the gateway's lists (a moved first word that is live
+  fails). The build cache counts all four as inputs of these tests.
+- Not checked: whether a person in v3 already has one of the fifteen
+  words as a username (the database was not answering; their profile
+  would stop opening while their card stayed in the list of experts, so
+  this is one read to make before the merge); that each address v3
+  "answers at the same path" shows the same thing as the MVP's did
+  (`/account/billing` is a different page now); what a visitor sees one
+  step after each destination, other than by reading the code; and
+  nothing was run in a browser, so there are no rows for these in
+  `e2e/legacy-urls.spec.ts`.
+- Known limit: the gateway does not look at an address with a dot in it,
+  so `/appointments/a.b` is "page not found". No address the MVP wrote
+  has one.
+- A reserved word is now refused as an organization's address on every
+  way of creating one (`orgCreateViolation` in `@eleva/auth`), so a call
+  made straight to the auth server cannot take `events` or `dashboard`
+  either. The product's own way never proposed one. No seed, fixture or
+  test in the repository uses one.
+- Left for later: the database's own list of reserved words
+  (`reserved_public_handles()`, written once in migration 0027) has none
+  of these fifteen, nor the twenty other words reserved since, and the
+  list of experts does not leave a reserved name out (a profile under one
+  does not open). Each needs its own change. And the two public addresses
+  above (`/services/...`, `/become-partner`) belong in Phase 4's map.
+- Owner: engineering
+- Related: `execution-plan/remaining-roadmap.md` (14.22, 14.9);
+  `packages/config/src/public-site-parity.ts`;
+  `packages/config/src/reserved-usernames.ts`
+### 2026-11-23: Sign-in limits are Eleva's own, and a person is told how long to wait (13.5) (working, numbers for the founder to confirm)
+
+- Before: the limiter on `/auth/*` ran on Better Auth's numbers and on
+  those of each plugin, which change with a release. The plan named two
+  paths that Better Auth 1.7 does not have (`/magic-link`,
+  `/forget-password`). A person held by the limiter read "Too many
+  attempts. Wait a minute and try again", whatever the wait was, and on two
+  screens read Better Auth's English sentence in every language.
+- Change (Phase 13.5): `packages/auth/src/server/rate-limit-rules.ts` is the
+  one table of limits, with the reason for each. Each is `max` requests in
+  `window` seconds, for one IP on one path, counted in Redis from the first
+  request (a fixed window).
+
+  | What                             | Path                                                                   | Now                | Before                  |
+  | -------------------------------- | ---------------------------------------------------------------------- | ------------------ | ----------------------- |
+  | Password sign-in                 | `/sign-in/email`                                                       | 10 a minute        | 3 in 10 s               |
+  | Sign-in link, send               | `/sign-in/magic-link`                                                  | 5 a minute         | same                    |
+  | Google or Microsoft, start       | `/sign-in/social`                                                      | 20 a minute        | 3 in 10 s               |
+  | Sign-up                          | `/sign-up/email`                                                       | 5 a minute         | 3 in 10 s               |
+  | Links opened from an email       | `/magic-link/verify`, `/verify-email`                                  | 30 a minute        | 5 a minute; 100 in 10 s |
+  | Emails on request                | `/request-password-reset`, `/send-verification-email`, `/change-email` | 3 a minute         | 3 a minute; 3 in 10 s   |
+  | A password set or asked again    | `/reset-password`, `/verify-password`, `/change-password`              | 5 a minute         | 100 in 10 s; 3 in 10 s  |
+  | Second step, code by email       | `/two-factor/send-otp`                                                 | 3 a minute         | 3 in 10 s               |
+  | Second step, the rest            | `/two-factor/*`                                                        | 10 a minute a path | 3 in 10 s               |
+  | Passkey                          | `/passkey/verify-authentication`                                       | 20 a minute        | 100 in 10 s             |
+  | An invitation to an organization | `/organization/invite-member`                                          | 20 a minute        | 100 in 10 s             |
+  | Everything else                  | (default)                                                              | 100 in 10 s        | same                    |
+
+- **What shaped the numbers.** A clinic is one office address, and a mobile
+  network puts many members behind one: a limit has to slow a script, not
+  stop ten colleagues signing in with their passwords at nine. What sends
+  an email is tighter, so a full office asking for sign-in links at once
+  can be asked to wait a minute. Each path has its own count, so someone
+  held on one can still use another: a sign-in link, Google, a passkey. Nobody
+  waits more than a minute for what they do themselves. A link opened from
+  an email gets room, because refused there a person lands on a bare page
+  of the API. The numbers are a judgement, not a measurement: **for the
+  founder to confirm (F-08)**, the password and sign-in-link ones first.
+- **Tighter over time, looser in a burst.** Over a minute nothing got
+  looser where something is guessed: password tries go from at most 18 a
+  minute to 10, second-step emails from 18 to 3, and a new password and a
+  password re-check, which had no real limit, to 5. In a burst it is
+  looser: ten password tries can arrive at once, and twenty across the end
+  of one minute and the start of the next, where three and six could
+  before. The second step keeps the plugin's own guard: five tries for one
+  code, and a 15-minute lock after ten wrong ones.
+- **What a refused caller is told.** The answer (HTTP 429) now has the code
+  `RATE_LIMITED`, the seconds in its body (`retryAfter`) and in a standard
+  `Retry-After` header that a browser on another origin may read. The
+  sign-in screens say the number: "To keep accounts safe, we pause this
+  step after several tries in a short time. You can try again in 1
+  minute." On the sign-in screen it adds "Meanwhile, you can sign in
+  another way." It names a rule, not a fault: from an office, the tries may be a
+  colleague's. It is one fixed sentence, so a screen reader says it once.
+  The second step's own lock (ten wrong codes) is said as 15 minutes.
+  Sign-in, sign-up, the sign-in link and its "send again", the password
+  reset, both second-step screens and the password change all use it, in
+  three languages. In Security it is a toast that stays as long as the
+  wait, up to a minute.
+- Two faults found on the way and fixed: the Google button spun for ever
+  when it was refused, with nothing said; and "send again" restarted its
+  own 30 seconds when it had been told to wait longer.
+- The wait said is the whole window, so it is never too short, and can be
+  longer than what is really left.
+- Tests drive the real limiter on Eleva's own configuration, with the same
+  way of counting as production: each rule's number passes, the next is
+  refused with the wait, another address is not held up, and the wait
+  ends. They fail when a rule names a path the installed Better Auth does
+  not serve, and when any of its 92 endpoints has neither a rule nor a
+  written reason to be on the default, so a release that adds one asks for
+  a decision. Four groups are on the default as a whole (organization,
+  staff, API keys, passkeys): a new endpoint inside one of those is not
+  asked about.
+- **Not built, and it matters.** The limiter knows the address a request
+  comes from, not the account it is about. Someone with many addresses can
+  keep trying one account's password (Better Auth 1.7 counts failures for
+  the second step only), and one address can send about sixteen emails a
+  minute to one inbox (sign-in links, password resets, verification and
+  sign-up each have their own count). OWASP and NIST both ask for a count on the account.
+  A limit for each account and each inbox is its own slice.
+- Also not built: a page of our own for a link from an email that is
+  refused (today: a bare answer on the API's address); a time left that is
+  exact, not the whole window.
+- **Not proven:** nothing was run in a browser, and there is no before and
+  after capture. The sentence appears in the alert that every auth form
+  already has. The limiter is off on a developer's machine, as before.
+- Design references: `_context/mobbin/library/05-auth` 14 to 16 (Surfshark
+  offers another way in; Vipps says the wait as a number, kindly; Agoda
+  keeps the countdown on the button, not in the error), with a ninth
+  judging criterion.
+- Read before building: the installed Better Auth 1.7.18 source (the
+  limiter, its defaults, each plugin's rules, the 429), OWASP's
+  Authentication Cheat Sheet and ASVS 5.0 V6, NIST SP 800-63B-4, what Clerk
+  and Supabase document, NN/g and GOV.UK on error messages.
+### 2026-11-23: Code scanning and a bill of materials in CI (13.13) (active)
+
+- Change (Phase 13.13), two parts.
+- **Code scanning.** `.github/workflows/codeql.yml` runs GitHub's CodeQL on
+  every pull request, on `main`, and once a week. It scans the product's
+  TypeScript and JavaScript, and the workflow files themselves. It leaves
+  out the reference snapshots (`_context`) and the playground (`apps/poc`),
+  which hold three times as many script files as the product; the same two
+  paths are left out of Renovate and gitleaks.
+  - **It reports; it does not block.** The scan's own jobs fail when the
+    scan cannot run, not when it finds something. What it finds shows in
+    the repository's Security tab and as the check
+    "Code scanning results / CodeQL" on a pull request. That check stops a
+    merge only when a person makes it required, or adds a code scanning
+    ruleset. Neither exists today.
+  - It uses the `default` query suite (few false alarms). `security-extended`
+    is the next step once the first findings are sorted.
+  - GitHub's "default setup" for code scanning must stay off: switching it
+    on disables this workflow, and it would scan the snapshots too.
+- **Bill of materials.** `pnpm sbom:apps` (`scripts/build-sboms.mjs`) writes
+  one CycloneDX 1.7 file for each of the nine deployed apps, with a
+  manifest that names the commit and gives each file's SHA-256. A workflow
+  of its own (`.github/workflows/sbom.yml`) runs it on every pull request
+  and on `main`, and keeps the files of `main` as an artifact
+  (`sbom-{commit}`) for 90 days. It is not a job of CI, because CI cancels
+  a run of `main` that a newer one replaces, and the files of a commit that
+  was deployed would be lost.
+  - Each file lists what the app depends on in production, its own
+    packages and those it gets through the `@eleva/*` packages it uses
+    (846 to 1,134 components an app), with name, version, package URL, the
+    tarball's SHA-512 and, for about four in five, the licence.
+  - The script fails when a file does not list a package the app depends
+    on in production. That is the reason it is not one line of pnpm: asked
+    for an app alone, pnpm 11.1 leaves out everything the app gets through
+    workspace packages (the API's file had 121 components and no Stripe).
+  - It uses pnpm's own `sbom` command; no new tool or action was added.
+- **What a file is not.** It is what the lockfile resolves, not what Vercel
+  traced into a deployment, so it is larger (binaries for every platform,
+  some packages that are only peers of others, such as `vitest`). It is
+  made in CI from the commit, not by the build that deploys. It does not
+  list the Node.js runtime, the build image, hosted services or our own
+  `@eleva/*` packages. The root component names the workspace, not the
+  app. Supplier is not filled. A component's hash is of its registry
+  tarball, under `externalReferences`. The files are checked for the fields
+  named above, not against the CycloneDX schema, and packages reached only
+  through other packages are trusted to pnpm. It meets the Cyber Resilience
+  Act's wording
+  ("a commonly used and machine-readable format covering at the very least
+  the top-level dependencies"); it is not claimed to meet BSI TR-03183-2,
+  which asks for more fields.
+- Also: one test now reads every workflow and fails on an action that is
+  not pinned to a commit, on `pull_request_target`, on a workflow that does
+  not say what its token may do, and on a checkout that keeps the token
+  where no later step needs it. The placeholder CodeRabbit workflow had no
+  permissions written; it now has none granted.
+- **For a person to do (operator).**
+  - To make findings block a merge: add "Code scanning results / CodeQL"
+    to the required checks, or a code scanning ruleset. Sort the first
+    findings before doing so.
+  - Leave code scanning's default setup at "not configured".
+  - **The dependency graph is off on this repository.** With it off,
+    GitHub cannot review the dependencies a pull request adds
+    (`dependency-review-action`), and cannot export its own bill of
+    materials. That job is not in this change, because it would fail on
+    every pull request until the graph is on.
+- **First run, on its own pull request.** Both scans passed (the product
+  in 2 min 18 s, the workflows in 58 s; 2,018 files read, none from
+  `_context` or `apps/poc`). The workflows had no finding. The product had
+  one, rated high, in a test written for this slice
+  (`replace("@", ...)` changes the first `@` only): fixed here. The bills
+  of materials took 52 s.
+- Not built: signing or attesting the files (the deployment is built by
+  Vercel, so there is nothing made here to bind an attestation to); a bill
+  for a deployment as traced by the host; keeping the files longer than 90
+  days; leaving peer-only packages out of the files (pnpm 11.9 has
+  `--exclude-peers`; the repository is on 11.1).
+- Pinned: `github/codeql-action` v4.39.3. v4.39.4 was two days and 23
+  hours old, under the three days Renovate waits for.
+- Read before building: GitHub's CodeQL workflow options, query suites and
+  merge protection; pnpm's `sbom` command; the Cyber Resilience Act's Annex
+  I, ENISA's SBOM advisory, BSI TR-03183-2 and the NTIA minimum elements;
+  the OpenSSF Scorecard checks for workflows. Not run before this pull
+  request: the scan itself.
 
 ### 2026-11-23: Staff queues have pages, and reading one is on record (12.6) (active)
 

@@ -55,6 +55,9 @@ npm-debug.log*
 _context/Postman OAuth2 Credentials.json
 # Private research reports (third-party audits): keep local, never publish
 _context/HeadiHealth/
+# The private design library (rodrigobarona/design-references), cloned or
+# linked here. New third-party screenshots live there, never in this repo.
+_context/design-references
 .vercel
 
 # Turborepo
@@ -63,3 +66,6 @@ _context/HeadiHealth/
 # What a gated cutover command printed (scripts/cutover-gate.mjs): may hold
 # secrets. The operator copies what is safe into the cutover log.
 docs/eleva-v3/operator-tasks/cutover-evidence/
+
+# Bills of materials made by `pnpm sbom:apps` (kept as a CI artifact)
+sbom/
