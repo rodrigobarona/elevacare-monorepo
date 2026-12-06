@@ -62,3 +62,6 @@ _context/design-references
 
 # Turborepo
 .turbo
+
+# Bills of materials made by `pnpm sbom:apps` (kept as a CI artifact)
+sbom/

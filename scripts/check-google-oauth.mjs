@@ -2,11 +2,17 @@
 /**
  * Operator helper: print Google Cloud OAuth URIs Eleva expects and verify
  * GOOGLE_OAUTH_* + BETTER_AUTH_URL are present (never prints secret values).
+ * The scopes are read from the code that requests them, not copied here.
  *
  * Usage: pnpm check:google-oauth
  */
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
+import {
+  GOOGLE_SIGN_IN_SCOPES,
+  readGoogleCalendarScopes,
+  SCOPES_SOURCE,
+} from "./lib/google-oauth-scopes.mjs"
 
 const ROOT = path.resolve(import.meta.dirname, "..")
 
@@ -15,13 +21,7 @@ const STALE_REDIRECT_FRAGMENTS = [
   "/calendar/google/callback",
 ]
 
-const REQUIRED_SCOPES = [
-  "openid",
-  "email",
-  "profile",
-  "https://www.googleapis.com/auth/calendar.readonly",
-  "https://www.googleapis.com/auth/calendar.events",
-]
+const CALENDAR_SCOPES = readGoogleCalendarScopes(ROOT)
 
 const ENV_FILES = [".env.local", ".env"]
 
@@ -87,8 +87,16 @@ const matrices = {
 }
 
 console.log("Eleva Google OAuth — Google Cloud checklist\n")
-console.log("Consent scopes (add on OAuth consent screen):")
-for (const scope of REQUIRED_SCOPES) console.log(`  - ${scope}`)
+console.log(
+  `Scopes to declare on the project's Data access page (from ${SCOPES_SOURCE}):`
+)
+console.log("  Every Google sign-in:")
+for (const scope of GOOGLE_SIGN_IN_SCOPES) console.log(`    - ${scope}`)
+console.log("  Only when an expert connects a calendar:")
+for (const scope of CALENDAR_SCOPES) console.log(`    - ${scope}`)
+console.log(
+  "  Declare these and no others: Google reviews the list against what the app asks for."
+)
 console.log("")
 
 console.log(
