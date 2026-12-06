@@ -21,7 +21,7 @@
  *
  * Grace is how late a run may report before it counts as missed:
  * - Vercel Cron delivers at best effort and never retries, so one skipped
- *   run is expected now and then: hourly and daily jobs wait for one.
+ *   run is expected now and then: ticked and daily jobs wait for one.
  * - QStash does not skip: it retries a failed run three times over about
  *   33 minutes (12 s, 2.5 min, 30 min). Those jobs wait one hour, which is
  *   less than one missed run on purpose; the monthly one waits six.
@@ -53,14 +53,17 @@ interface ScheduledJob {
 }
 
 /**
- * The tick: its Vercel Cron schedule, period and grace. On the hour, as
- * the QStash jobs are, so that they share one waking of the database.
+ * The tick: its Vercel Cron schedule, period and grace. Every six hours
+ * before launch (founder, 2026-12-06): what a person waits for is started
+ * when it is created (`run-job-at.ts`), so the tick is only the net under
+ * it, and the database can sleep for hours. On the hour, as the QStash
+ * jobs are, so that they share one waking of the database.
  */
 const TICK_SCHEDULES = {
-  hourly: {
-    schedule: "0 * * * *",
-    periodSeconds: HOUR,
-    graceSeconds: HOUR,
+  "six-hourly": {
+    schedule: "0 */6 * * *",
+    periodSeconds: 6 * HOUR,
+    graceSeconds: 6 * HOUR,
   },
 } as const
 
@@ -99,22 +102,22 @@ export const BACKGROUND_JOBS = {
     periodSeconds: DAY,
     graceSeconds: DAY,
   },
-  "tick-hourly": tick("hourly"),
+  "tick-six-hourly": tick("six-hourly"),
 
   // Inside a tick (`apps/api/src/lib/workflow-ticks.ts`, which must list
   // the same jobs under the same cadence, or it does not compile).
-  "slot-reservation-expiry": inTick("slot-reservation-expiry", "hourly"),
-  "booking-request-expiry": inTick("booking-request-expiry", "hourly"),
-  "domain-events-publisher": inTick("domain-events-publisher", "hourly"),
-  "video-eject-retry": inTick("video-eject-retry", "hourly"),
-  "stripe-stuck-events": inTick("stripe-stuck-events", "hourly"),
-  "video-room-sweep": inTick("video-room-sweep", "hourly"),
-  "video-attendance-sweep": inTick("video-attendance-sweep", "hourly"),
-  "seat-sync-sweep": inTick("seat-sync-sweep", "hourly"),
-  "audit-outbox-drainer": inTick("audit-outbox-drainer", "hourly"),
-  "account-deletion-sweep": inTick("account-deletion-sweep", "hourly"),
-  "crm-follow-up-due": inTick("crm-follow-up-due", "hourly"),
-  "invoicing-retry": inTick("invoicing-retry", "hourly"),
+  "slot-reservation-expiry": inTick("slot-reservation-expiry", "six-hourly"),
+  "booking-request-expiry": inTick("booking-request-expiry", "six-hourly"),
+  "domain-events-publisher": inTick("domain-events-publisher", "six-hourly"),
+  "video-eject-retry": inTick("video-eject-retry", "six-hourly"),
+  "stripe-stuck-events": inTick("stripe-stuck-events", "six-hourly"),
+  "video-room-sweep": inTick("video-room-sweep", "six-hourly"),
+  "video-attendance-sweep": inTick("video-attendance-sweep", "six-hourly"),
+  "seat-sync-sweep": inTick("seat-sync-sweep", "six-hourly"),
+  "audit-outbox-drainer": inTick("audit-outbox-drainer", "six-hourly"),
+  "account-deletion-sweep": inTick("account-deletion-sweep", "six-hourly"),
+  "crm-follow-up-due": inTick("crm-follow-up-due", "six-hourly"),
+  "invoicing-retry": inTick("invoicing-retry", "six-hourly"),
 
   // QStash schedules (`infra/qstash`).
   "process-expert-transfers": {

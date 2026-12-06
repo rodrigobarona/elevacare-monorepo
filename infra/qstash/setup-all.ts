@@ -4,7 +4,7 @@
  * Use this when promoting from staging → production, after rotating
  * QStash tokens, or after migrating to a new API base URL.
  *
- * The hourly jobs share one tick (`/workflows/tick/hourly`, see
+ * The ticked jobs share one tick (`/workflows/tick/six-hourly`, see
  * `apps/api/src/lib/workflow-ticks.ts`) that Vercel Cron triggers. Nothing
  * runs more often than that on a schedule (see
  * `@eleva/config/background-jobs`). QStash keeps the daily, monthly and
@@ -41,6 +41,7 @@ const VERCEL_CRON_PATHS = [
   "/workflows/tick/minutely",
   "/workflows/tick/10min",
   "/workflows/tick/hourly",
+  "/workflows/tick/six-hourly",
   "/workflows/slot-reservation-expiry",
   "/workflows/booking-request-expiry",
   "/workflows/domain-events-publisher",

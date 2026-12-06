@@ -88,8 +88,8 @@ export function isRetryableDailyFailure(err: unknown) {
  *   long as it takes.
  * - `refused`: it answered that we may not (a changed key, a closed
  *   account). Asking more often will not change that: for a person to
- *   look at, and the hourly run.
- * - `unsure`: anything else. Tried again a few times, then hourly: it
+ *   look at, and the six-hourly run.
+ * - `unsure`: anything else. Tried again a few times, then with the six-hourly tick: it
  *   may pass, and it must not be tried for ever at a minute's pace.
  */
 export function dailyFailureKind(err: unknown): "away" | "refused" | "unsure" {

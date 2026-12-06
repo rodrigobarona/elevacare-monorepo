@@ -20,7 +20,7 @@ import { requireAuditDbEnv, requireDbEnv } from "@eleva/config/env"
  */
 
 /**
- * A ping that stalls must not hold up what waits on it (the hourly tick
+ * A ping that stalls must not hold up what waits on it (the six-hourly tick
  * dispatches its jobs after this): it gives up after a cold start's worth.
  */
 const PING_TIMEOUT_MS = 10_000

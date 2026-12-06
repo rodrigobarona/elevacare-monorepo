@@ -1,11 +1,11 @@
 /**
- * The jobs of the hourly tick (`/workflows/tick/hourly`), scheduled by
+ * The jobs of the six-hourly tick (`/workflows/tick/six-hourly`), scheduled by
  * Vercel Cron in `apps/api/vercel.json`. Daily, monthly and payout jobs
  * keep their own QStash schedules (infra/qstash).
  *
- * There is one tick, and it is hourly, on purpose: see
+ * There is one tick, every six hours, on purpose: see
  * `@eleva/config/background-jobs`. A job here is the net under its work.
- * Where a person would notice an hour, the work is started when it is
+ * Where a person would notice the wait, the work is started when it is
  * created or falls due (`./run-job-at.ts`, `./publish-domain-events.ts`).
  */
 import type { JobsInTick, TickCadence } from "@eleva/config/background-jobs"
@@ -23,7 +23,7 @@ import { POST as videoEjectRetry } from "@/app/workflows/video-eject-retry/route
 import { POST as videoRoomSweep } from "@/app/workflows/video-room-sweep/route"
 
 export const WORKFLOW_TICKS = {
-  hourly: {
+  "six-hourly": {
     "slot-reservation-expiry": slotReservationExpiry,
     "booking-request-expiry": bookingRequestExpiry,
     "domain-events-publisher": domainEventsPublisher,

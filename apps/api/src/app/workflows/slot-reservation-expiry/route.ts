@@ -23,7 +23,7 @@ export const ROUTE_POLICY = {
  * POST /workflows/slot-reservation-expiry
  *
  * When a hold lapses (one delayed run each, asked for by the reserve
- * route and by this job itself) and in the hourly tick as the net
+ * route and by this job itself) and in the six-hourly tick as the net
  * underneath: expire lapsed slot holds, cancelling still-cancelable
  * PaymentIntents first and keeping holds whose intent can still settle
  * (MB WAY `processing`).
@@ -51,7 +51,7 @@ export const POST = reportedJob(
  * This job runs hourly, and a hold lasts five minutes. So it asks to be
  * run again when the next hold lapses (the reserve route asks for the
  * first run), and once more soon when a hold could not be dealt with.
- * Nothing here can fail the run: the hourly tick is underneath.
+ * Nothing here can fail the run: the six-hourly tick is underneath.
  */
 async function comeBackForHolds(
   result: SlotExpiryResult,

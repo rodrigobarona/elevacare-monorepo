@@ -401,7 +401,7 @@ const WorkflowFailureSchema = z.union([
 
 const TickResultSchema = z.object({
   ok: z.boolean(),
-  cadence: z.enum(["hourly"]),
+  cadence: z.enum(["six-hourly"]),
   failed: z.number().int().nonnegative(),
   results: z.record(
     z.string(),
@@ -5829,7 +5829,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
         operationId: "drainAuditOutbox",
         summary: "Ship audit outbox rows",
         description:
-          "Moves audit_outbox rows to the append-only audit_events store, oldest first, until nothing is pending (up to 2,000 rows a run). Runs every hour in the hourly tick. Each shipped payload carries occurredAt, the time the event was written.",
+          "Moves audit_outbox rows to the append-only audit_events store, oldest first, until nothing is pending (up to 2,000 rows a run). Runs every six hours in the six-hourly tick. Each shipped payload carries occurredAt, the time the event was written.",
       }),
       "/workflows/check-upcoming-payouts": internalWorkflow({
         operationId: "checkUpcomingPayouts",
@@ -5878,7 +5878,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
         operationId: "notifyDueCrmFollowUps",
         summary: "Notify authors of due CRM follow-ups",
         description:
-          "Hourly in-app digest of open follow-ups past dueAt. One digest per author; payload is a count (no names or notes).",
+          "In-app digest of open follow-ups past dueAt, every six hours. One digest per author; payload is a count (no names or notes).",
       }),
       "/workflows/retention-sweep": internalWorkflow({
         operationId: "sweepRetention",
@@ -5891,7 +5891,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
           operationId: "runWorkflowTick",
           summary: "Run every job of one cadence",
           description:
-            "One Vercel Cron schedule runs every job of the tick, once an hour: nothing is scheduled more often, so that the database can sleep between runs. Runs the jobs in parallel through their own handlers; a failing job never blocks the others and is reported in results. 500 when any job failed.",
+            "One Vercel Cron schedule runs every job of the tick, every six hours: nothing is scheduled more often, so that the database can sleep between runs. Runs the jobs in parallel through their own handlers; a failing job never blocks the others and is reported in results. 500 when any job failed.",
         })
         return {
           ...item,
@@ -5899,7 +5899,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
             ...item.post!,
             requestParams: {
               path: z.object({
-                cadence: z.enum(["hourly"]),
+                cadence: z.enum(["six-hourly"]),
               }),
             },
             responses: {
@@ -5940,7 +5940,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
         operationId: "expireBookingRequests",
         summary: "Expire unanswered Request to book rows",
         description:
-          "In the hourly tick: cancel awaiting_confirmation bookings past approval_deadline_at (24 hours or session start). Full refund and slot release. Does not create a session or guest login.",
+          "In the six-hourly tick: cancel awaiting_confirmation bookings past approval_deadline_at (24 hours or session start). Full refund and slot release. Does not create a session or guest login.",
       }),
       "/workflows/stripe-stuck-events": internalWorkflow({
         operationId: "detectStuckStripeEvents",
