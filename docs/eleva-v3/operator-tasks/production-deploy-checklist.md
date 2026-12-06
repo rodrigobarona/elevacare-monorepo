@@ -39,7 +39,7 @@ DPO sign-off (AUD-028). One hourly tick runs on Vercel Cron (`apps/api/vercel.js
 nothing is scheduled more often, so that the database can sleep between runs. `elevacare-api`
 Production must have `CRON_SECRET`. Check both:
 
-- `GET /workflows/tick/hourly` without a token answers 401, not 404.
+- `GET /workflows/tick/six-hourly` without a token answers 401, not 404.
 - The `elevacare-api` Cron Jobs page lists three jobs (the hourly tick and the two daily ones) and
   shows successful runs of the tick (or a manual GET with `Authorization: Bearer $CRON_SECRET`
   answers 200). The per-minute and ten-minute ticks are gone since slice 13.35: if the page still

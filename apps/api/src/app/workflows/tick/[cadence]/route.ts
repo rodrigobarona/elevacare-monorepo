@@ -25,7 +25,7 @@ export const ROUTE_POLICY = {
  * GET|POST /workflows/tick/{cadence}
  *
  * One schedule for all the jobs instead of one per job, and one cadence,
- * hourly: nothing is scheduled more often, so that the database can
+ * every six hours: nothing is scheduled more often, so that the database can
  * sleep between runs (`@eleva/config/background-jobs`). Each job keeps
  * its own route (manual runs, tests, and the single delayed runs a job
  * asks for); the tick calls those handlers in-process, in parallel, so

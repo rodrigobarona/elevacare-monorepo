@@ -4,10 +4,10 @@ import { logError } from "@eleva/observability"
 import { publishWorkflowJob } from "./qstash-publish"
 
 /**
- * Running a job of the hourly tick at the moment it is needed.
+ * Running a job of the six-hourly tick at the moment it is needed.
  *
- * The tick is hourly so that the database can sleep (see
- * `@eleva/config/background-jobs`). Some work cannot wait an hour: a hold
+ * The tick runs every six hours so that the database can sleep (see
+ * `@eleva/config/background-jobs`). Some work cannot wait for it: a hold
  * that lapses in five minutes, a person removed from a call whose removal
  * did not go through. For those, one delayed message runs the job when
  * the work falls due. The job is the same one the tick runs: it looks at
@@ -17,7 +17,7 @@ import { publishWorkflowJob } from "./qstash-publish"
  * Nothing here throws: this is always an extra, said after the work
  * itself was done.
  */
-type TickJob = JobsInTick<"hourly">
+type TickJob = JobsInTick<"six-hourly">
 
 /** Runs are grouped to this many seconds, so many items due together send one message. */
 const GROUP_SECONDS = 30
@@ -35,7 +35,7 @@ export const JobRunSchema = z.object({
   tick: z.literal(true).optional(),
 })
 
-/** Which run this is: 0 for a first run, and whether the hourly tick sent it. */
+/** Which run this is: 0 for a first run, and whether the six-hourly tick sent it. */
 export async function whichRun(
   request: Request
 ): Promise<{ again: number; fromTick: boolean }> {
@@ -74,11 +74,11 @@ export async function runJobAt(
       deduplicationId: `${job}:${grouped}:${body.again ?? 0}`,
     })
     // Deployed with no queue set up, every one of these is lost and the
-    // work waits for the hour. Said once, so that it is not found late.
+    // work waits for the tick. Said once, so that it is not found late.
     if (sent === "inline" && process.env.VERCEL_ENV && !saidNoQueue) {
       saidNoQueue = true
       logError(
-        "[run-job-at] no queue is set up here: jobs run hourly only",
+        "[run-job-at] no queue is set up here: jobs run with the six-hourly tick only",
         new Error("QSTASH_TOKEN, WORKFLOWS_DRAIN_SECRET or API_URL is missing")
       )
     }
@@ -89,13 +89,13 @@ export async function runJobAt(
 
 /**
  * How long after a run that left work undone the next run comes: soon,
- * then further apart, then no more, and the hourly tick takes over. Each
+ * then further apart, then no more, and the six-hourly tick takes over. Each
  * step is a message and a waking of the database, so a job gets the
  * steps its work is worth.
  *
  * Putting a person out of a call they were removed from is worth the
  * most: about every minute at first, and no gap over ten minutes for the
- * whole hour until the tick. For that job the tick starts the steps
+ * first hour. For that job the tick starts the steps
  * again, so they go on for as long as someone is still to be put out.
  */
 const AGAIN_AFTER_SECONDS = {
