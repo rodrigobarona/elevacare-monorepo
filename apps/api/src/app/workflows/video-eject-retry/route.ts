@@ -37,9 +37,13 @@ export const POST = reportedJob(
       // refuses outright is not counted here: that is reported for a
       // person to look at, and tried again by the hourly run only.
       const { again, fromTick } = await whichRun(request)
-      if (result.scanned >= EJECT_RETRY_BATCH_SIZE && result.ejected > 0) {
-        // A full run that got somewhere: more people may be waiting to
-        // be put out, now, and not in a minute.
+      const fullAndMoving =
+        (result.scanned >= EJECT_RETRY_BATCH_SIZE && result.ejected > 0) ||
+        (result.capacity.scanned >= EJECT_RETRY_BATCH_SIZE &&
+          result.capacity.repaired > 0)
+      if (fullAndMoving) {
+        // A full run that got somewhere (removals or room sizes): more
+        // may be waiting, now, and not in a minute.
         await runJobAt("video-eject-retry", new Date())
       } else if (result.pending > 0 || result.capacity.pending > 0) {
         await runJobAgain("video-eject-retry", again)
