@@ -155,6 +155,183 @@ Each entry should include:
 - Related: `execution-plan/remaining-roadmap.md` (14.22, 14.9);
   `packages/config/src/public-site-parity.ts`;
   `packages/config/src/reserved-usernames.ts`
+### 2026-11-23: Sign-in limits are Eleva's own, and a person is told how long to wait (13.5) (working, numbers for the founder to confirm)
+
+- Before: the limiter on `/auth/*` ran on Better Auth's numbers and on
+  those of each plugin, which change with a release. The plan named two
+  paths that Better Auth 1.7 does not have (`/magic-link`,
+  `/forget-password`). A person held by the limiter read "Too many
+  attempts. Wait a minute and try again", whatever the wait was, and on two
+  screens read Better Auth's English sentence in every language.
+- Change (Phase 13.5): `packages/auth/src/server/rate-limit-rules.ts` is the
+  one table of limits, with the reason for each. Each is `max` requests in
+  `window` seconds, for one IP on one path, counted in Redis from the first
+  request (a fixed window).
+
+  | What                             | Path                                                                   | Now                | Before                  |
+  | -------------------------------- | ---------------------------------------------------------------------- | ------------------ | ----------------------- |
+  | Password sign-in                 | `/sign-in/email`                                                       | 10 a minute        | 3 in 10 s               |
+  | Sign-in link, send               | `/sign-in/magic-link`                                                  | 5 a minute         | same                    |
+  | Google or Microsoft, start       | `/sign-in/social`                                                      | 20 a minute        | 3 in 10 s               |
+  | Sign-up                          | `/sign-up/email`                                                       | 5 a minute         | 3 in 10 s               |
+  | Links opened from an email       | `/magic-link/verify`, `/verify-email`                                  | 30 a minute        | 5 a minute; 100 in 10 s |
+  | Emails on request                | `/request-password-reset`, `/send-verification-email`, `/change-email` | 3 a minute         | 3 a minute; 3 in 10 s   |
+  | A password set or asked again    | `/reset-password`, `/verify-password`, `/change-password`              | 5 a minute         | 100 in 10 s; 3 in 10 s  |
+  | Second step, code by email       | `/two-factor/send-otp`                                                 | 3 a minute         | 3 in 10 s               |
+  | Second step, the rest            | `/two-factor/*`                                                        | 10 a minute a path | 3 in 10 s               |
+  | Passkey                          | `/passkey/verify-authentication`                                       | 20 a minute        | 100 in 10 s             |
+  | An invitation to an organization | `/organization/invite-member`                                          | 20 a minute        | 100 in 10 s             |
+  | Everything else                  | (default)                                                              | 100 in 10 s        | same                    |
+
+- **What shaped the numbers.** A clinic is one office address, and a mobile
+  network puts many members behind one: a limit has to slow a script, not
+  stop ten colleagues signing in with their passwords at nine. What sends
+  an email is tighter, so a full office asking for sign-in links at once
+  can be asked to wait a minute. Each path has its own count, so someone
+  held on one can still use another: a sign-in link, Google, a passkey. Nobody
+  waits more than a minute for what they do themselves. A link opened from
+  an email gets room, because refused there a person lands on a bare page
+  of the API. The numbers are a judgement, not a measurement: **for the
+  founder to confirm (F-08)**, the password and sign-in-link ones first.
+- **Tighter over time, looser in a burst.** Over a minute nothing got
+  looser where something is guessed: password tries go from at most 18 a
+  minute to 10, second-step emails from 18 to 3, and a new password and a
+  password re-check, which had no real limit, to 5. In a burst it is
+  looser: ten password tries can arrive at once, and twenty across the end
+  of one minute and the start of the next, where three and six could
+  before. The second step keeps the plugin's own guard: five tries for one
+  code, and a 15-minute lock after ten wrong ones.
+- **What a refused caller is told.** The answer (HTTP 429) now has the code
+  `RATE_LIMITED`, the seconds in its body (`retryAfter`) and in a standard
+  `Retry-After` header that a browser on another origin may read. The
+  sign-in screens say the number: "To keep accounts safe, we pause this
+  step after several tries in a short time. You can try again in 1
+  minute." On the sign-in screen it adds "Meanwhile, you can sign in
+  another way." It names a rule, not a fault: from an office, the tries may be a
+  colleague's. It is one fixed sentence, so a screen reader says it once.
+  The second step's own lock (ten wrong codes) is said as 15 minutes.
+  Sign-in, sign-up, the sign-in link and its "send again", the password
+  reset, both second-step screens and the password change all use it, in
+  three languages. In Security it is a toast that stays as long as the
+  wait, up to a minute.
+- Two faults found on the way and fixed: the Google button spun for ever
+  when it was refused, with nothing said; and "send again" restarted its
+  own 30 seconds when it had been told to wait longer.
+- The wait said is the whole window, so it is never too short, and can be
+  longer than what is really left.
+- Tests drive the real limiter on Eleva's own configuration, with the same
+  way of counting as production: each rule's number passes, the next is
+  refused with the wait, another address is not held up, and the wait
+  ends. They fail when a rule names a path the installed Better Auth does
+  not serve, and when any of its 92 endpoints has neither a rule nor a
+  written reason to be on the default, so a release that adds one asks for
+  a decision. Four groups are on the default as a whole (organization,
+  staff, API keys, passkeys): a new endpoint inside one of those is not
+  asked about.
+- **Not built, and it matters.** The limiter knows the address a request
+  comes from, not the account it is about. Someone with many addresses can
+  keep trying one account's password (Better Auth 1.7 counts failures for
+  the second step only), and one address can send about sixteen emails a
+  minute to one inbox (sign-in links, password resets, verification and
+  sign-up each have their own count). OWASP and NIST both ask for a count on the account.
+  A limit for each account and each inbox is its own slice.
+- Also not built: a page of our own for a link from an email that is
+  refused (today: a bare answer on the API's address); a time left that is
+  exact, not the whole window.
+- **Not proven:** nothing was run in a browser, and there is no before and
+  after capture. The sentence appears in the alert that every auth form
+  already has. The limiter is off on a developer's machine, as before.
+- Design references: `_context/mobbin/library/05-auth` 14 to 16 (Surfshark
+  offers another way in; Vipps says the wait as a number, kindly; Agoda
+  keeps the countdown on the button, not in the error), with a ninth
+  judging criterion.
+- Read before building: the installed Better Auth 1.7.18 source (the
+  limiter, its defaults, each plugin's rules, the 429), OWASP's
+  Authentication Cheat Sheet and ASVS 5.0 V6, NIST SP 800-63B-4, what Clerk
+  and Supabase document, NN/g and GOV.UK on error messages.
+### 2026-11-23: Code scanning and a bill of materials in CI (13.13) (active)
+
+- Change (Phase 13.13), two parts.
+- **Code scanning.** `.github/workflows/codeql.yml` runs GitHub's CodeQL on
+  every pull request, on `main`, and once a week. It scans the product's
+  TypeScript and JavaScript, and the workflow files themselves. It leaves
+  out the reference snapshots (`_context`) and the playground (`apps/poc`),
+  which hold three times as many script files as the product; the same two
+  paths are left out of Renovate and gitleaks.
+  - **It reports; it does not block.** The scan's own jobs fail when the
+    scan cannot run, not when it finds something. What it finds shows in
+    the repository's Security tab and as the check
+    "Code scanning results / CodeQL" on a pull request. That check stops a
+    merge only when a person makes it required, or adds a code scanning
+    ruleset. Neither exists today.
+  - It uses the `default` query suite (few false alarms). `security-extended`
+    is the next step once the first findings are sorted.
+  - GitHub's "default setup" for code scanning must stay off: switching it
+    on disables this workflow, and it would scan the snapshots too.
+- **Bill of materials.** `pnpm sbom:apps` (`scripts/build-sboms.mjs`) writes
+  one CycloneDX 1.7 file for each of the nine deployed apps, with a
+  manifest that names the commit and gives each file's SHA-256. A workflow
+  of its own (`.github/workflows/sbom.yml`) runs it on every pull request
+  and on `main`, and keeps the files of `main` as an artifact
+  (`sbom-{commit}`) for 90 days. It is not a job of CI, because CI cancels
+  a run of `main` that a newer one replaces, and the files of a commit that
+  was deployed would be lost.
+  - Each file lists what the app depends on in production, its own
+    packages and those it gets through the `@eleva/*` packages it uses
+    (846 to 1,134 components an app), with name, version, package URL, the
+    tarball's SHA-512 and, for about four in five, the licence.
+  - The script fails when a file does not list a package the app depends
+    on in production. That is the reason it is not one line of pnpm: asked
+    for an app alone, pnpm 11.1 leaves out everything the app gets through
+    workspace packages (the API's file had 121 components and no Stripe).
+  - It uses pnpm's own `sbom` command; no new tool or action was added.
+- **What a file is not.** It is what the lockfile resolves, not what Vercel
+  traced into a deployment, so it is larger (binaries for every platform,
+  some packages that are only peers of others, such as `vitest`). It is
+  made in CI from the commit, not by the build that deploys. It does not
+  list the Node.js runtime, the build image, hosted services or our own
+  `@eleva/*` packages. The root component names the workspace, not the
+  app. Supplier is not filled. A component's hash is of its registry
+  tarball, under `externalReferences`. The files are checked for the fields
+  named above, not against the CycloneDX schema, and packages reached only
+  through other packages are trusted to pnpm. It meets the Cyber Resilience
+  Act's wording
+  ("a commonly used and machine-readable format covering at the very least
+  the top-level dependencies"); it is not claimed to meet BSI TR-03183-2,
+  which asks for more fields.
+- Also: one test now reads every workflow and fails on an action that is
+  not pinned to a commit, on `pull_request_target`, on a workflow that does
+  not say what its token may do, and on a checkout that keeps the token
+  where no later step needs it. The placeholder CodeRabbit workflow had no
+  permissions written; it now has none granted.
+- **For a person to do (operator).**
+  - To make findings block a merge: add "Code scanning results / CodeQL"
+    to the required checks, or a code scanning ruleset. Sort the first
+    findings before doing so.
+  - Leave code scanning's default setup at "not configured".
+  - **The dependency graph is off on this repository.** With it off,
+    GitHub cannot review the dependencies a pull request adds
+    (`dependency-review-action`), and cannot export its own bill of
+    materials. That job is not in this change, because it would fail on
+    every pull request until the graph is on.
+- **First run, on its own pull request.** Both scans passed (the product
+  in 2 min 18 s, the workflows in 58 s; 2,018 files read, none from
+  `_context` or `apps/poc`). The workflows had no finding. The product had
+  one, rated high, in a test written for this slice
+  (`replace("@", ...)` changes the first `@` only): fixed here. The bills
+  of materials took 52 s.
+- Not built: signing or attesting the files (the deployment is built by
+  Vercel, so there is nothing made here to bind an attestation to); a bill
+  for a deployment as traced by the host; keeping the files longer than 90
+  days; leaving peer-only packages out of the files (pnpm 11.9 has
+  `--exclude-peers`; the repository is on 11.1).
+- Pinned: `github/codeql-action` v4.39.3. v4.39.4 was two days and 23
+  hours old, under the three days Renovate waits for.
+- Read before building: GitHub's CodeQL workflow options, query suites and
+  merge protection; pnpm's `sbom` command; the Cyber Resilience Act's Annex
+  I, ENISA's SBOM advisory, BSI TR-03183-2 and the NTIA minimum elements;
+  the OpenSSF Scorecard checks for workflows. Not run before this pull
+  request: the scan itself.
 
 ### 2026-11-23: Staff queues have pages, and reading one is on record (12.6) (active)
 
