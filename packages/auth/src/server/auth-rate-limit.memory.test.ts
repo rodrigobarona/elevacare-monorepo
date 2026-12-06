@@ -280,7 +280,7 @@ describe("the rules and the installed Better Auth agree", () => {
 
   const matches = (pattern: string, path: string) =>
     pattern.includes("*")
-      ? new RegExp(`^${pattern.replace("*", "[^/]+")}$`).test(path)
+      ? new RegExp(`^${pattern.replaceAll("*", "[^/]+")}$`).test(path)
       : pattern === path
 
   it("every endpoint has a rule, or a reason to be on the default", () => {
@@ -329,7 +329,7 @@ describe("the rules and the installed Better Auth agree", () => {
     const rules = Object.keys(AUTH_RATE_LIMIT_RULES)
     for (const [index, rule] of rules.entries()) {
       if (!rule.includes("*")) continue
-      const pattern = new RegExp(`^${rule.replace("*", "[^/]+")}$`)
+      const pattern = new RegExp(`^${rule.replaceAll("*", "[^/]+")}$`)
       for (const later of rules.slice(index + 1)) {
         expect(pattern.test(later), `${later} after ${rule}`).toBe(false)
       }
