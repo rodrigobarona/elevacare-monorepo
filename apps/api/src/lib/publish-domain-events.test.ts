@@ -170,6 +170,20 @@ describe("publishDomainEventsNow", () => {
     expect(runJobAgain).toHaveBeenCalledWith("domain-events-publisher", 0)
   })
 
+  it("asks for the retry of a failed delivery even when the job goes on now", async () => {
+    publishPendingDomainEvents.mockResolvedValue({
+      ...none,
+      claimed: 25,
+      succeeded: 24,
+      failed: 1,
+    })
+    await publishDomainEventsNow()
+    // The run that goes on now cannot claim a delivery that failed less
+    // than a minute ago: the failure has its own run, later.
+    expect(runJobAt).toHaveBeenCalledTimes(1)
+    expect(runJobAgain).toHaveBeenCalledWith("domain-events-publisher", 0)
+  })
+
   it("does not ask again for a delivery that is given up on", async () => {
     publishPendingDomainEvents.mockResolvedValueOnce({
       ...none,

@@ -32,6 +32,26 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-06: The hourly jobs, after review (13.35 follow-up) (active)
+
+- Owner: founder (engineering)
+- Six findings from the review of #474, after it merged to stop the
+  per-minute job spending the month's database allowance:
+- The tick's database ping gives up after 10 seconds, so a ping that
+  hangs cannot stop that hour's jobs (`packages/db/src/ping.ts`).
+- The video job goes on at once after a full batch of room sizes that
+  got somewhere, as it already did for removals.
+- A pass of the event publisher asked for while one was ending is now
+  part of the promise `after()` waits for, so the server is not stopped
+  in the middle of it.
+- A delivery that failed gets its own retry even when the job also goes
+  on at once (in the request and in the route; the tick's own run still
+  leaves failures to the next tick).
+- Daily's failed answers keep their status when the body cannot be
+  read, so a 5xx cut short is still "away" and retried soon.
+- The entry of 2026-11-23 (13.35) now names its exception to ADR-007.
+- Related: #474, ADR-007, `apps/api/src/lib/run-job-at.ts`
+
 ### 2026-11-23: Nothing runs on a schedule more often than once an hour, so the database can sleep (13.35) (active)
 
 - Problem: the database is paid for by the time it is awake, and it goes
@@ -88,6 +108,13 @@ Each entry should include:
   other's. A route is told which run
   it is (`again`) and whether the tick sent it (`tick`), read with one
   Zod schema (`JobRunSchema`).
+- **An exception to ADR-007, named.** ADR-007 keeps QStash for periodic
+  schedules, and booking reminders were the one exception (delayed
+  messages). This adds a second: a delayed QStash message may start a
+  job that the hourly tick also runs (`runJobAt`, `runJobAgain`), to do
+  work that is due now or to try again after a failure. The job must be
+  safe to run early, late or twice, and the tick stays the net under
+  it. Durable multi-step work stays where ADR-007 puts it.
 - **Trying again after a failure, and where it stops.** A run that left
   work undone asks for the next: 90 seconds, 5 minutes, 15 minutes, then
   nothing, and the hourly tick is the next try. A run the tick started

@@ -87,7 +87,9 @@ export function publishDomainEventsNow(): Promise<void> {
     // failing) was told "one more pass" and has not had it.
     if (askedAgain) {
       askedAgain = false
-      void publishDomainEventsNow()
+      // Returned, so the `after()` task that holds this promise waits
+      // for that pass too and the server is not stopped in the middle.
+      return publishDomainEventsNow()
     }
   })
   return running
@@ -106,8 +108,10 @@ async function publish(): Promise<void> {
     // More than a request should carry: the job goes on from here, now.
     if (result.more) await runJobAt("domain-events-publisher", new Date())
     // A delivery that failed is tried again by the job, soon: a
-    // confirmation email does not wait for the next hour.
-    else if (result.failed > 0) await runJobAgain("domain-events-publisher", 0)
+    // confirmation email does not wait for the next hour. Asked even when
+    // the job goes on now: that run cannot claim a delivery that failed
+    // less than a minute ago, and does not know it failed.
+    if (result.failed > 0) await runJobAgain("domain-events-publisher", 0)
   } catch (err) {
     logError("[domain-events] publishing after the request failed", err)
   }

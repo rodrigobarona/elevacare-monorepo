@@ -33,12 +33,13 @@ export const POST = reportedJob(
       // left at 25 an hour.
       const { more, ...result } = await publishPasses(PASSES_OF_A_RUN)
       const { again, fromTick } = await whichRun(request)
-      if (more) {
-        await runJobAt("domain-events-publisher", new Date())
-      } else if (result.failed > 0 && !fromTick) {
+      if (more) await runJobAt("domain-events-publisher", new Date())
+      if (result.failed > 0 && !fromTick) {
         // A delivery that failed is due again in a minute or two, and
         // this job's own schedule is hourly: ask for the run that tries
-        // again. Not after the tick's own run: the next tick is that.
+        // again, even when the job goes on now (that run cannot claim a
+        // delivery that failed less than a minute ago). Not after the
+        // tick's own run: the next tick is that.
         await runJobAgain("domain-events-publisher", again)
       }
       return secureJson({ ok: true, ...result }, { status: 200, headers })
