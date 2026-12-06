@@ -1307,7 +1307,7 @@ them, and stops at the one that does.</p>
 </thead>
 <tbody><tr>
 <td>F-01</td>
-<td>Does v3 launch with platform-fee invoicing closed, as it is today, or does live invoicing open first? Phase 15 assumes it is open.</td>
+<td><strong>Answered 2026-12-06: live invoicing must open before launch.</strong> Platform-fee invoices (TOConline previous-API FT → finalize → Comunicar AT → Recibo → email) become a launch gate, with the accountant&#39;s sign-off and the operator steps for AT. <code>issueInvoice()</code> stays closed until that path is wired and signed.</td>
 <td>Phase 15 acceptance, the clinic plan invoice</td>
 </tr>
 <tr>
@@ -1327,7 +1327,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-05</td>
-<td>For a booking with a clinic&#39;s expert: who is paid (the clinic&#39;s account or the expert&#39;s), and when is the commission 0% (any clinic service, or only the clinic page)?</td>
+<td><strong>Answered 2026-12-06:</strong> the clinic&#39;s Stripe account is paid for a booking with one of its experts, and the commission is 0% only for bookings made through the clinic&#39;s own page.</td>
 <td>11.13, 11.17</td>
 </tr>
 <tr>
@@ -1337,7 +1337,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-07</td>
-<td>Confirm that only the owner invites or removes a clinic&#39;s admins.</td>
+<td><strong>Answered 2026-12-06:</strong> the owner and the clinic&#39;s admins may invite or remove admins; nobody may remove the owner.</td>
 <td>11.10</td>
 </tr>
 <tr>
@@ -1506,7 +1506,7 @@ them, and stops at the one that does.</p>
 </thead>
 <tbody><tr>
 <td>O-1</td>
-<td>Apply migration <code>0079</code> to the production database. Until then a staff decision works but its notice fails.</td>
+<td><strong>Done 2026-12-06:</strong> migration <code>0079</code> applied to production after a restore branch (<code>restore/pre-0079-2026-12-06</code>); the notification check now has the <code>clinic.*</code> kinds.</td>
 </tr>
 <tr>
 <td>O-2</td>
