@@ -4,6 +4,7 @@ import {
   internalWorkflowOptions,
   runInternalWorkflow,
 } from "@/lib/internal-workflow"
+import { reportedJob } from "@/lib/reported-job"
 
 export const ROUTE_POLICY = {
   auth: "internal",
@@ -14,7 +15,7 @@ export const ROUTE_POLICY = {
 /**
  * POST /workflows/video-attendance-sweep
  *
- * Every 10 minutes: sessions still `scheduled`/`live`/`room_unresolved`
+ * In the hourly tick: sessions still `scheduled`/`live`/`room_unresolved`
  * with null attendance whose Eleva join window (`endsAt + 30m`) has
  * closed get `finalizeAttendance` from participant history (empty
  * history → nobody / no_show). That is for online sessions only: a phone
@@ -30,11 +31,14 @@ export const ROUTE_POLICY = {
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
-export async function POST(request: Request) {
-  return runInternalWorkflow(request, async () =>
-    sweepEndedSessionsWithoutAttendance()
-  )
-}
+export const POST = reportedJob(
+  "video-attendance-sweep",
+  async (request: Request) => {
+    return runInternalWorkflow(request, async () =>
+      sweepEndedSessionsWithoutAttendance()
+    )
+  }
+)
 
 export async function OPTIONS(request: Request) {
   return internalWorkflowOptions(request)
