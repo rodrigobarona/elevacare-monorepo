@@ -37,11 +37,11 @@ vi.mock("@/lib/workflow-ticks", async () => {
       "all-fine": {
         "stripe-stuck-events": reportedJob("stripe-stuck-events", done),
       },
-      hourly: {},
+      "six-hourly": {},
     },
     isWorkflowTickCadence: (value: string) =>
       // "broken" is let through with no jobs behind it: a tick that breaks.
-      ["one-fails", "all-fine", "hourly", "broken"].includes(value),
+      ["one-fails", "all-fine", "six-hourly", "broken"].includes(value),
   }
 })
 
@@ -108,10 +108,10 @@ describe("what a tick reports", () => {
 
   it("a tick with no jobs still says the schedule fired", async () => {
     await POST(
-      new Request(url("hourly"), { method: "POST" }),
-      context("hourly")
+      new Request(url("six-hourly"), { method: "POST" }),
+      context("six-hourly")
     )
-    expect(reports).toEqual([["tick-hourly", "ok"]])
+    expect(reports).toEqual([["tick-six-hourly", "ok"]])
   })
 
   it("nothing for a caller who is refused", async () => {

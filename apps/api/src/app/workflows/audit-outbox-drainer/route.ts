@@ -14,8 +14,8 @@ export const ROUTE_POLICY = {
 /**
  * POST /workflows/audit-outbox-drainer
  *
- * Ships `audit_outbox` rows to the append-only audit database. Runs every
- * hour inside the hourly tick (`apps/api/src/lib/workflow-ticks.ts`, Vercel
+ * Ships `audit_outbox` rows to the append-only audit database. Runs
+ * inside the six-hourly tick (`apps/api/src/lib/workflow-ticks.ts`, Vercel
  * Cron) and drains until nothing is pending, oldest first. Also callable
  * by hand.
  *

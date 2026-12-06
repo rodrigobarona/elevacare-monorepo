@@ -55,6 +55,30 @@ Each entry should include:
 - Still open with the founder: F-02 (the MVP database role), F-03 (staff
   roles and a second approver), F-14 (penetration test, DPO provider).
 - Related: `execution-plan/remaining-roadmap.md` section 4.
+### 2026-12-06: Before launch, the tick runs every six hours (13.36) (active)
+
+- Owner: founder. Decided on 2026-12-06, when December's database
+  allowance stood at 35 of 100 compute-hours after six days.
+- **The tick is now `/workflows/tick/six-hourly`, at 00:00, 06:00, 12:00
+  and 18:00 UTC** (`apps/api/vercel.json`, `@eleva/config/background-jobs`).
+  Its twelve jobs, their period and their grace follow it. Production's
+  database wakes about four times a day for it instead of 24: roughly 3
+  to 4 compute-hours a month instead of 15.
+- **What a person waits for does not wait for it.** Holds, published
+  events and video removals were already started when created (13.35).
+  **A request to book now starts its own expiry at its deadline**
+  (`POST /bookings/confirm`). When Stripe's webhook confirms instead of
+  the browser, the tick is still the only start: such a request may lapse
+  up to six hours late. That is accepted before launch.
+- **What waits longer:** the audit drainer (audit rows reach the audit
+  store within six hours), follow-up digests, the room and attendance
+  sweeps, seat syncs, invoicing retries, and the last step of every retry
+  ladder (after about an hour of failures, the next try is the tick).
+- QStash's payout jobs keep their own schedule (every two hours) and are
+  not part of this decision.
+- Before launch: decide whether to go back to hourly (one line in
+  `TICK_SCHEDULES`), with real traffic and a paid plan in view.
+- Related: #474 (13.35), #482, `apps/api/src/lib/run-job-at.ts`
 
 ### 2026-11-23: A production change runs only on an approval the owner signed and pushed (15.2) (active)
 

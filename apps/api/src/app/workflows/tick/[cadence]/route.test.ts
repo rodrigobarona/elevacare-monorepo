@@ -18,11 +18,11 @@ const throws = vi.fn(async (): Promise<Response> => {
 vi.mock("@/lib/workflow-ticks", () => ({
   WORKFLOW_TICKS: {
     "one-fails": { "job-a": ok, "job-b": broken },
-    hourly: { "job-a": ok, "job-c": throws },
+    "six-hourly": { "job-a": ok, "job-c": throws },
     "all-fine": { "job-a": ok },
   },
   isWorkflowTickCadence: (value: string) =>
-    ["one-fails", "hourly", "all-fine"].includes(value),
+    ["one-fails", "six-hourly", "all-fine"].includes(value),
 }))
 
 const authorize = vi.fn(async (): Promise<Response | null> => null)
@@ -97,7 +97,7 @@ describe("POST /workflows/tick/{cadence}", () => {
   })
 
   it("isolates a job that throws", async () => {
-    const response = await tick("hourly")
+    const response = await tick("six-hourly")
     const body = (await response.json()) as {
       results: Record<string, { status: number }>
     }
