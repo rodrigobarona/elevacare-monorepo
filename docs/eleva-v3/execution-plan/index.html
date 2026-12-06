@@ -1017,8 +1017,8 @@ asks them. Sizes are estimates: S is under a day, M one to two days, L more.</li
 </tr>
 <tr>
 <td>Design plan (<code>design-audit</code>)</td>
-<td>18 of 39 slices merged (D0, D1, D2.1, D2.2, D5.7 to D5.9, D7.1 to D7.5).</td>
-<td>21 slices (section 10).</td>
+<td>18 of 42 slices merged (D0, D1, D2.1, D2.2, D5.7 to D5.9, D7.1 to D7.5).</td>
+<td>24 slices (section 10).</td>
 </tr>
 </tbody></table>
 <p>Numbers on <code>main</code>: 166 route handlers, 80 main migrations (<code>0000</code> to <code>0079</code>), 33 Playwright
@@ -1586,7 +1586,17 @@ per-minute job spends the new allowance at six compute-hours a day.</li>
 development and pull-request branches, so that they cannot stop production.</li>
 </ul>
 <h2 id="remaining-roadmap--5-order-of-work"><a class="anchor" href="#remaining-roadmap--5-order-of-work" aria-label="Link to section">#</a>5. Order of work</h2>
-<p>Four tracks run side by side, one open pull request each, three open in total.</p>
+<p>Five tracks run side by side, one open pull request each.</p>
+<p><strong>Track E is its own thread and its own worktree</strong> (since 2026-11-23). It owns every public
+page in <code>apps/web</code>: the homepage (D3.1, D3.2), become an expert (D3.3), for clinics and About
+(D3.4), the expert explorer and the public profile (D2.4, D2.3), the trust centre and legal
+pages (D6.1), checkout and thank-you polish, and the content pages (newsletter, podcast,
+community, evidence-based care, contact, history, credits). The founder opened the whole
+public design for a rethink, brand colours, type and imagery included, so a brand direction
+is chosen before the pages are rebuilt. Track D keeps the signed-in product. A change to a
+shared package (<code>@eleva/ui</code>, <code>@eleva/site-chrome</code>) that would alter a dashboard is agreed in
+the pull request before it merges. Its panel and its bar are in
+<code>design-audit/judges-panel.md</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1613,7 +1623,12 @@ development and pull-request branches, so that they cannot stop production.</li>
 <tr>
 <td>D Design</td>
 <td>The design plan&#39;s open slices</td>
-<td>D7.6 to D7.8, then D2.3 to D2.5, D4, D5, D3, D6</td>
+<td>D7.6 to D7.8, then D2.5, D4, D5 (signed-in product)</td>
+</tr>
+<tr>
+<td>E Marketing</td>
+<td>The public site, rethought</td>
+<td>D8.1 first, then D3, D2.4, D2.3, D6.1, D8.2, D8.3</td>
 </tr>
 </tbody></table>
 <p><strong>Wave 0: fix what the review found.</strong> Done on 2026-11-23: 12.5, 11.7, 13.2, 13.3 are on
@@ -2559,7 +2574,9 @@ journeys, Google&#39;s review of v3&#39;s calendar access (open since 2026-11-16
 (design slices D3.3 and D3.4).</li>
 </ul>
 <h2 id="remaining-roadmap--10-design-open-slices-and-saved-references"><a class="anchor" href="#remaining-roadmap--10-design-open-slices-and-saved-references" aria-label="Link to section">#</a>10. Design: open slices and saved references</h2>
-<p>The design plan (<code>design-audit/plan.json</code>) has 21 slices open:</p>
+<p>The design plan (<code>design-audit/plan.json</code>) has 24 slices open: the 21 of 2026-11-21 and the three
+of Phase 8, added on 2026-11-23. D8, D3, D2.3, D2.4 and D6 belong to Track E (the marketing
+thread, section 5); the rest to Track D:</p>
 <table>
 <thead>
 <tr>
@@ -2590,6 +2607,10 @@ journeys, Google&#39;s review of v3&#39;s calendar access (open since 2026-11-16
 <tr>
 <td>D7 Calm</td>
 <td>D7.6 service editor; D7.7 practice menu and home; D7.8 clinic and Academy without promises</td>
+</tr>
+<tr>
+<td>D8 Public site</td>
+<td>D8.1 a brand direction for the public site; D8.2 checkout on a phone; D8.3 content pages</td>
 </tr>
 </tbody></table>
 <p>References saved on 2026-11-21 for the screens of sections 6 to 8. Each surface&#39;s
