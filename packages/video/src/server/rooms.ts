@@ -41,6 +41,18 @@ class DailyHttpError extends Error {
   }
 }
 
+/**
+ * The body of a failed answer, or "" when it cannot be read: a connection
+ * cut while reading must not lose the status, which says whether to retry.
+ */
+async function bodyOf(res: Response): Promise<string> {
+  try {
+    return await res.text()
+  } catch {
+    return ""
+  }
+}
+
 export function createDailyClient(options: DailyClientOptions) {
   const fetchImpl = options.fetch ?? fetch
   if (!options.apiKey) {
@@ -66,7 +78,7 @@ export function createDailyClient(options: DailyClientOptions) {
     if (options.domainId) return options.domainId
     const res = await dailyFetch("/")
     if (!res.ok) {
-      throw new DailyHttpError(res.status, await res.text())
+      throw new DailyHttpError(res.status, await bodyOf(res))
     }
     const body = (await res.json()) as { domain_id?: string; id?: string }
     const id = body.domain_id ?? body.id
@@ -78,7 +90,7 @@ export function createDailyClient(options: DailyClientOptions) {
     const res = await dailyFetch(`/rooms/${encodeURIComponent(name)}`)
     if (res.status === 404) return null
     if (!res.ok) {
-      throw new DailyHttpError(res.status, await res.text())
+      throw new DailyHttpError(res.status, await bodyOf(res))
     }
     return (await res.json()) as DailyRoom
   }
@@ -99,10 +111,10 @@ export function createDailyClient(options: DailyClientOptions) {
         }
         return updateSessionRoom(body.name, body.properties)
       }
-      throw new DailyHttpError(409, await res.text())
+      throw new DailyHttpError(409, await bodyOf(res))
     }
     if (!res.ok) {
-      throw new DailyHttpError(res.status, await res.text())
+      throw new DailyHttpError(res.status, await bodyOf(res))
     }
     const created = (await res.json()) as DailyRoom
     if (!roomMatchesContract(created, body.properties)) {
@@ -120,7 +132,7 @@ export function createDailyClient(options: DailyClientOptions) {
       body: JSON.stringify({ privacy: "private", properties }),
     })
     if (!res.ok) {
-      throw new DailyHttpError(res.status, await res.text())
+      throw new DailyHttpError(res.status, await bodyOf(res))
     }
     const updated = (await res.json()) as DailyRoom
     if (!roomMatchesContract(updated, properties)) {
@@ -136,7 +148,7 @@ export function createDailyClient(options: DailyClientOptions) {
       method: "DELETE",
     })
     if (res.status === 404 || res.ok) return
-    throw new DailyHttpError(res.status, await res.text())
+    throw new DailyHttpError(res.status, await bodyOf(res))
   }
 
   async function ejectParticipants(
@@ -152,7 +164,7 @@ export function createDailyClient(options: DailyClientOptions) {
       }
     )
     if (res.status === 404 || res.ok) return
-    throw new DailyHttpError(res.status, await res.text())
+    throw new DailyHttpError(res.status, await bodyOf(res))
   }
 
   function withProductUrl(room: DailyRoom): DailyRoom {
