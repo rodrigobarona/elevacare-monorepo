@@ -10,9 +10,16 @@
 
 ## Status on 2026-11-21
 
-Not started. The slices are in
+Not started, but for one piece. The slices are in
 [`remaining-roadmap.md`](../remaining-roadmap.md#phase-15-launch): 15.1 to 15.7, then the
 operated cutover.
+
+Built since (2026-11-23): **15.2, the cutover gate** (`scripts/cutover-gate.mjs`,
+`pnpm cutover:gate <step> -- <command...>`), as section B of the prompt below defines it, with one
+addition: the operator first writes the command to the log (`pnpm cutover:gate propose ...`) and the
+owner approves that line, so an approval says yes to a command and not only to a step. How a step
+goes is in [`operator-tasks/scripts-catalog.md`](../../operator-tasks/scripts-catalog.md). It
+has not gated a real command yet: the setup scripts it will wrap are 15.3.
 
 Where this file no longer matches what exists:
 
@@ -185,7 +192,7 @@ first command; run the checks and both review loops only AFTER the task work exi
 - git checkout main && git pull --ff-only && git checkout -b phase-15/launch-cutover
 - Implement the deliverables of the PHASE 15 TASK below (runbook, scripts, gate report, docs) in
   the order listed. Keep the PR at <= 30 files / 400 lines where possible; split above 60 files / 800 lines and always before 100 reviewable files (the review cap).
-- Run: pnpm lint && pnpm typecheck && pnpm test && pnpm check:api-first-actions && pnpm build &&
+- Run: pnpm lint && pnpm typecheck && pnpm test && pnpm check:boundaries && pnpm build &&
   pnpm e2e
 - Run: pnpm review  (CodeRabbit CLI on uncommitted changes) -> fix all findings -> repeat until clean
   or the review cap is reached (README section 4 rule 4: max 3 rounds, zero Critical/Major left,

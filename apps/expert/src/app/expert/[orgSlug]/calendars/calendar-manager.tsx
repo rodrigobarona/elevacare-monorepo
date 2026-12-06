@@ -4,7 +4,11 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
-import { authClient, CALENDAR_OAUTH_SCOPES } from "@eleva/auth/client"
+import {
+  authClient,
+  CALENDAR_OAUTH_PARAMS,
+  CALENDAR_OAUTH_SCOPES,
+} from "@eleva/auth/client"
 import { CALENDAR_REMINDER_MINUTES } from "@eleva/config/calendar-reminder"
 import {
   ArrowSquareOutIcon,
@@ -438,6 +442,9 @@ export function CalendarManager({
         callbackURL: back.toString(),
         errorCallbackURL: failed.toString(),
         scopes: [...CALENDAR_OAUTH_SCOPES[provider]],
+        // Offline access and a consent screen, asked here and not on
+        // sign-in: without them Google gives no refresh token.
+        additionalParams: CALENDAR_OAUTH_PARAMS[provider],
       })
       if (result.error) {
         showError("connect-failed")

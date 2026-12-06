@@ -27,6 +27,12 @@ paths = [
 ]
 
 [[allowlists]]
+description = "Cutover gate tests pass fake keys in commands to prove the log hides them"
+paths = [
+  '''(^|/)scripts/cutover-gate\.test\.mjs$''',
+]
+
+[[allowlists]]
 description = "Removed GitBook dump (example OAuth tokens and GitBook image query tokens); file deleted"
 paths = [
   '''(^|/)_context/TOConline-api/TOConline Full Documentation\.md$''',

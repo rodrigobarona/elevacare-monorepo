@@ -117,6 +117,8 @@ export interface ElevaAuthClient {
     callbackURL?: string
     errorCallbackURL?: string
     scopes?: string[]
+    /** Extra query parameters for the provider's authorization page. */
+    additionalParams?: Record<string, string>
   }) => Promise<{
     data?: { url?: string; redirect?: boolean } | null
     error?: AuthClientError | null
@@ -240,3 +242,19 @@ export const CALENDAR_OAUTH_SCOPES = {
   ],
   microsoft: ["Calendars.ReadWrite", "offline_access"],
 } as const
+
+/**
+ * What a calendar connection adds to the provider's authorization page,
+ * sent with `linkSocial` beside the scopes above. Google returns a refresh
+ * token only for offline access, and after the first grant only from a
+ * consent screen, so a connection asks for both. Signing in asks for
+ * neither: a member who signs in with Google sees no consent screen after
+ * the first time. Microsoft asks through its `offline_access` scope.
+ */
+export const CALENDAR_OAUTH_PARAMS: Record<
+  keyof typeof CALENDAR_OAUTH_SCOPES,
+  Record<string, string>
+> = {
+  google: { access_type: "offline", prompt: "consent" },
+  microsoft: {},
+}
