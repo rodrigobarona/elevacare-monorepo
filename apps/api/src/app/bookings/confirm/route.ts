@@ -20,6 +20,8 @@ import { checkBot } from "@/lib/bot-protection"
 import { withIdempotency } from "@/lib/idempotency"
 import { PUBLIC_NOT_FOUND } from "@/lib/public-marketplace"
 import { publishDomainEventsNow } from "@/lib/publish-domain-events"
+import { afterResponse } from "@/lib/after-response"
+import { runJobAt } from "@/lib/run-job-at"
 import { secureJson } from "@/lib/security-headers"
 import type { RoutePolicy } from "@/lib/route-policy"
 
@@ -199,6 +201,18 @@ export async function POST(request: Request) {
       // On a laptop and in the browser tests it is waited for, so that
       // what follows (the email, the room) is there when this returns.
       if (shouldAwaitDomainEventPublish()) await publishDomainEventsNow()
+
+      // A request to book lapses at its deadline: its expiry is started
+      // for that moment, not left to the six-hourly tick (the net under
+      // it, and the only start when Stripe's webhook confirms instead).
+      if (
+        result.status === "awaiting_confirmation" &&
+        result.approvalDeadlineAt &&
+        !result.alreadyConfirmed
+      ) {
+        const deadline = new Date(result.approvalDeadlineAt)
+        afterResponse(() => runJobAt("booking-request-expiry", deadline))
+      }
 
       return secureJson(
         ConfirmBookingResponseSchema.parse({

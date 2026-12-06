@@ -36,7 +36,7 @@ export const POST = reportedJob(
       if (more) await runJobAt("domain-events-publisher", new Date())
       if (result.failed > 0 && !fromTick) {
         // A delivery that failed is due again in a minute or two, and
-        // this job's own schedule is hourly: ask for the run that tries
+        // this job's own schedule is every six hours: ask for the run that tries
         // again, even when the job goes on now (that run cannot claim a
         // delivery that failed less than a minute ago). Not after the
         // tick's own run: the next tick is that.

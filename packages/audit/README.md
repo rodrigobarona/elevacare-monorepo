@@ -16,7 +16,7 @@ eleva_v3_main (neondb)          eleva_v3_audit
 │  audit_outbox       │────────▶│  (append-only)       │
 └─────────────────────┘         └──────────────────────┘
          ▲                               ▲
-         │ atomic insert                 │ drainer (every hour)
+         │ atomic insert                 │ drainer (every 6 hours)
          │                               │
     withAudit()                  drainAuditOutbox()
 ```
@@ -29,7 +29,7 @@ flowchart LR
     withAudit --> tx["Single DB transaction"]
     tx --> domainRows["main: domain tables"]
     tx --> outbox["main: audit_outbox (pending)"]
-    outbox -.->|"hourly tick (Vercel Cron)"| drainer["drainAuditOutbox()"]
+    outbox -.->|"six-hourly tick (Vercel Cron)"| drainer["drainAuditOutbox()"]
     drainer --> auditEvents["audit: audit_events"]
     drainer --> shipped["main: audit_outbox → shipped"]
 ```
@@ -219,8 +219,8 @@ pending outbox rows to the append-only `audit_events` table in the audit DB.
 
 ### Scheduling
 
-The hourly tick (`/workflows/tick/hourly`, Vercel Cron) calls
-`POST /workflows/audit-outbox-drainer` every hour:
+The six-hourly tick (`/workflows/tick/six-hourly`, Vercel Cron) calls
+`POST /workflows/audit-outbox-drainer` every six hours:
 
 - **Auth:** the tick authenticates with `CRON_SECRET`; a manual call uses
   `Authorization: Bearer ${WORKFLOWS_DRAIN_SECRET}`.
@@ -229,7 +229,7 @@ The hourly tick (`/workflows/tick/hourly`, Vercel Cron) calls
   stopped at that cap.
 
 The drainer is a no-op when the outbox is empty. Max audit trail
-staleness: about one hour.
+staleness: about six hours.
 
 ### Behavior
 

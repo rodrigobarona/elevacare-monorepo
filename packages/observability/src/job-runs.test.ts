@@ -82,11 +82,11 @@ describe("reportJobRun", () => {
     it("is the job's own address, as it was given", async () => {
       configure({
         "keep-alive": `${ADDRESS}/${SECRET}`,
-        "tick-hourly": "https://other.example/hb/abc/",
+        "tick-six-hourly": "https://other.example/hb/abc/",
       })
       const { calls } = monitor(200)
       await reportJobRun("keep-alive", "ok")
-      await reportJobRun("tick-hourly", "ok")
+      await reportJobRun("tick-six-hourly", "ok")
       expect(calls).toEqual([
         { url: `${ADDRESS}/${SECRET}`, method: "POST", body: undefined },
         // A slash at the end is not part of the address.
@@ -261,12 +261,12 @@ describe("reportJobRun", () => {
       configure({
         "keep-alive": `http://monitor.example/${SECRET}`,
         "booking-probes": 42,
-        "tick-hourly": `${ADDRESS}/${SECRET}`,
+        "tick-six-hourly": `${ADDRESS}/${SECRET}`,
       })
       const { calls } = monitor(200)
       await reportJobRun("keep-alive", "ok")
       await reportJobRun("booking-probes", "ok")
-      await reportJobRun("tick-hourly", "ok")
+      await reportJobRun("tick-six-hourly", "ok")
       expect(calls.map((call) => call.url)).toEqual([`${ADDRESS}/${SECRET}`])
       expect(logged()).toContain('"keep-alive"')
       expect(logged()).toContain('"booking-probes"')
@@ -313,12 +313,12 @@ describe("reportJobRun", () => {
       configure({
         "keep-alive": `${ADDRESS}/${SECRET}`,
         "booking-probes": `${ADDRESS}/${SECRET}/`,
-        "tick-hourly": `${ADDRESS}/its-own`,
+        "tick-six-hourly": `${ADDRESS}/its-own`,
       })
       const { calls } = monitor(200)
       await reportJobRun("keep-alive", "ok")
       await reportJobRun("booking-probes", "ok")
-      await reportJobRun("tick-hourly", "ok")
+      await reportJobRun("tick-six-hourly", "ok")
       expect(calls.map((call) => call.url)).toEqual([`${ADDRESS}/its-own`])
       expect(logged()).toContain('"keep-alive" and "booking-probes"')
       expect(logged()).not.toContain(SECRET)
