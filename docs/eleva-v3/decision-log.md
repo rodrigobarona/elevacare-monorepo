@@ -32,6 +32,53 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-02: Signing in with Google asks once; only a calendar connection asks for consent and offline access (active)
+
+- Why: the founder's rule is that a member signs in with Google without
+  being asked for calendar access, and calendar access is asked only from
+  an expert's "connect calendar" step. The scopes already followed it. The
+  consent screen did not: the Google provider carried `prompt: "consent"`
+  and `accessType: "offline"`, which Better Auth sends on every Google
+  flow. A member met Google's consent screen at each sign-in, and Eleva
+  kept a refresh token for everyone who signed in with Google, with no use
+  for it.
+- Change: the provider has neither option. The calendar connection sends
+  both itself, as `additionalParams` on `linkSocial`
+  (`CALENDAR_OAUTH_PARAMS` in `@eleva/auth/client`, beside the scopes).
+  Better Auth 1.7 documents per-request parameters for this case. What an
+  expert sees when connecting a calendar is the same as before.
+- What follows:
+  - Sign-in: Google shows consent the first time only. No `prompt` is
+    sent, so a person with one Google session is not shown the account
+    chooser either. `prompt: "select_account"` on the provider would always
+    show it; not chosen, as the shortest path is Google's default.
+  - Fewer tokens held: a new sign-in stores an access token that lasts
+    about an hour and no refresh token. Refresh tokens stored before this
+    change stay until the account is disconnected or deleted.
+  - An expert who signs in with the Google account whose calendar is
+    connected keeps the connection. Better Auth leaves a stored refresh
+    token alone when a sign-in brings none (`handleOAuthUserInfo` drops
+    undefined token fields), and the sign-in sends
+    `include_granted_scopes=true`, so the fresh access token still covers
+    the calendar.
+  - Adding Google as a way to sign in from the account's Security page
+    sends no extra parameters, so it shows no consent screen after the
+    first time.
+- Proof: `packages/auth/src/server/auth-google.memory.test.ts` drives the
+  real configuration and reads the address a browser is sent to, for
+  sign-in, the calendar connection, the Security page link and Outlook.
+  Two of its nine tests fail on the configuration before this change.
+- Not proven: a round trip through Google itself (the consent screen as a
+  person sees it; a stored refresh token still working after a later
+  sign-in). The steps are in `operator-tasks/google-oauth-setup.md`, steps
+  6 and 7, for `dev.eleva.care`.
+- Supersedes: the provider line in the copy-paste prompt of
+  `execution-plan/phases/02-better-auth-foundation.md`, which still shows
+  both options on the provider. The phase file is left as written.
+- Owner: engineering
+- Reference: `packages/auth/src/server/auth.ts` (`socialProviders`),
+  `packages/auth/src/client.ts`,
+  `apps/expert/src/app/expert/[orgSlug]/calendars/calendar-manager.tsx`
 ### 2026-12-02: The MVP runs Clerk; the migration reads the real MVP, not the snapshot (F-02, in part) (active)
 
 - Decision (founder, 2026-12-02): the MVP in production uses Clerk. A move

@@ -100,11 +100,14 @@ function socialProviders() {
   return {
     ...(googleId && googleSecret
       ? {
+          // No `prompt` and no `accessType` here: set on the provider, they
+          // apply to every Google sign-in, so a member would meet Google's
+          // consent screen each time and Eleva would keep a long-lived
+          // token it has no use for. A calendar connection asks for both
+          // itself (`CALENDAR_OAUTH_PARAMS`).
           google: {
             clientId: googleId,
             clientSecret: googleSecret,
-            accessType: "offline" as const,
-            prompt: "consent" as const,
           },
         }
       : {}),
