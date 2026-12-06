@@ -32,6 +32,67 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-02: The MVP runs Clerk; the migration reads the real MVP, not the snapshot (F-02, in part) (active)
+
+- Decision (founder, 2026-12-02): the MVP in production uses Clerk. A move
+  to WorkOS was planned and then dropped, and v3 uses Better Auth (ADR-017).
+  Three things that are not to be mixed: the MVP is Clerk, v3 is Better
+  Auth, and the copy in `_context/clone-repo/eleva-care-app` is the dropped
+  WorkOS version.
+- Evidence, read on 2026-12-02 without changing anything: the site at
+  `eleva.care` serves a Clerk live key; Clerk's production instance has
+  `eleva.care` as its primary domain and had active users that month;
+  `main` of `eleva-care-app` depends on `@clerk/nextjs`, and its schema is
+  keyed on `clerkUserId`.
+- What changes: the snapshot is not the source for Phase 14. Two of
+  ADR-019's constraints describe the dropped version and not production
+  (`needs-review` for those two, the rest of the ADR stands): "passwords
+  cannot be exported", and "records sit in a vault that must be decrypted
+  before the provider is cancelled". In production the MVP encrypts session
+  notes itself with a key from its environment, so 14.15 needs that key
+  from the operator and waits on no provider.
+- Recorded in `execution-plan/remaining-roadmap.md`: section 3 (answered),
+  F-02 (narrowed), section 8 under Phase 14 (people, sign-in, roles, Google
+  ids, notes, the tables that differ), section 12, and the risk table of
+  `execution-plan/README.md`.
+- New question for the founder, F-17: the MVP sells session packs, used up
+  with a promotion code, and v3 has no packs. v3 also refuses a promotion
+  code that covers the whole price.
+- Still open, and the founder's (F-02): who grants a read-only role on the
+  MVP's database, and Clerk's user export. The export must carry the
+  Google ids and the role in each person's public metadata, because roles
+  are not in the database.
+- Not done here: the Phase 14 file and ADR-019 still describe the dropped
+  version as the source. They are corrected with the inventory (14.3),
+  before any mapper is written.
+- Left out on purpose: Clerk's application and instance identifiers. The
+  operator has them; this repository is public.
+- Owner: founder (decision, access) + engineering (plan)
+- Reference: `execution-plan/remaining-roadmap.md`,
+  `execution-plan/phases/14-mvp-migration.md`,
+  `adrs/ADR-019-mvp-migration-and-cutover.md`
+
+### 2026-12-02: v3 keeps its own Google Cloud project; Google's review of calendar access is open (active)
+
+- Founder, 2026-12-02: Eleva has two Google Cloud projects, kept apart. The
+  MVP's holds the client that Clerk uses. v3's own holds the Better Auth
+  client, and its review by Google is open. Follows the two entries of
+  2026-11-16 (narrower Google access; verification prep), whose "not yet"
+  for the submission is now done: it was sent on 2026-11-16.
+- Why they stay apart: Google reviews one list of scopes per project, and
+  the MVP's declares broad calendar scopes that v3 neither needs nor could
+  justify; a permission given to one client counts for every client in the
+  same project, so a shared project would hand v3 what people granted the
+  MVP; and the cap of 100 users for an unverified app is counted over a
+  project's life and cannot be reset.
+- Tracked as O-15 in `execution-plan/remaining-roadmap.md`. The steps
+  (while the review is open, at the cutover, when the MVP retires) are in
+  `operator-tasks/google-oauth-setup.md`.
+- When the MVP retires: its Google client is deleted, then its project.
+  Nothing is carried into v3.
+- Owner: founder (Google Cloud console) + engineering (guide)
+- Reference: `operator-tasks/google-oauth-setup.md`,
+  `packages/auth/src/client.ts` (`CALENDAR_OAUTH_SCOPES`)
 ### 2026-11-23: The roadmap after a night of seven slices, and a database over its allowance, production included (active)
 
 - `execution-plan/remaining-roadmap.md` is updated to `main` at `3a4bec75`.

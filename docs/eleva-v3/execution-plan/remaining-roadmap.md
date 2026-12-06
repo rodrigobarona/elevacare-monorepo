@@ -136,8 +136,10 @@ against a vendor. On 2026-11-23, rows 1 to 4 and 7 are fixed on `main` (12.5 #45
 
 Two more to confirm with a person, not in code:
 
-- The MVP snapshot in `_context/clone-repo/` is the WorkOS version, while an older note says
-  production runs Clerk. Nobody has confirmed what production runs (F-02).
+- **Answered on 2026-12-02 (founder): production runs Clerk.** The MVP snapshot in
+  `_context/clone-repo/` is the WorkOS version: a move that was planned and then dropped, so
+  it is not the source for the migration. What this changes is under Phase 14 in section 8
+  (F-02).
 - `execution-plan/README.md` says branch protection needs one human approval. The pull requests
   of 2026-11-21 merged without one (F-13).
 
@@ -178,7 +180,7 @@ them, and stops at the one that does.
 | Id   | Question                                                                                                                                                                                                                                                                                                            | Blocks                                       |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | F-01 | Does v3 launch with platform-fee invoicing closed, as it is today, or does live invoicing open first? Phase 15 assumes it is open.                                                                                                                                                                                  | Phase 15 acceptance, the clinic plan invoice |
-| F-02 | What does the production MVP run today (Clerk or WorkOS), and who grants a read-only database role and the provider's export?                                                                                                                                                                                       | 14.3 onward                                  |
+| F-02 | Answered in part on 2026-12-02: production runs Clerk. Still open: who grants a read-only role on the MVP database and Clerk's user export?                                                                                                                                                                         | 14.3 onward                                  |
 | F-03 | Which staff roles may verify a licence or a clinic? Must a second person approve, and are there two staff accounts to do it?                                                                                                                                                                                        | 12.12, 12.14 to 12.16                        |
 | F-04 | Impersonation: remove it from Phase 12, or reopen it with which guards? The same for a break-glass read of a record.                                                                                                                                                                                                | Phase 12 scope                               |
 | F-05 | For a booking with a clinic's expert: who is paid (the clinic's account or the expert's), and when is the commission 0% (any clinic service, or only the clinic page)?                                                                                                                                              | 11.13, 11.17                                 |
@@ -193,6 +195,7 @@ them, and stops at the one that does.
 | F-14 | Book an EU penetration test, and choose the DPO provider.                                                                                                                                                                                                                                                           | Phase 15 gate                                |
 | F-15 | API keys: nobody can make one today (12.5 closed the door: any session could mint a key that never expired). Before it reopens: an expiry, revoked on password reset, tied to one workspace, and never for staff decisions or money. Which of these, and who may create one?                                        | Agents using keys                            |
 | F-16 | May a token or an API key read the staff queues at all? Today it may, and the record says how the read was made; a key cannot decide.                                                                                                                                                                               | 12.12                                        |
+| F-17 | The MVP sells session packs, used up with a promotion code. v3 has no packs. What does someone with sessions left in a pack get at the move?                                                                                                                                                                        | 14.11, 14.12                                 |
 
 **DPO** (ids start with P, for privacy; `D-NN` stays the name of the decision gates in the README)
 
@@ -229,7 +232,7 @@ them, and stops at the one that does.
 | Id   | Action                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | O-1  | Apply migration `0079` to the production database. Until then a staff decision works but its notice fails.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| O-2  | **Blocking since about 02:45 UTC on 2026-11-23, production included.** One Neon project on the free plan holds production, development and the pull-request branches, and its monthly compute allowance is used up: every branch answers "exceeded the quota". Production reads that are not cached fail with a 500; cached pages still show. No local browser or integration run, and every pull request's `neon-branch-migrate-and-rls` job fails, so nothing merges. A paid plan lifts it at once; otherwise it returns on 1 December and stops again in the second half of every month until 13.35 (#474) is deployed. Numbers and cause are under this table.                                                                                                                                                                                                                    |
+| O-2  | **Lifted on 2026-12-01 when the month turned.** One Neon project on the free plan holds production, development and the pull-request branches, and shares one monthly compute allowance; it ran out on 2026-11-23 and stopped production too. #474 (13.35) merged on 2026-12-06 and production's compute now sleeps between runs. Read the usage with the Neon API weekly, and keep at most three pull requests with database jobs open (ten branches on the plan).                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | O-3  | Create the Sentry EU project and token, the BetterStack account and the status page address.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | O-4  | Run one point-in-time restore on Neon and record it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | O-5  | Check which Stripe API version is deployed. A check at start-up that refuses an older one was proposed in review and held back until this is known.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -242,6 +245,7 @@ them, and stops at the one that does.
 | O-12 | Once O-2 is lifted: run `e2e/admin-clinics.spec.ts` on the 12.7 branch (its later steps have never run; a case for Reject pressed while the page still shows the old sign-in is still to be written), retake its real-console captures, and read whether anyone has one of 14.22's fifteen newly reserved words as a username. Then merge in this order: #467 and #474 first (13.35 stops the per-minute job that spends the allowance), then #463, #465, #466, #468, #469, #470, #471, and this roadmap update last. Each one conflicts with the one before in `decision-log.md` (keep both entries); #469 and #468 both add a row to `README.md`; #470 after #463 conflicts in the sign-in form (keep 13.5's `sendMagicLink` and 12.7's check of who was signed in when the link was sent). After the merges run `pnpm docs:execution-plan:html` and rebuild the design-audit page. |
 | O-13 | Switch on the dependency graph for the repository (it is off): GitHub can then review the dependencies a pull request adds. After the first CodeQL findings are sorted, make "Code scanning results / CodeQL" a required check or add a code scanning ruleset, or the scan only reports. Leave code scanning's default setup off (13.13).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | O-14 | Before the cutover (15.2): a commit-signing key (SSH or GPG) registered on the owner's GitHub account, which an agent on the same machine cannot use without the owner (a hardware key, or a password manager that asks each time); `commit.gpgsign true` and a verified email in the owner's clone; and the trial in `operator-tasks/scripts-catalog.md` (one signed approval on a scratch branch, one written through github.com to see it refused). The `gh` login used by the operator must not carry a scope that can add signing keys.                                                                                                                                                                                                                                                                                                                                          |
+| O-15 | Google's review of v3's calendar access is open. Checklist: `operator-tasks/google-oauth-setup.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 **O-2 in numbers.** Read on 2026-11-23 from Neon's API and from production's logs; nothing was
 changed there.
@@ -459,6 +463,49 @@ or licence fields; calendar tokens that are dropped (experts reconnect); files i
 Phase 14 does not mention; and no consent table. References `05-auth/12` and `13` cover "set a new
 password" and "reconnect your calendar"; Mobbin had no "we have moved" screen.
 
+**Corrected on 2026-12-02: that list was read from the wrong source.** The snapshot in
+`_context/clone-repo/` is the WorkOS version, a move that was planned and dropped. Production
+runs Clerk (founder, F-02). Each point above is checked again against the real MVP in 14.3,
+before any mapper is written. What was read that day, in the schema and code on `main` of
+`eleva-care-app` and in Clerk's dashboard, without running anything against its database:
+
+- **People.** About 15 accounts in all. The people who book have none: they exist as the
+  guest's name and email on a meeting, and as the buyer's on a pack purchase. The mappers
+  decide what a past guest becomes in v3, and nobody gets a sign-in they never had (P-05
+  covers their consent).
+- **Sign-in.** Email (a code or a link), a password, and Google as the only social sign-in.
+  Clerk holds the passwords; 14.6 still moves people without one, as planned, and with this
+  few accounts a new password or a sign-in link is the simpler path. A username is required,
+  which feeds the public names of 14.9.
+- **Google ids** come from Clerk's user export (N2). Google describes the id as unique among
+  all Google accounts, so it should be the same in v3's own Google Cloud project; 14.8 checks
+  one account on staging before it relies on that.
+- **Roles are not in the database.** They are in Clerk's public metadata, one of `user`,
+  `top_expert`, `community_expert`, `lecturer`, `admin` or `superadmin`. The export of N2
+  must carry them: 14.7 and 14.14 need them for the workspace, the plan and the commission
+  (A-02), and staff accounts follow F-03. The plan itself is on the person's row, as Stripe
+  subscription fields.
+- **No organizations.** They are switched off in Clerk, so there are no memberships to move:
+  every expert becomes the owner of their own practice (14.7).
+- **Every table is keyed on Clerk's user id** (`clerkUserId`), which the id map of 14.4 keeps.
+- **Session notes** are encrypted by the MVP itself (AES-256-GCM, with one key from its
+  environment), not by a vault service. 14.15 needs that key from the operator, handed over
+  as a secret, and no longer depends on any provider's account staying open.
+- **Tables.** Production's schema has ten that the snapshot lacks: `session_packs`,
+  `pack_purchases`, `booking_requests`, `short_links`, `expert_billing_profiles`,
+  `platform_fee_invoices`, `campaign_expert_notes`, `campaign_recipients`,
+  `email_unsubscribes` and `stripe_processed_events`. It lacks ten that the snapshot has
+  (organizations, memberships, roles, applications, setup, subscription plans and events,
+  commissions, plan eligibility, an audit log). The inventory of 14.3 decides which are
+  moved. Three need an owner now: packs (F-17); `platform_fee_invoices`, which 14.12 should
+  read for the legacy invoice rows; and `email_unsubscribes`, which must reach v3's
+  suppression list before the welcome email of 14.23.
+
+N1 is half done: what production runs is known, and the read-only role is what is left
+(F-02). The Phase 14 file and ADR-019 still describe the WorkOS version as the source: the
+identity export, the vault client and its key, the lint exception for that SDK. They are
+corrected in the slice that writes the inventory (14.3), not here.
+
 ### Phase 15: launch
 
 | Id   | Title                                                                                                            | Size | Note                                                                                                                            |
@@ -484,8 +531,9 @@ These are not new work; they are proofs and signatures the earlier phases still 
 - **Records (10):** the DPO's sign-off on retention and on the AI-processing copy (P-07).
 - **Offer builder (04B):** the human evidence was waived, so it is unproven, not proven.
 - **Others:** the SMS sender's EU setup, the consent banner's languages and its five browser
-  journeys, Google's review of the sign-in screen (on staging until cutover), and the draft
-  banners on three marketing pages (design slices D3.3 and D3.4).
+  journeys, Google's review of v3's calendar access (open since 2026-11-16, on
+  `dev.eleva.care` until the cutover; O-15), and the draft banners on three marketing pages
+  (design slices D3.3 and D3.4).
 
 ## 10. Design: open slices and saved references
 
@@ -614,7 +662,8 @@ From Context7 on 2026-11-21. Only the facts that change how a slice is built.
 - Anything running: no browser, no database, no Stripe, Neon, Sentry or Vercel account.
 - Whether the Stripe products, portal and webhooks exist in any account, and which API version
   is deployed.
-- What the production MVP database holds: counts, quality, time zones, which provider.
+- What the production MVP database holds: counts, quality, time zones. Which provider it runs
+  was settled on 2026-12-02: Clerk (F-02).
 - The statuses in sections 6 to 8 beyond the six findings checked by hand. They come from
   reviewer agents reading code, with a file for each; treat a surprising row as a lead.
 - Sizes and the order of waves: they are a proposal for the founder to change.
