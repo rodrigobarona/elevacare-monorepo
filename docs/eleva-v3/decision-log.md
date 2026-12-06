@@ -32,6 +32,32 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-06: An empty database starts from a baseline (13.25a) (active)
+
+- Owner: founder (engineering). First part of 13.25 (a seeded database for
+  e2e in CI).
+- **Found:** the migrations cannot build a database from nothing. `0003`
+  drops a constraint that `0002` created under another name, and running
+  them on an empty database stops there. Production, its branches and every
+  CI branch never noticed: they all descend from a database that already had
+  the schema. The files cannot be corrected, because a migration is recorded
+  by the hash of its text and an edited file would run again on production.
+- **Decided:** an empty database is built from a baseline. `pnpm --filter
+@eleva/db db:baseline` (and `db:baseline:audit`) loads
+  `src/migrations/baseline/{main,audit}.sql`, the schema of production at
+  `0079` (audit at `0000`), and records the journal rows of every migration up
+  to it, in one transaction; `db:migrate` then adds what came after. It
+  refuses a database that already has tables.
+- The snapshot is schema only: no rows, owners or grants, and not Neon's own
+  `neon_auth` schema (unused by the code). `scripts/baseline-snapshot.sh`
+  moves it forward; nobody edits it by hand.
+- **Checked on 2026-12-06** on an empty local Postgres 17: both databases
+  build, nothing is pending after them, and the result has production's 68
+  tables, 85 policies and 55 tables with row-level security.
+- Not yet: running it through Neon's driver against a local proxy (13.25b,
+  with the CI job), and the seed for e2e.
+- Related: `packages/db/src/migrate/baseline.ts`.
+
 ### 2026-11-23: A production change runs only on an approval the owner signed and pushed (15.2) (active)
 
 - Problem: the cutover changes production one step at a time (Vercel
@@ -143,6 +169,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
 - Owner: engineering (the gate); the founder (every approval line)
 - Related: ADR-019; `execution-plan/phases/15-launch-cutover.md`
   (section B of the prompt); `operator-tasks/scripts-catalog.md`
+
 ### 2026-11-23: The public site gets its own track, a full rethink and a seven-seat panel (active)
 
 - **Decision (founder, 2026-11-23):** the public site (homepage, expert
@@ -220,6 +247,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
   `design-audit/voice-notes.md`, `design-audit/plan.json` (Phase 8),
   `execution-plan/remaining-roadmap.md` (section 5).
 - Next review: when the founder has chosen a brand direction (D8.1).
+
 ### 2026-12-02: Signing in with Google asks once; only a calendar connection asks for consent and offline access (active)
 
 - Why: the founder's rule is that a member signs in with Google without
@@ -267,6 +295,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
 - Reference: `packages/auth/src/server/auth.ts` (`socialProviders`),
   `packages/auth/src/client.ts`,
   `apps/expert/src/app/expert/[orgSlug]/calendars/calendar-manager.tsx`
+
 ### 2026-12-02: The MVP runs Clerk; the migration reads the real MVP, not the snapshot (F-02, in part) (active)
 
 - Decision (founder, 2026-12-02): the MVP in production uses Clerk. A move
@@ -328,6 +357,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
 - Owner: founder (Google Cloud console) + engineering (guide)
 - Reference: `operator-tasks/google-oauth-setup.md`,
   `packages/auth/src/client.ts` (`CALENDAR_OAUTH_SCOPES`)
+
 ### 2026-11-23: The roadmap after a night of seven slices, and a database over its allowance, production included (active)
 
 - `execution-plan/remaining-roadmap.md` is updated to `main` at `3a4bec75`.
@@ -366,6 +396,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
 - Owner: engineering (the plan); operator (O-2 first); founder, DPO and
   accountant (their rows)
 - Related: `execution-plan/remaining-roadmap.md`
+
 ### 2026-11-23: The MVP's signed-in addresses go to their new place (14.22) (active)
 
 - Problem: in the MVP an expert's pages sat at the root of the site
@@ -489,6 +520,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
 - Related: `execution-plan/remaining-roadmap.md` (14.22, 14.9);
   `packages/config/src/public-site-parity.ts`;
   `packages/config/src/reserved-usernames.ts`
+
 ### 2026-11-23: Sign-in limits are Eleva's own, and a person is told how long to wait (13.5) (working, numbers for the founder to confirm)
 
 - Before: the limiter on `/auth/*` ran on Better Auth's numbers and on
@@ -583,6 +615,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
   limiter, its defaults, each plugin's rules, the 429), OWASP's
   Authentication Cheat Sheet and ASVS 5.0 V6, NIST SP 800-63B-4, what Clerk
   and Supabase document, NN/g and GOV.UK on error messages.
+
 ### 2026-11-23: Code scanning and a bill of materials in CI (13.13) (active)
 
 - Change (Phase 13.13), two parts.
@@ -666,6 +699,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
   I, ENISA's SBOM advisory, BSI TR-03183-2 and the NTIA minimum elements;
   the OpenSSF Scorecard checks for workflows. Not run before this pull
   request: the scan itself.
+
 ### 2026-11-23: The boundary lint rules fail the build, and frontends read from a list (13.10) (active)
 
 - Found while building 13.10: **no lint rule in the repository could fail a
@@ -788,6 +822,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
   (`allowImportNames`, `regex`), typescript-eslint's `no-restricted-imports`
   (`allowTypeImports`), each checked against the installed version by
   running it.
+
 ### 2026-11-23: Every email is checked in three languages (13.34) (active)
 
 - Change (Phase 13.34): one test, `packages/email/src/three-languages.test.ts`,
@@ -836,6 +871,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
   renders (a new branch with its own words needs a form); which heading the
   sender picks for which booking event, and the policy, language and
   country names it writes (`packages/notifications`); SMS and in-app text.
+
 ### 2026-11-23: The migration tool has one door to a database, and a command that only checks the target (14.2) (active)
 
 - Change (Phase 14.2): the migration package had a guard and nothing that
@@ -974,6 +1010,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
   the read-only role)
 - Related: `infra/migration/README.md`; `execution-plan/phases/14-mvp-migration.md`;
   ADR-019; execution-plan README, rule 13
+
 ### 2026-11-23: Signing in again on a staff decision costs nothing typed (12.7) (active)
 
 - Change (Phase 12.7): a staff decision needs a sign-in from the last 12
@@ -1277,6 +1314,7 @@ stash`, `reset` and `clean` do not reach it, and every worktree of the
 - Related: `execution-plan/remaining-roadmap.md` section 7 (12.7, 12.9);
   `_context/mobbin/library/13-admin/` (20 to 22);
   `packages/auth/src/return-to.ts`
+
 ### 2026-12-06: The hourly jobs, after review (13.35 follow-up) (active)
 
 - Owner: founder (engineering)
