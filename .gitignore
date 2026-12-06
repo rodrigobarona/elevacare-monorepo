@@ -63,5 +63,9 @@ _context/design-references
 # Turborepo
 .turbo
 
+# What a gated cutover command printed (scripts/cutover-gate.mjs): may hold
+# secrets. The operator copies what is safe into the cutover log.
+docs/eleva-v3/operator-tasks/cutover-evidence/
+
 # Bills of materials made by `pnpm sbom:apps` (kept as a CI artifact)
 sbom/
