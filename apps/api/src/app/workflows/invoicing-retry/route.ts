@@ -4,6 +4,7 @@ import {
   internalWorkflowOptions,
   runInternalWorkflow,
 } from "@/lib/internal-workflow"
+import { reportedJob } from "@/lib/reported-job"
 
 export const ROUTE_POLICY = {
   auth: "internal",
@@ -14,7 +15,7 @@ export const ROUTE_POLICY = {
 /**
  * POST /workflows/invoicing-retry
  *
- * Slow-stage retry for failed expert invoices (every 30 minutes).
+ * Slow-stage retry for failed expert invoices (in the hourly tick).
  * Re-dispatches through `issueExpertServiceInvoice`; the TOConline v1
  * issuance gate stays closed, so retries record skip/blocked and never
  * POST commercial sales documents.
@@ -24,9 +25,9 @@ export const ROUTE_POLICY = {
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
-export async function POST(request: Request) {
+export const POST = reportedJob("invoicing-retry", async (request: Request) => {
   return runInternalWorkflow(request, async () => processInvoicingRetry())
-}
+})
 
 export async function OPTIONS(request: Request) {
   return internalWorkflowOptions(request)

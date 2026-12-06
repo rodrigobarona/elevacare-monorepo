@@ -121,6 +121,18 @@ Run from the repo root. The full catalog is in `docs/eleva-v3/operator-tasks/scr
 | `pnpm e2e` / `pnpm e2e:*`                    | Playwright suites (live money and video are opt-in)               |
 | `pnpm review` / `pnpm review:branch`         | CodeRabbit CLI review of local changes / branch                   |
 | `pnpm db:seed:demo`                          | Seed demo data                                                    |
+| Script                                       | Description                                                                                               |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                   | Start all apps in development (Turbopack)                                                                 |
+| `pnpm build`                                 | Production build                                                                                          |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Lint, type-check and Vitest across the workspace                                                          |
+| `pnpm check:route-guards`                    | Every API route declares and enforces its policy                                                          |
+| `pnpm check:boundaries`                      | The boundary lint rules fail the build: vendor SDKs, health data, what a frontend takes from the database |
+| `pnpm check:no-phi-logs`                     | No decrypted PHI outside the domain packages                                                              |
+| `pnpm check:i18n-parity`                     | `en`/`pt`/`es` message parity                                                                             |
+| `pnpm e2e` / `pnpm e2e:*`                    | Playwright suites (live money and video are opt-in)                                                       |
+| `pnpm review` / `pnpm review:branch`         | CodeRabbit CLI review of local changes / branch                                                           |
+| `pnpm db:seed:demo`                          | Seed demo data                                                                                            |
 
 ## Adding UI components
 
