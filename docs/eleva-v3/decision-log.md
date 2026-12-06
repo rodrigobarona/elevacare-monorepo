@@ -32,6 +32,31 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-06: An empty database starts from a baseline (13.25a) (active)
+
+- Owner: founder (engineering). First part of 13.25 (a seeded database for
+  e2e in CI).
+- **Found:** the migrations cannot build a database from nothing. `0003`
+  drops a constraint that `0002` created under another name, and running
+  them on an empty database stops there. Production, its branches and every
+  CI branch never noticed: they all descend from a database that already had
+  the schema. The files cannot be corrected, because a migration is recorded
+  by the hash of its text and an edited file would run again on production.
+- **Decided:** an empty database is built from a baseline. `pnpm --filter
+@eleva/db db:baseline` (and `db:baseline:audit`) loads
+  `src/migrations/baseline/{main,audit}.sql`, the schema of production at
+  `0079` (audit at `0000`), and records the journal rows of every migration up
+  to it, in one transaction; `db:migrate` then adds what came after. It
+  refuses a database that already has tables.
+- The snapshot is schema only: no rows, owners or grants, and not Neon's own
+  `neon_auth` schema (unused by the code). `scripts/baseline-snapshot.sh`
+  moves it forward; nobody edits it by hand.
+- **Checked on 2026-12-06** on an empty local Postgres 17: both databases
+  build, nothing is pending after them, and the result has production's 68
+  tables, 85 policies and 55 tables with row-level security.
+- Not yet: running it through Neon's driver against a local proxy (13.25b,
+  with the CI job), and the seed for e2e.
+- Related: `packages/db/src/migrate/baseline.ts`.
 ### 2026-12-06: Founder answers F-01, F-05 and F-07; O-1 done (active)
 
 - Owner: founder.
