@@ -335,6 +335,272 @@ Each entry should include:
 - Related: `execution-plan/remaining-roadmap.md` section 7 (12.7, 12.9);
   `_context/mobbin/library/13-admin/` (20 to 22);
   `packages/auth/src/return-to.ts`
+### 2026-12-06: The hourly jobs, after review (13.35 follow-up) (active)
+
+- Owner: founder (engineering)
+- Six findings from the review of #474, after it merged to stop the
+  per-minute job spending the month's database allowance:
+- The tick's database ping gives up after 10 seconds, so a ping that
+  hangs cannot stop that hour's jobs (`packages/db/src/ping.ts`).
+- The video job goes on at once after a full batch of room sizes that
+  got somewhere, as it already did for removals.
+- A pass of the event publisher asked for while one was ending is now
+  part of the promise `after()` waits for, so the server is not stopped
+  in the middle of it.
+- A delivery that failed gets its own retry even when the job also goes
+  on at once (in the request and in the route; the tick's own run still
+  leaves failures to the next tick).
+- Daily's failed answers keep their status when the body cannot be
+  read, so a 5xx cut short is still "away" and retried soon.
+- The entry of 2026-11-23 (13.35) now names its exception to ADR-007.
+- Related: #474, ADR-007, `apps/api/src/lib/run-job-at.ts`
+
+### 2026-11-23: Nothing runs on a schedule more often than once an hour, so the database can sleep (13.35) (active)
+
+- Problem: the database is paid for by the time it is awake, and it goes
+  to sleep when nothing has asked it anything for about five minutes.
+  Since 2026-11-07 a tick ran every minute and another every ten, and
+  every one of their eight jobs asked the database something on every
+  run, work or no work (six transactions a minute with nothing to do).
+  Production's database was awake around the clock: 370 hours in sixteen
+  days, six compute-hours a day, about 180 a month, on a plan that allows
+  far less. On 2026-11-23 the allowance ran out and every branch of the
+  project, production's too, stopped answering. Eleva is a low-traffic
+  product: nothing in it needs a clock that ticks every minute.
+- Decision (founder, 2026-11-23): "I do not need cron jobs every few
+  minutes ... do not overuse the platform with no reason."
+- Change (Phase 13.35): **one tick, hourly, on the hour.** The per-minute
+  and ten-minute ticks are gone from `apps/api/vercel.json` and from
+  `@eleva/config/background-jobs`; their eight jobs run in the hourly
+  tick with the four that were there. A test in the list refuses any
+  schedule shorter than an hour, and says why.
+- **A job on a schedule is now the net under the work, not the way the
+  work gets done.** Where a person would notice an hour, the work is
+  started when it is created or falls due:
+
+  | What                                      | Was                     | Now                                                                                    |
+  | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------- |
+  | Emails, calendar entries, call rooms      | Published every minute  | Published by the request that wrote the event, once it has answered                    |
+  | A delivery that failed (email not sent)   | Tried again each minute | One run 90 seconds later, then 5 and 15 minutes, then the hourly tick                  |
+  | A hold on a slot that lapses              | Swept every minute      | One delayed run at the moment it lapses, asked for when the hold is made               |
+  | A hold that was extended                  | Swept every minute      | The job asks to be run again when the next hold lapses                                 |
+  | Someone removed from a call, still in it  | Tried again each minute | A minute later, then never more than ten minutes apart, for as long as it takes        |
+  | A request to book past its deadline       | Every minute            | Hourly: the deadline is 24 hours, and the expert is refused after it either way        |
+  | Stuck Stripe events (an alert, no repair) | Every 10 minutes        | Hourly                                                                                 |
+  | A call room that was not made, old rooms  | Every 10 minutes        | Hourly: it looks two hours ahead, and a failed delivery is tried again as above        |
+  | Attendance after a session                | Every 10 minutes        | Hourly                                                                                 |
+  | Clinic seats counted after a plan change  | Every 10 minutes        | At once when a route changes them; hourly when Stripe's webhook does (before: ~12 min) |
+
+- **How an event is published without a clock.** Whatever writes an
+  event to the outbox says so (`domainEventWritten()` in `@eleva/db`,
+  nine places). The API listens (`instrumentation.ts`) and publishes once
+  the request has answered, with Next's `after()`, so the visitor does
+  not wait for it and the transaction has ended. This also covers what
+  waited for the tick before: a payment confirmed by Stripe's webhook
+  when the browser never came back, an expert's accept or decline, a
+  cancellation, a staff decision. A repository test fails when a write to
+  the outbox does not say so. No frontend app writes events; all of it
+  goes through the API.
+- **How a job is run at a moment.** `runJobAt(job, when)` sends one
+  delayed message through QStash to the job's own route, the way booking
+  reminders already work. The job is the same one the tick runs: it looks
+  for what is due, so a message that is early, late or doubled does no
+  harm, and one that never arrives is caught within the hour. Items due
+  within the same 30 seconds share one message; the message's id carries
+  the API's address, so staging and production do not swallow each
+  other's. A route is told which run
+  it is (`again`) and whether the tick sent it (`tick`), read with one
+  Zod schema (`JobRunSchema`).
+- **An exception to ADR-007, named.** ADR-007 keeps QStash for periodic
+  schedules, and booking reminders were the one exception (delayed
+  messages). This adds a second: a delayed QStash message may start a
+  job that the hourly tick also runs (`runJobAt`, `runJobAgain`), to do
+  work that is due now or to try again after a failure. The job must be
+  safe to run early, late or twice, and the tick stays the net under
+  it. Durable multi-step work stays where ADR-007 puts it.
+- **Trying again after a failure, and where it stops.** A run that left
+  work undone asks for the next: 90 seconds, 5 minutes, 15 minutes, then
+  nothing, and the hourly tick is the next try. A run the tick started
+  does not begin these steps again, or one hold that can never be dealt
+  with would cost four runs an hour for ever. The rule is per run: a run
+  asked for by a newer hold counts as a first run, so a hold that never
+  works is tried a few times more whenever another hold lapses. A backlog is not a failure:
+  a run that took a full batch and got somewhere goes on at once (the
+  publisher makes up to twenty passes, 500 deliveries, before it asks).
+  A full batch in which every item failed does not: it would be the same
+  batch again every half minute.
+- **Removing a person from a call is the exception, on purpose.** A
+  person removed from a health session must not stay in it. The steps
+  are a minute, a minute, two, two, five, five, then ten minutes four
+  times, and the tick starts them again, so the tries go on for as long
+  as someone is still to be put out. One thing changed in the removal itself: a call to
+  the video service that times out, is told "not now", or never gets
+  through now counts as "still to do" and is tried again (before, the
+  route answered with an error and the per-minute job happened to pick
+  it up). The route asks for a run on any failure it cannot name, because
+  the removal may already be written. A failure is one of three kinds. The service
+  could not answer (5xx, "not now", a timeout, no network): tried on the
+  dense steps for as long as it takes. The service says we may not (401,
+  403: a changed key, a closed account): reported to Sentry for a person
+  to look at and tried by the hourly run, since asking more often would
+  not change the answer. Anything else: reported, tried on the three
+  ordinary steps, then hourly. While the service is away this costs
+  about eleven runs an hour and keeps the database awake about forty
+  minutes of each hour, on purpose.
+- The tick moved from five past the hour to the hour, where the two-hourly
+  and daily QStash jobs already run, so that they share one waking.
+- **What this should cost, as an estimate and not a measurement:** about
+  24 wakings a day of five to six minutes each, a little over two hours
+  awake, about half a compute-hour a day and 17 a month. On top of that,
+  and not counted: real visits; one more waking for each hold (its run
+  five minutes later); two reminder messages for each booking; Stripe's,
+  Daily's and Resend's webhooks; the daily probe. To be read from Neon
+  after the first week on production.
+- **What a visitor may notice:** the first request after a quiet spell
+  waits for the database to wake, which it did not while it never slept.
+- **Not proven, because nothing here could be run against a database or
+  the queue** (the database is not answering until 2026-12-01): that
+  `after()` is reached from inside a transaction on the real driver; the
+  query that finds the next hold to lapse; that a delayed message reaches
+  a job route and is accepted; that twelve jobs starting together wake
+  the database in time (five connections, ten seconds to connect). Each
+  has unit tests around it and none has run for real. The first booking on staging after the merge is the
+  check: the confirmation email with no tick in between, and the hold of
+  an abandoned checkout released about five minutes later.
+- Known limits. A hold abandoned at the pay step is released when it
+  lapses only if the queue delivers; if it does not, within the hour
+  (before: within a minute). A hold usually costs one to three queue
+  messages; more when the visitor extends it several times, and one
+  every ten minutes while a payment is still settling at the bank, for
+  two hours after the hold was made and hourly after that. They
+  count against QStash's daily allowance, which per-minute schedules used
+  up on 2026-11-07; at this traffic that is far below it. Where no queue
+  is set up, every one of these is lost and the work is hourly: the API
+  says so once in its log. Work with a long
+  deadline (a request to book, an account deletion) is now late by up to
+  an hour and no more.
+- Slower than before when something is down, and by how much. Stripe
+  away for more than about twenty minutes after a hold lapsed: a checkout
+  abandoned at the pay step keeps its slot (its unpaid booking holds it,
+  the lapsed hold does not) until the next hourly run after Stripe is
+  back (before: a minute). A delivery that keeps failing
+  reaches its tenth and last try after about six hours (before: about an
+  hour). The video service away for more than a quarter of an hour: a
+  removed person can stay up to ten and a half minutes after it is back
+  (before: a minute); a removal the service refuses, or one made while
+  the queue itself is down, waits for the hourly run. The queue is now
+  the only fast path: before, nothing fast depended on it.
+- The hourly tick asks the database one thing before it starts the
+  twelve jobs, so that they do not all start against a database that is
+  still waking.
+- Operator: after the deployment, the Cron Jobs page of `elevacare-api`
+  lists three jobs, not five. `BETTERSTACK_HEARTBEAT_URLS`, when it is
+  set up (O-3), has no `tick-minutely` or `tick-10min`: 20 jobs are
+  listed and 19 run. Nothing to run for QStash.
+- **Merge this first when the database answers again** (after #467, which
+  it is built on). Until it is deployed, production's per-minute tick
+  starts spending December's allowance from the first minute of the
+  month, at six compute-hours a day.
+- Owner: engineering
+- Related: `packages/config/src/background-jobs.ts`;
+  `apps/api/src/lib/run-job-at.ts`, `publish-domain-events.ts`;
+  `packages/db/src/domain-event-signal.ts`;
+  `execution-plan/remaining-roadmap.md` (O-2); the entry of 2026-11-07
+  that moved the ticks to Vercel Cron
+
+### 2026-11-23: Every background job reports that it ran (13.18) (active)
+
+- Problem: 7 of 23 job routes sent a heartbeat, in three different ways,
+  and to an address that Better Stack does not have. The helper built
+  `one base address + /job-name`; Better Stack gives each heartbeat its own
+  secret address, so no job could ever have reported. The setting was never
+  configured, so nothing was lost.
+- Change (Phase 13.18): one list, `@eleva/config/background-jobs`, names
+  every job: 22 on a schedule (with how often each is expected and how late
+  it may be; 21 run today, `retention-sweep` waits for the DPO) and 3 that
+  run on demand (with the reason no monitor can watch
+  them). One wrapper, `reportedJob` in `apps/api`, is on every job route. One
+  reporter, `reportJobRun` in `@eleva/observability`, sends the report. The
+  old helper and its seven calls are gone.
+- **What is reported.** A run that answers 2xx is reported as done, also
+  when it had nothing to do. A run that answers 5xx or throws is reported as
+  failed (Better Stack's `/fail`), with the status and nothing else: no
+  error text, because it can name a person. A caller who is refused (401,
+  422, 429) reports nothing, so a stranger cannot make a job look alive or
+  broken. One exception: when the server itself is set up wrong (its secret
+  for these routes missing, or its environment invalid), a call fails
+  before the caller is checked; the job cannot run at all then, and it is
+  reported as failed. A tick reports as `tick-{cadence}` that the schedule
+  fired and every job was called; a job that failed inside it has already
+  said so. A tick that breaks before it has called every job reports
+  failed.
+- **Each failed attempt is reported, also one QStash will retry.** The alert
+  comes early and the retry that succeeds clears it. Chosen over waiting
+  for the last attempt, which is 33 minutes later for a payout job.
+- **Reporting cannot hurt a job.** Two tries of four seconds, then it gives
+  up and logs why without the address, which is a secret. It is awaited
+  before the job answers, so the platform cannot cut it off; the cost is at
+  most eight seconds on a run where the monitor is down, and sixteen for a
+  tick, which reports for itself after its jobs have.
+- **Setting.** `BETTERSTACK_HEARTBEAT_URLS` replaces
+  `BETTERSTACK_HEARTBEAT_URL`: a JSON object of job name to that job's
+  heartbeat address. Unset, or with no address for a job, that job reports
+  nothing. A wrong value (not JSON, not https, an address with a `?` or `#`
+  part or already ending in `/fail`, one address given to two jobs, an
+  unknown job) is logged once and never stops a job. A name that is not a
+  job is counted, not printed: it may be an address put on the wrong side.
+- **How late is late.** Vercel Cron may skip a run and never retries, so
+  jobs it starts wait for two missed runs (every minute, every ten minutes)
+  or one (hourly, daily). QStash does not skip; it retries for about 33
+  minutes, so its jobs wait one hour, which is less than one missed run on
+  purpose. `retention-sweep` is marked as not registered yet (it waits for
+  the DPO), so 13.19 must not create its monitor.
+- **On-demand jobs** have no monitor. Two of them (`dsar-export`,
+  `booking-reminder`) answered 500 on a failure without telling anyone;
+  their routes now send the failure to Sentry.
+- Tests fail when a job route does not report under its own name, when a
+  route file sits anywhere the scan does not know, when a job is in the
+  list with no route, when a period does not follow its schedule, and when
+  a schedule changes in `vercel.json` or `infra/qstash` and not in the
+  list. The tick table does not compile when its jobs differ from the
+  list's.
+- **Two jobs said "done" when the whole run had failed; they no longer
+  do.** `slot-reservation-expiry` swallowed a failure to read the list of
+  holds (the database down) and answered 200; `invoicing-retry` did the
+  same when the whole platform-fee backfill threw, and only wrote it to the
+  console. Both now send it to Sentry and throw, so the route answers 500
+  and the run is reported as failed. What stays as it was: one hold or one
+  invoice that fails inside a run is counted and sent to Sentry, and the
+  run is still done. (For a platform-fee invoice that was true of the
+  count only: its failure was written to the console. It now goes to
+  Sentry the same way an expert invoice's does.) In `invoicing-retry` the expert-invoice part runs
+  first and stands when the backfill fails.
+- **Known limit: "done" means the run ended, not that every item worked.**
+  Jobs that work through a list count each item that fails and still
+  answer 200. If every item fails (Stripe down for a whole run of
+  `slot-reservation-expiry`, `process-expert-transfers` or
+  `seat-sync-sweep`), the run is reported as done and only Sentry shows it.
+  `booking-request-expiry` and `crm-follow-up-due` write item failures to
+  the console only. Making "every item failed" a failed run changes what
+  five jobs answer, payments among them, so it is a slice of its own.
+  A manual run of `stripe-toconline-reconciliation` for another month also
+  reports done, which restarts the monthly monitor's clock.
+- **Not built, and not claimed:** no heartbeat exists in Better Stack and
+  the setting is empty everywhere, so today no job reports anything. The
+  operator account is O-3 and the script that creates the heartbeats from
+  the list is slice 13.19. Better Stack's free plan covers 10 monitors and
+  heartbeats; 22 jobs need a paid plan or a choice of which to watch.
+  Nothing was run against Better Stack: the address shape, `/fail` and the
+  404 for an unknown token are from its documentation and a probe with a
+  made-up token.
+- Read before building: Better Stack's heartbeat guide and API
+  (betterstack.com/docs/uptime/cron-and-heartbeat-monitor), Sentry's Cron
+  Monitors for Next.js, Vercel's cron delivery rules ("best effort", may
+  skip, may deliver twice, no retry), QStash's retry rules, and
+  Healthchecks.io and the SRE book on monitoring scheduled jobs. Sentry
+  Cron Monitors were the alternative: more per job, but one more paid item and the same
+  vendor that reports errors. The reporter has one seam, so a second place
+  to report can be added without touching a job.
 
 ### 2026-11-23: Staff queues have pages, and reading one is on record (12.6) (active)
 
