@@ -77,7 +77,7 @@ export function PublicSiteFooter({ locale: rawLocale }: { locale: string }) {
               {t.tagline}
             </p>
           </div>
-          <FooterColumn title={t.solutions} testId="footer-solutions">
+          <FooterColumn title={t.company} testId="footer-company">
             <a href={href("/about")} className={LINK_CLASS}>
               {t.about}
             </a>

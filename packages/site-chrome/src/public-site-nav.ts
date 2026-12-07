@@ -130,12 +130,6 @@ export const PUBLIC_SITE_NAV: readonly SiteNavMenu[] = [
         icon: "stethoscope",
       },
     ],
-    footerLink: {
-      href: "/newsletter",
-      titleKey: "menu.learn.newsletter",
-      descriptionKey: "menu.learn.newsletterDescription",
-      icon: "envelope",
-    },
     featured: {
       href: "/evidence-based-care",
       imageSlug: "online-session-mature",

@@ -3,7 +3,7 @@ import { LEGAL_ENTITY_LINE } from "@eleva/config/legal-entity"
 
 export type FooterCopy = {
   tagline: string
-  solutions: string
+  company: string
   about: string
   story: string
   becomeExpert: string
@@ -41,7 +41,7 @@ export type FooterCopy = {
 const en: FooterCopy = {
   tagline:
     "Expert women's health care, close to you. Online, by phone or in person.",
-  solutions: "Join Eleva",
+  company: "Company",
   about: "About",
   story: "Our story",
   becomeExpert: "Become an expert",
@@ -76,7 +76,7 @@ const en: FooterCopy = {
 const pt: FooterCopy = {
   tagline:
     "Cuidados especializados de saúde da mulher, perto de si. Online, por telefone ou presencialmente.",
-  solutions: "Juntar-se à Eleva",
+  company: "Empresa",
   about: "Sobre",
   story: "A nossa história",
   becomeExpert: "Tornar-se especialista",
@@ -111,7 +111,7 @@ const pt: FooterCopy = {
 const es: FooterCopy = {
   tagline:
     "Atención especializada en salud de la mujer, cerca de ti. Online, por teléfono o presencial.",
-  solutions: "Únete a Eleva",
+  company: "Empresa",
   about: "Sobre nosotros",
   story: "Nuestra historia",
   becomeExpert: "Conviértete en experta",
