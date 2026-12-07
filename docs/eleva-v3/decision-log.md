@@ -37,8 +37,11 @@ Each entry should include:
 - Owner: engineering. Source: a blind security and privacy review of `apps/web`.
 - **Shipped in this change:** the booking return keeps no contact details and
   no Stripe client secret in `sessionStorage` (the paid `POST /bookings/confirm`
-  returns the guest's own contact to the reservation-token holder; a failed
-  redirect asks `POST /payments/checkout-session` for the open session again).
+  returns the guest's own contact to the reservation-token holder, only on the
+  confirmation itself or within 30 minutes of payment; a failed redirect asks
+  `POST /payments/checkout-session` for the open session again, dropping a
+  promotion code that no longer applies and ending the hold only on a 404 or
+  a hold/slot code).
   The reservation token stays: it is the hold's only guest credential and dies
   with the hold. `ConsentGate` fails closed (same backend decision as the
   banner; only `NEXT_PUBLIC_ELEVA_CONSENT_GATE_BYPASS=1` outside production

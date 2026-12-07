@@ -3105,7 +3105,8 @@ export const ConfirmBookingResponseSchema = z.object({
   approvalDeadlineAt: z.string().datetime().optional(),
   /**
    * The guest's own name, email and phone, returned to the reservation-token
-   * holder on the paid path so the thank-you page after a payment redirect
+   * holder on the paid path, only on the confirmation itself or within 30
+   * minutes of payment, so the thank-you page after a payment redirect
    * needs no copy in browser storage. Absent for signed-in members.
    */
   contact: z

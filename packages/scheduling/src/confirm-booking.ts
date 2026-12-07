@@ -92,6 +92,28 @@ export type BookingGuestContact = {
   phone?: string
 }
 
+/** How long after payment the confirm answer still carries the contact. */
+export const CONFIRM_CONTACT_WINDOW_MS = 30 * 60 * 1000
+
+/**
+ * The contact goes back only on the confirmation itself or shortly after
+ * the payment (the thank-you page after a redirect, a refresh, a webhook
+ * that confirmed first). A token replayed later gets no personal data.
+ * `paidAt` null means this request (or one racing it) is recording the
+ * payment now.
+ */
+export function confirmContactInWindow(
+  contact: BookingGuestContact | undefined,
+  paidAt: Date | null,
+  now: Date = new Date()
+): BookingGuestContact | undefined {
+  if (!contact) return undefined
+  if (!paidAt) return contact
+  return now.getTime() - paidAt.getTime() <= CONFIRM_CONTACT_WINDOW_MS
+    ? contact
+    : undefined
+}
+
 /** The guest columns of a booking, or nothing for a signed-in member. */
 export function bookingGuestContact(booking: {
   guestEmail: string | null
@@ -261,7 +283,7 @@ export async function confirmBookingPayment(
             ? "awaiting_confirmation"
             : "confirmed",
         approvalDeadlineAt: booking.approvalDeadlineAt,
-        contact,
+        contact: confirmContactInWindow(contact, payment.paidAt),
       })
     }
     return { ok: false, error: "payment_mismatch" }
@@ -420,7 +442,7 @@ export async function confirmBookingPayment(
               ? "awaiting_confirmation"
               : "confirmed",
           approvalDeadlineAt: raced.booking.approvalDeadlineAt,
-          contact,
+          contact: confirmContactInWindow(contact, raced.payment.paidAt),
         })
       }
     }
@@ -446,7 +468,7 @@ export async function confirmBookingPayment(
           now: new Date(),
         }))
       : booking.approvalDeadlineAt,
-    contact,
+    contact: confirmContactInWindow(contact, payment.paidAt),
   })
 }
 
