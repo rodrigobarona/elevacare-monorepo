@@ -222,6 +222,7 @@ export async function POST(request: Request) {
           ...(result.approvalDeadlineAt
             ? { approvalDeadlineAt: result.approvalDeadlineAt }
             : {}),
+          ...(result.contact ? { contact: result.contact } : {}),
         }),
         { status: result.alreadyConfirmed ? 200 : 201, headers }
       )

@@ -75,11 +75,36 @@ export type ConfirmBookingPaymentResult =
       orgId: string
       status: "confirmed" | "awaiting_confirmation"
       approvalDeadlineAt?: string
+      /**
+       * The guest's own contact details, for the thank-you page after a
+       * payment redirect (the browser keeps no copy). Public path only.
+       */
+      contact?: BookingGuestContact
     }
   | {
       ok: false
       error: "not_found" | "payment_mismatch" | "unavailable" | "db_error"
     }
+
+export type BookingGuestContact = {
+  name: string
+  email: string
+  phone?: string
+}
+
+/** The guest columns of a booking, or nothing for a signed-in member. */
+export function bookingGuestContact(booking: {
+  guestEmail: string | null
+  guestName: string | null
+  guestPhone: string | null
+}): BookingGuestContact | undefined {
+  if (!booking.guestEmail) return undefined
+  return {
+    name: booking.guestName ?? "",
+    email: booking.guestEmail,
+    ...(booking.guestPhone ? { phone: booking.guestPhone } : {}),
+  }
+}
 
 export { isUniqueViolation }
 
@@ -206,6 +231,8 @@ export async function confirmBookingPayment(
     })
     if (access === "not_found") return { ok: false, error: "not_found" }
   }
+  const contact =
+    input.source === "public" ? bookingGuestContact(booking) : undefined
 
   let intent: BookingPaymentIntentSnapshot
   try {
@@ -234,6 +261,7 @@ export async function confirmBookingPayment(
             ? "awaiting_confirmation"
             : "confirmed",
         approvalDeadlineAt: booking.approvalDeadlineAt,
+        contact,
       })
     }
     return { ok: false, error: "payment_mismatch" }
@@ -392,6 +420,7 @@ export async function confirmBookingPayment(
               ? "awaiting_confirmation"
               : "confirmed",
           approvalDeadlineAt: raced.booking.approvalDeadlineAt,
+          contact,
         })
       }
     }
@@ -417,6 +446,7 @@ export async function confirmBookingPayment(
           now: new Date(),
         }))
       : booking.approvalDeadlineAt,
+    contact,
   })
 }
 
@@ -426,6 +456,7 @@ function paidConfirmResult(input: {
   alreadyConfirmed: boolean
   status: "confirmed" | "awaiting_confirmation"
   approvalDeadlineAt?: Date | null
+  contact?: BookingGuestContact
 }): Extract<ConfirmBookingPaymentResult, { ok: true }> {
   return {
     ok: true,
@@ -436,6 +467,7 @@ function paidConfirmResult(input: {
     ...(input.approvalDeadlineAt
       ? { approvalDeadlineAt: input.approvalDeadlineAt.toISOString() }
       : {}),
+    ...(input.contact ? { contact: input.contact } : {}),
   }
 }
 

@@ -305,3 +305,38 @@ describe("amountsMatch", () => {
     ).toBe(false)
   })
 })
+
+describe("bookingGuestContact", () => {
+  it("returns the guest columns for a guest booking", async () => {
+    const { bookingGuestContact } = await import("../src/confirm-booking")
+    expect(
+      bookingGuestContact({
+        guestEmail: "guest@example.com",
+        guestName: "Guest",
+        guestPhone: "+351912345678",
+      })
+    ).toEqual({
+      name: "Guest",
+      email: "guest@example.com",
+      phone: "+351912345678",
+    })
+    expect(
+      bookingGuestContact({
+        guestEmail: "guest@example.com",
+        guestName: null,
+        guestPhone: null,
+      })
+    ).toEqual({ name: "", email: "guest@example.com" })
+  })
+
+  it("returns nothing for a signed-in member's booking", async () => {
+    const { bookingGuestContact } = await import("../src/confirm-booking")
+    expect(
+      bookingGuestContact({
+        guestEmail: null,
+        guestName: null,
+        guestPhone: null,
+      })
+    ).toBeUndefined()
+  })
+})
