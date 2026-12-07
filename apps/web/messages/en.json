@@ -322,7 +322,7 @@
       "anyLanguage": "Any",
       "sort": "Sort",
       "mode": "How you meet",
-      "anyMode": "Any way",
+      "anyMode": "Any",
       "open": "Filters",
       "openCount": "Filters ({count})",
       "title": "Filter experts",
@@ -379,7 +379,7 @@
       }
     },
     "speaksShort": "Speaks {language}",
-    "meetsBy": "Meets by {way}",
+    "meetsBy": "Meets by: {way}",
     "removeFilter": "Remove filter: {filter}",
     "emptyRemoveOne": "Remove one filter to see more experts:"
   },
@@ -530,7 +530,8 @@
       "provider": "Your session is with {name}, an independent expert. Eleva handles the booking and payment.",
       "changeTime": "Change time",
       "fullPolicy": "See the full policy",
-      "free": "Free"
+      "free": "Free",
+      "fromPrice": "From {price}"
     },
     "modes": {
       "online": {
@@ -558,7 +559,8 @@
         "country": "This way of meeting is not offered in your country.",
         "language": "This session is not offered in the language you chose.",
         "inactive": "This option is not available right now."
-      }
+      },
+      "chooseToContinue": "Choose how you'll meet"
     },
     "when": {
       "heading": "Pick a time",

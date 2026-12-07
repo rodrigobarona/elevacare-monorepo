@@ -34,9 +34,12 @@ export function PriceTag({
   special = false,
   specialLabel,
   freeLabel,
+  fromLabel,
   className,
 }: {
   cents: number
+  /** The lowest of several prices: wraps the amount, e.g. "from {price}". */
+  fromLabel?: (price: string) => string
   /** Shown instead of a zero amount, e.g. "Free". */
   freeLabel?: string
   locale: string
@@ -53,9 +56,11 @@ export function PriceTag({
       )}
     >
       <span>
-        {cents === 0 && freeLabel
-          ? freeLabel
-          : formatBookingPrice(cents, locale)}
+        {fromLabel
+          ? fromLabel(formatBookingPrice(cents, locale))
+          : cents === 0 && freeLabel
+            ? freeLabel
+            : formatBookingPrice(cents, locale)}
       </span>
       {special && specialLabel ? (
         <span

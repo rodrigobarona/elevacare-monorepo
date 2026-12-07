@@ -24,6 +24,7 @@ export function BookingSummary({
   specialPrice = false,
   specialPriceLabel,
   freeLabel,
+  priceFromLabel,
   holdLabel,
   footer,
   footerOnPhones = false,
@@ -54,6 +55,11 @@ export function BookingSummary({
   specialPriceLabel?: string
   /** Label for a free session's price, e.g. "Free". */
   freeLabel?: string
+  /**
+   * Before a way to meet is chosen and prices differ: the lowest price,
+   * wrapped, e.g. "from €60".
+   */
+  priceFromLabel?: (price: string) => string
   holdLabel?: string
   footer?: ReactNode
   /** Show the footer on phones too (the pay step's dated refund line). */
@@ -82,6 +88,7 @@ export function BookingSummary({
       special={specialPrice}
       specialLabel={specialPriceLabel}
       freeLabel={freeLabel}
+      fromLabel={priceFromLabel}
     />
   )
   return (
@@ -145,13 +152,7 @@ export function BookingSummary({
             {priceRows?.some((row) => row.isTotal) ? null : (
               <span className="font-medium text-foreground lg:hidden">
                 {meta ? " · " : null}
-                <PriceTag
-                  cents={priceCents}
-                  locale={locale}
-                  special={specialPrice}
-                  specialLabel={specialPriceLabel}
-                  freeLabel={freeLabel}
-                />
+                {price}
               </span>
             )}
           </p>
@@ -206,15 +207,7 @@ export function BookingSummary({
             /* Phones show the price in the line above. */
             <div className="hidden items-baseline justify-between gap-3 pt-3 lg:flex">
               <dt className="text-muted-foreground">{priceLabel}</dt>
-              <dd className="text-right text-base font-semibold">
-                <PriceTag
-                  cents={priceCents}
-                  locale={locale}
-                  special={specialPrice}
-                  specialLabel={specialPriceLabel}
-                  freeLabel={freeLabel}
-                />
-              </dd>
+              <dd className="text-right text-base font-semibold">{price}</dd>
             </div>
           )}
         </dl>

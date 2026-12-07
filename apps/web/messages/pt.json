@@ -322,7 +322,7 @@
       "anyLanguage": "Qualquer",
       "sort": "Ordenar",
       "mode": "Formato da consulta",
-      "anyMode": "Qualquer formato",
+      "anyMode": "Qualquer",
       "open": "Filtros",
       "openCount": "Filtros ({count})",
       "title": "Filtrar especialistas",
@@ -465,7 +465,7 @@
       "metaFree": "{minutes} min · Gratuito",
       "metaFreeOption": "{minutes} min · opção gratuita disponível",
       "loadFailed": "Não conseguimos carregar os horários agora.",
-      "howToMeet": "Como prefere encontrar-se?"
+      "howToMeet": "Como quer encontrar-se?"
     },
     "withEleva": {
       "heading": "Marcar com a Eleva",
@@ -530,7 +530,8 @@
       "provider": "A sua sessão é com {name}, profissional independente. A Eleva trata da reserva e do pagamento.",
       "changeTime": "Alterar horário",
       "fullPolicy": "Ver a política completa",
-      "free": "Gratuita"
+      "free": "Gratuita",
+      "fromPrice": "Desde {price}"
     },
     "modes": {
       "online": {
@@ -558,7 +559,8 @@
         "country": "Esta forma de encontro não é oferecida no seu país.",
         "language": "Esta sessão não é oferecida no idioma que escolheu.",
         "inactive": "Esta opção não está disponível neste momento."
-      }
+      },
+      "chooseToContinue": "Escolha como quer encontrar-se"
     },
     "when": {
       "heading": "Escolha um horário",
