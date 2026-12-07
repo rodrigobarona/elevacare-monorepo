@@ -9,7 +9,9 @@ import { Heading } from "@eleva/ui/components/typography"
  * page, so the ending is recognisable. Text on it is always ink.
  *
  * `aside` adds a second, quieter door beside the first (for example the
- * professional's way in beside the member's).
+ * professional's way in beside the member's). Without one, the actions
+ * take the right-hand column on a wide screen, so the band never ends in
+ * an empty half.
  */
 function CtaBand({
   title,
@@ -32,11 +34,7 @@ function CtaBand({
         className
       )}
     >
-      <Container
-        className={cn(
-          aside && "grid items-end gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-18"
-        )}
-      >
+      <Container className="grid items-end gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-18">
         <div>
           <Heading size="headline" className="max-w-xl text-neutral-950">
             {title}
@@ -44,10 +42,17 @@ function CtaBand({
           {lead ? (
             <p className="mt-3.5 max-w-[26em] text-xl text-pretty">{lead}</p>
           ) : null}
-          <div className="mt-7 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
+          {aside ? (
+            <div className="mt-7 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
+              {actions}
+            </div>
+          ) : null}
+        </div>
+        {aside ? null : (
+          <div className="-mt-3 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:flex-wrap sm:items-center lg:mt-0 lg:justify-end">
             {actions}
           </div>
-        </div>
+        )}
         {aside ? (
           <div className="border-neutral-950/40 max-lg:border-t max-lg:pt-8 lg:border-l lg:pl-10">
             {aside}
