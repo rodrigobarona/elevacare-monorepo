@@ -197,7 +197,7 @@ them, and stops at the one that does.
 | F-16 | May a token or an API key read the staff queues at all? Today it may, and the record says how the read was made; a key cannot decide.                                                                                                                                                                                                       | 12.12                                        |
 | F-17 | The MVP sells session packs, used up with a promotion code. v3 has no packs. What does someone with sessions left in a pack get at the move?                                                                                                                                                                                                | 14.11, 14.12                                 |
 
-**DPO** (ids start with P, for privacy; `D-NN` stays the name of the decision gates in the README)
+**DPO** (ids start with P, for privacy; `D-NN` stays the name of the decision gates in the README). Since 2026-12-07 the DPO is Eleva's external accountant (`legal/dpo-appointment.md`).
 
 | Id   | Question                                                                                                                                                                                                                                                                                                                                                                                                   | Blocks                                         |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -210,7 +210,7 @@ them, and stops at the one that does.
 | P-07 | Sign the impact assessment, add clinic verification and the access log to the record of processing, and close the two Phase 10 items (retention of records, the AI-processing copy).                                                                                                                                                                                                                       | Phase 15 gate                                  |
 | P-08 | The staff access log: who may read colleagues' records and who must review them, how often; whether logging employees' reads needs a review under employment law; whether a record per queue page, which cannot say whose rows were on it, is enough.                                                                                                                                                      | Staff console in production                    |
 
-**Counsel**
+**Counsel** (Eleva's external accountant handles legal matters since 2026-12-07; a question that needs a lawyer stays marked so)
 
 | Id   | Question                                                                                                                          | Blocks                  |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
@@ -218,7 +218,7 @@ them, and stops at the one that does.
 | C-02 | Company details on emails; plan limits in the published terms; what the expert agreement says when a clinic removes someone.      | 11.8, first real clinic |
 | C-03 | The regulator pages for Portugal.                                                                                                 | 15.5                    |
 
-**Accountant and finance**
+**Accountant and finance** (Eleva's external accountant)
 
 | Id   | Question                                                                                                                                                                                                                                                             | Blocks       |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |

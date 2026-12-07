@@ -32,6 +32,28 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-07: Eleva's DPO is its external accountant (active)
+
+- Owner: founder. Replaces the external DPO service decided on 2026-10-29.
+- **Who:** Eleva's external accountant, who also handles its legal and
+  financial matters, under a written service contract at no fee (GDPR
+  art. 37(6)). Portugal needs no certification (Lei 58/2019 art. 9). The
+  person is named in the signed letter and in the CNPD communication, not
+  in this public repository.
+- **Why it can work:** the founder decides purposes and means and cannot be
+  the DPO (WP243 §3.5); an outside accountant is not one of the conflicting
+  roles.
+- **Guardrails** (`legal/dpo-appointment.md` §4): as DPO, they do not assess
+  their own accounting processing (the founder reviews it against
+  `standards/law-and-privacy.md`); they do not represent Eleva against data
+  subjects or the CNPD in a data-protection dispute; they see health data
+  only when a task needs it. The accounting engagement has its own art. 28
+  terms.
+- **Still to do:** sign the appointment letter (Portuguese text), publish
+  the contact as `privacy@eleva.care`, communicate the DPO to the CNPD.
+- The roadmap's DPO (P-), counsel (C-) and accountant (A-) questions go to
+  the same person; anything that needs a lawyer stays marked so.
+
 ### 2026-12-07: No paid security or legal review before launch; Eleva's own gold standard (active)
 
 - Owner: founder. "We are a small application in development and beta

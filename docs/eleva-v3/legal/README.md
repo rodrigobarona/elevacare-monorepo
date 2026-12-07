@@ -28,8 +28,11 @@ until the sign-off blocks are completed.
 1. Eleva is an **intermediary** only and does not deliver care. Experts are
    independent, hold their own ERS registration and invoice members. Eleva
    does not register with the ERS as a provider.
-2. An **external DPO service** will be appointed (GDPR art. 37(1)(c)). The
-   provider is not yet named.
+2. The **DPO is Eleva's external accountant**, who also handles its legal and
+   financial matters, under a written service contract at no fee (GDPR
+   art. 37(1)(c) and (6); founder, 2026-12-07). The person is named in the
+   signed letter, not in this repository. See `dpo-appointment.md` for the
+   conflict guardrails.
 3. **D-06 "balanced".**
    - A member no-show counts as a late cancellation under the service tier.
    - An expert no-show or expert cancellation gives a 100% refund, including
