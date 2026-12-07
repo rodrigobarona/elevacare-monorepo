@@ -1,10 +1,15 @@
 # Data protection officer (DPO) appointment
 
-> **Draft for review by a Portuguese lawyer. Not legal advice. The provider is not yet chosen.**
+> **Draft, to be reviewed with the DPO. Not legal advice.**
 
-**Founder decision, 2026-10-29:** Eleva will appoint an **external DPO service**
-under GDPR art. 37(6), which allows a service contract. The provider is not yet
-named: `[[FOUNDER INPUT: chosen DPO provider, named individual DPO, start date]]`.
+**Founder decision, 2026-12-07 (replaces the external DPO service of
+2026-10-29):** Eleva's DPO is **its external accountant**, the person who
+already handles Eleva's legal and financial matters, acting under a written
+service contract at no fee (GDPR art. 37(6)). No certification is required in
+Portugal (Lei 58/2019 art. 9). Eleva pays no outside firm before launch
+(`standards/README.md`). This public repository names the role, not the
+person: the name is in the signed letter and in the CNPD communication only.
+Start date: `[[FOUNDER INPUT: date the letter is signed]]`.
 
 ## 1. Why a DPO is required
 
@@ -111,7 +116,26 @@ means Eleva's decision, taken with the DPO's advice on record.
    58/2019 art. 29(6).
 7. Run an annual audit (Lei 58/2019 art. 11(a)) and staff training.
 
-## 4. Selection checklist for an external DPO service
+## 4. Checklist for the appointed DPO
+
+The DPO is chosen (Eleva's external accountant). This checklist is what the
+appointment must still show; the items about choosing a provider, its fee
+and its insurance no longer apply.
+
+**Conflicts of interest, and how they are handled** (art. 38(6); WP243 §3.5):
+
+- The DPO is not one of the roles that decide purposes and means (chief
+  executive, operating, financial or medical officer, heads of marketing,
+  HR or IT). The founder is, and so cannot be the DPO.
+- The DPO also keeps Eleva's books and handles its tax and general legal
+  matters, and in doing so processes personal data in invoices (names and tax
+  numbers of members and experts). As DPO, they do not assess that accounting
+  processing: the founder reviews it against `standards/law-and-privacy.md`,
+  and the review is recorded.
+- The DPO does not represent Eleva against data subjects or the CNPD in a
+  data-protection dispute (WP243 §3.5). General legal and tax work is not
+  affected.
+- The DPO sees health data only when a task needs it (Lei 58/2019 art. 29).
 
 **Must have:**
 
@@ -124,7 +148,8 @@ means Eleva's decision, taken with the DPO's advice on record.
 - [ ] Portuguese and English working languages, since internal docs are in
       English. Spanish is a plus.
 - [ ] Independence:
-  - no other role at Eleva;
+  - the other roles (accounting, tax, general legal) and their limits written
+    down, as above;
   - no conflict with Eleva's vendors;
   - a written commitment to art. 38(3) and (6).
 - [ ] Professional secrecy (Lei 58/2019 art. 10) and a confidentiality clause
@@ -134,21 +159,20 @@ means Eleva's decision, taken with the DPO's advice on record.
     acknowledge);
   - **reachable within 4 hours for a suspected breach**, including weekends,
     because of the 72-hour deadline under art. 33.
-- [ ] Professional liability insurance.
-- [ ] The provider's GDPR role classified with counsel **before** any DPA is
+- [ ] The DPO's GDPR role classified **before** any DPA is
       required. Art. 28(3)(a) covers processing on the controller's documented
       instructions, while art. 38(3) bars instructions on how the DPO carries
       out the tasks, so an art. 28 DPA must not cover the DPO's tasks. Put any
       instructed support processing, such as DSAR mailbox or ticketing work,
       under a separate art. 28 DPA.
 - [ ] Confidentiality terms covering the personal data the DPO sees. The
-      provider must agree to use Eleva systems (mailbox, ticketing) for DSARs
+      DPO agrees to use Eleva systems (mailbox, ticketing) for DSARs
       rather than copying data out.
-- [ ] A fixed scope and fee, including:
+- [ ] A written scope, at no fee, including:
   - the annual audit;
   - DPIA reviews on change;
-  - training;
-  - the hourly rate for incidents.
+  - training (free material: CNPD and EDPB guidance, `standards/`);
+  - what happens in an incident, and how fast.
 
 **Nice to have:**
 
@@ -157,7 +181,7 @@ means Eleva's decision, taken with the DPO's advice on record.
 - [ ] Experience with AI Act art. 50 and health AI.
 - [ ] Experience with the CNPD's online forms and prior consultations.
 
-**Questions for candidates:**
+**Questions to settle with the DPO:**
 
 1. Would you treat Eleva's processing as large-scale health data
    (art. 37(1)(c))? What is your view on recital 91?
@@ -166,8 +190,8 @@ means Eleva's decision, taken with the DPO's advice on record.
 3. What clinical-record retention default would you set for psychologists,
    physicians and physiotherapists?
 4. Describe your breach-handling process and on-call arrangement.
-5. Which other health or marketplace clients do you serve? Are there any
-   conflicts?
+5. Which other clients do you serve as DPO or accountant? Are there any
+   conflicts with Eleva's vendors?
 
 ## 5. Draft appointment letter
 
@@ -177,9 +201,9 @@ To be adapted by the lawyer. A Portuguese version should be the signed text.
 > office at Rua Gil Vicente 2, 2775-198 Parede, Portugal ("Eleva"), represented
 > by its manager `[[FOUNDER INPUT: manager name — do not commit]]`,
 >
-> **appoints** `[[FOUNDER INPUT: DPO full name]]`, acting under the service
-> contract between Eleva and `[[FOUNDER INPUT: DPO provider legal name, NIPC]]`
-> dated `[[date]]`, as **Data Protection Officer (Encarregado de Proteção de
+> **appoints** `[[DPO full name — in the signed letter only]]`, acting under the
+> service contract between Eleva and `[[the DPO's company, NIPC — in the signed
+letter only]]` dated `[[date]]`, at no fee, as **Data Protection Officer (Encarregado de Proteção de
 > Dados)** under Article 37(1)(c) and (6) of Regulation (EU) 2016/679 and
 > Articles 9 to 11 and 13 of Lei n.º 58/2019, with effect from `[[date]]`.
 >
@@ -197,8 +221,12 @@ To be adapted by the lawyer. A Portuguese version should be the signed text.
 >    operations needed for the tasks, and the resources and information listed
 >    in the service contract. This includes the record of processing, DPIAs,
 >    the incident register, audit logs and vendor DPAs.
-> 5. **Conflicts.** The DPO holds no other role at Eleva and will declare any
->    conflict of interest arising from other engagements.
+> 5. **Conflicts.** The DPO also provides Eleva with accounting, tax and
+>    general legal services under a separate engagement. As DPO, the DPO does
+>    not assess the processing done in that accounting work, and does not
+>    represent Eleva against data subjects or the supervisory authority in
+>    data-protection matters. The DPO will declare any other conflict of
+>    interest arising from other engagements.
 > 6. **Secrecy.** The DPO is bound by professional secrecy on everything
 >    related to the role, including after it ends (Article 38(5) GDPR;
 >    Article 10 Lei 58/2019).
@@ -246,7 +274,7 @@ captured.
    - email;
    - phone;
    - whether the DPO is internal or external;
-   - for an external DPO, the provider.
+   - for an external DPO, the DPO's own company.
 
    **One form per entity.** The DPO must be a natural person.
 
@@ -274,9 +302,9 @@ captured.
 2. Whether `privacy@eleva.care` and `dpo@eleva.care` should be separate
    inboxes, and who reads each one today
    (`[[FOUNDER INPUT: is dpo@eleva.care monitored, and by whom?]]`).
-3. Review the service contract with the DPO provider: liability caps, on-call
-   breach SLA, and the provider's GDPR role (§4). Confirm whether a separate
-   art. 28 DPA is needed for any instructed support processing.
+3. Agree the service contract with the DPO: no fee, the on-call breach
+   arrangement, and the DPO's GDPR role (§4). The accounting engagement is a
+   separate processing role and needs its own art. 28 terms.
 4. Whether the CNPD form asks for anything else (fields in steps 2 to 4 not
    verified).
 5. The appointment letter in Portuguese as the signed version.

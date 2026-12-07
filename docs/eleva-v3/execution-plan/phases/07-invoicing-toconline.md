@@ -101,7 +101,7 @@ toconline_document_id, series, number, status, issued_at, pdf_url, error)`. Cred
   (`platform_fee` | `expert_service`), `invoiceId`, `bookingPaymentId` or `bookingId`,
   `expertOrgId`, `number`, optional `pdfUrl` / `error`; `idempotency_key` =
   `invoice:<kind>:<id>:<status>`. A publisher workflow `POST /workflows/domain-events-publisher`
-  (QStash schedule every minute, plus a best-effort immediate kick via Next.js `after()`) reads
+  (the hourly tick since 13.35, plus an immediate run via Next.js `after()` by the request that wrote the event) reads
   unpublished rows, dispatches to registered subscribers, and sets `published_at`; subscribers
   must be idempotent on `idempotency_key` (Phase 8 registers `sendNotification`; until then the
   only subscriber is a structured logger). Test: replaying the same `payment_intent.succeeded`
@@ -302,7 +302,7 @@ first command; run the checks and both review loops only AFTER the task work exi
   on commission reduction. Then STOP and report the production-issuance / AT Comunicação
   block. Never POST `/api/v1/commercial_sales_documents`. Each PR:
   <= 30 files / 400 lines where possible; split above 60 / 800 and always before 100 reviewable files.
-- Run: pnpm lint && pnpm typecheck && pnpm test && pnpm check:api-first-actions && pnpm build &&
+- Run: pnpm lint && pnpm typecheck && pnpm test && pnpm check:boundaries && pnpm build &&
   pnpm check:i18n-parity
 - Run: pnpm review  (CodeRabbit CLI on uncommitted changes) -> fix all findings -> repeat until clean
   or the review cap is reached (README section 4 rule 4: max 3 rounds, zero Critical/Major left,

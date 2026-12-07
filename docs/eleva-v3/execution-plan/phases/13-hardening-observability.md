@@ -118,8 +118,9 @@ In:
   `security-hardening-checklist.md` to the phase that introduced it, the test or CI check that
   enforces it, and the evidence link; CI fails when a checklist row has no enforcing check.
 
-Out: penetration test (external vendor, scheduled before Phase 15 — record as an operator task;
-its scope is the surface this phase's evidence pack describes).
+Out: a paid external penetration test (founder, 2026-12-07: no paid vendors before launch). In its
+place, the self-test against `docs/eleva-v3/standards/security.md` with free tools, recorded in the
+evidence pack and reviewed by the panel; its scope is the surface this phase's evidence pack describes.
 
 ## Deliverables
 
@@ -209,7 +210,7 @@ what you implement at the "Implement the deliverables" step. Read the whole prom
 first command; run the checks and both review loops only AFTER the task work exists:
 - git checkout main && git pull --ff-only && git checkout -b phase-13.1/security-observability
 - Second PR (opened after the first merges): phase-13.2/i18n-performance-e2e. Keep the PR at <= 30 files / 400 lines where possible; split above 60 files / 800 lines and always before 100 reviewable files (the review cap); message JSON files count — split further by app if needed.
-- Run: pnpm lint && pnpm typecheck && pnpm test && pnpm check:api-first-actions && pnpm build &&
+- Run: pnpm lint && pnpm typecheck && pnpm test && pnpm check:boundaries && pnpm build &&
   pnpm check:i18n-parity && pnpm e2e
 - Run: pnpm review  (CodeRabbit CLI on uncommitted changes) -> fix all findings -> repeat until clean
   or the review cap is reached (README section 4 rule 4: max 3 rounds, zero Critical/Major left,
@@ -291,10 +292,12 @@ PR 13.1 — security + observability + analytics:
    Receiver.verify from the shared helpers, not a local reimplementation) and calls it before any
    body parsing or side effect (AST check, not a string match), and unless a colocated test sends
    an invalid signature and asserts 401 with no side effect; (2) /auth/* — the single Better Auth
-   catch-all handler, exempt because Better Auth applies its own rate limiting — for which the
-   script instead asserts that packages/auth/src/server/auth.ts enables rateLimit with
-   customRules for /sign-in/*, /sign-up/*, /magic-link, /two-factor/*, /forget-password (and a
-   unit test exercises the limiter). The script fails when a public POST is neither
+   catch-all handler, exempt because Better Auth applies its own rate limiting — which
+   packages/auth/src/server/rate-limit-rules.ts sets for /sign-in/*, /sign-up/*,
+   /sign-in/magic-link, /magic-link/verify, /two-factor/*, /request-password-reset and the rest
+   (slice 13.5; `/magic-link` and `/forget-password` are not paths of Better Auth 1.7), and a
+   unit test drives the limiter on Eleva's own configuration
+   (auth-rate-limit.memory.test.ts). The script fails when a public POST is neither
    BotID-guarded nor in one of those two classes. CORS allow-list
    review. Dependabot or Renovate config for weekly grouped updates; pnpm audit --prod in CI
    (fail on high). Secret rotation runbook in integration-runbooks.md (BETTER_AUTH_SECRET,
@@ -345,8 +348,8 @@ PR 13.2 — i18n, performance, E2E:
    check) with fallback to local stack; retries 1; flaky quarantine tag policy in
    testing-strategy.md.
 9. Runbooks: incident response, on-call, Neon PITR restore drill (perform once on a branch and
-   record), DR checklist in integration-runbooks.md; operator task: schedule external penetration
-   test before Phase 15.
+   record), DR checklist in integration-runbooks.md; the free self-test against
+   `standards/security.md` run once before Phase 15 and its findings recorded.
 
 Acceptance (paste evidence): checklist ticked; CSP report-only clean then enforced; 429 tests;
 Sentry test events redacted per app; heartbeat alert drill; status page; consent-gated

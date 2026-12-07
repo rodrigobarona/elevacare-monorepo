@@ -30,6 +30,16 @@ pnpm check:google-oauth
 | Calendar connect    | `linkSocial` + calendar scopes               |
 | Token storage       | Better Auth `account` (`encryptOAuthTokens`) |
 
+Signing in asks Google for name, email and picture only, and Google shows
+its consent screen the first time only. Connecting a calendar is the one
+place that asks for the calendar scopes, for offline access and for the
+consent screen each time (`CALENDAR_OAUTH_PARAMS` in `@eleva/auth`), because
+Google returns a refresh token only then. So from 2026-12-02 a new refresh
+token is stored only when an expert connects a calendar, not at each
+sign-in. Tokens stored before that stay where they are, also for people who
+never connected a calendar, until the account is disconnected or deleted:
+the change removes none.
+
 **Do not register** stale paths (removed from the environment matrix):
 
 - `…/calendar/oauth/google/callback`
@@ -40,8 +50,12 @@ pnpm check:google-oauth
 ## Step 1 — Google Cloud project
 
 - [ ] Open [Google Cloud Console](https://console.cloud.google.com/)
-- [ ] Create or select a project (e.g. `eleva-care`). One project with
-      local + staging + prod redirect URIs is fine for launch.
+- [ ] Select v3's own project, `eleva-care-better-auth`. That one project
+      holds the local, staging and production redirect URIs.
+
+Not the MVP's project (`eleva-care`). It belongs to the MVP's Clerk sign-in
+and stays as it is until the MVP retires. The two are kept apart on purpose:
+see [Verification](#verification-googles-review).
 
 ## Step 2 — Enable APIs
 
@@ -59,20 +73,35 @@ as Enabled.
 - [ ] User type: **External**
 - [ ] App name: `Eleva` (or `Eleva Care`)
 - [ ] Support email + developer contact: founder/ops
-- [ ] Homepage: `https://eleva.care` (privacy/terms when available)
-- [ ] Scopes:
-  - `openid`, `email`, `profile`
-  - `https://www.googleapis.com/auth/calendar.readonly`
-  - `https://www.googleapis.com/auth/calendar.events`
+- [ ] Homepage: `https://dev.eleva.care`, and privacy policy:
+      `https://dev.eleva.care/legal/privacy`, until the cutover (founder,
+      2026-11-16: the apex still serves the MVP). Both move to the apex at
+      the cutover.
+- [ ] Scopes (**Data access**): exactly what the code asks for.
+      `pnpm check:google-oauth` prints this list from the code.
+  - Every Google sign-in: `openid`, `email`, `profile`
+  - Only when an expert connects a calendar:
+    - `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+      (the list of calendars)
+    - `https://www.googleapis.com/auth/calendar.events.freebusy`
+      (busy times, never what is inside an event)
+    - `https://www.googleapis.com/auth/calendar.events.owned`
+      (session events on calendars the expert owns; the one Google reviews)
+  - No others. v3 stopped asking for `calendar.readonly` and
+    `calendar.events` on 2026-11-16 (decision log, design slice D5.6), and
+    never asked for the full `calendar` scope. Google reviews the declared
+    list against what the app asks for and what the demo video shows, so
+    the two must match.
 - [ ] **Publishing**
   - **Testing** (local/staging proof): add every Google account that will
     complete OAuth (founder, demo experts). In Testing mode Google expires
     refresh tokens after **7 days** when calendar scopes are granted, so
     expect to reconnect calendars weekly; a first successful connection is
     not proof of a durable calendar integration.
-  - **In production** (public experts/members): Google may require
-    verification for calendar scopes — start early; until then keep
-    Testing + test users.
+  - **In production** (public experts/members): Google reviews the
+    calendar scopes before its warning screen goes away. What it asks for
+    and where the review stands:
+    [Verification](#verification-googles-review).
 
 ## Step 4 — OAuth Web client
 
@@ -133,6 +162,9 @@ Stamp only after a **live** Google round-trip. Implicit Google linking is **on**
 - [ ] Open account login (local gateway or `https://dev.eleva.care` / prod)
 - [ ] Network: `accounts.google.com` → `…/auth/callback/google`
 - [ ] Happy path (new Google e-mail): signup → session cookie lands
+- [ ] Sign out and sign in again with the same Google account: Google goes
+      straight back to Eleva (at most its account chooser), with no consent
+      screen and no calendar permission asked
 - [ ] Same-email link: Eleva user with password/magic-link/passkey and **no**
       Google `account` row → Continue with Google (same verified e-mail) →
       Google account linked + session (not `account_not_linked`)
@@ -147,7 +179,10 @@ Keep docs as **waived / unproven**. This is engineering evidence only.
 - [ ] Expert practice → `/{orgSlug}/calendars`
 - [ ] **Connect Google** → consent shows calendar scopes → return to page
 - [ ] Integration syncs (`google-calendar`); refresh token present
-      (`prompt=consent` + `accessType=offline` in auth server)
+      (the connect call sends `prompt=consent` + `access_type=offline`)
+- [ ] The expert signs out and in again with that Google account, waits an
+      hour, and busy times still load (the refresh token survived a
+      sign-in that brought none)
 - [ ] Toggle `use_for_busy` + set destination calendar
 - [ ] Busy block on that Google calendar shrinks public slots (freeBusy)
 - [ ] Optional: second Google account; only enabled busy sources affect slots
@@ -157,6 +192,104 @@ Keep docs as **waived / unproven**. This is engineering evidence only.
 Microsoft uses a separate Azure app (`MICROSOFT_OAUTH_*`) — out of scope
 here.
 
+## Verification (Google's review)
+
+### Two projects, kept apart
+
+State on 2026-12-02. The founder confirmed both projects and that v3's
+review is open; the MVP's details were read in its console that day.
+
+- **`eleva-care-better-auth`: v3, Better Auth (this guide).** Branding is
+  verified. The review of the calendar scopes was submitted on 2026-11-16
+  and is with Google.
+- **`eleva-care`: the MVP at `eleva.care`, Clerk sign-in.** In production,
+  external, not verified, branding not shown. One client, "Eleva Care
+  (Clerk)". It declares the broad `calendar` and `calendar.events` scopes.
+  16 of the 100 users an unverified app may have are used. It stays
+  untouched until the MVP retires.
+
+Why v3 has its own project and does not share the MVP's:
+
+- Google reviews one list of scopes per project. The MVP's project declares
+  the broad calendar scopes. v3 does not need them and could not justify
+  them, and taking them off would break the MVP's calendar while it runs.
+- A permission given to one client counts for every client in the same
+  project (Google's cross-client identity). In a shared project v3 would
+  receive what people granted the MVP, which is more than v3 asks for.
+- The cap of 100 users for an unverified app is counted over the life of a
+  project and cannot be reset. The MVP's project has used 16.
+- The MVP is kept to small fixes. Nothing done for v3 can touch its sign-in.
+
+### What Google asks for
+
+- **A verified domain.** `eleva.care`, verified in Search Console by an
+  owner or editor of the project. It covers `dev.eleva.care`.
+- **A public homepage** that says what the app does, not only a sign-in
+  page. Until the cutover that is `https://dev.eleva.care` (founder,
+  2026-11-16: the apex still serves the MVP).
+- **A privacy policy on the same domain**, linked from the homepage and
+  from the consent screen: `https://dev.eleva.care/legal/privacy`. It
+  carries Google's Limited Use statement ("Data from Google").
+- **Brand verification first**: the name, logo and links shown on the
+  consent screen. The scope review cannot start without it.
+- **A written reason for each sensitive scope**, and why a narrower scope
+  would not do. The console's Data access page shows the class of each
+  scope when it is added. For v3, `calendar.events.owned` is the sensitive
+  one; the other two calendar scopes are listed as non-sensitive.
+- **A demo video**, unlisted on YouTube and in English: the whole flow, the
+  consent screen with the scopes, the OAuth client id in the browser's
+  address bar, and what the app does with each scope. For v3 it is the
+  expert connecting a calendar and a session appearing on it.
+
+How long: Google's pages give 2 to 3 business days for a manual brand check,
+"up to 10 days" for sensitive scopes on one page and "several months" on
+another. Plan for weeks, and answer the reviewer quickly.
+
+### Until Google approves
+
+- Signing in with Google works for everyone, with no warning: it asks for
+  name, email and picture only.
+- An expert who connects a Google calendar sees Google's "unverified app"
+  screen before the consent screen, and counts towards the project's 100
+  users.
+
+### While the review is open
+
+- [ ] The project's **Data access** page declares exactly the scopes of
+      Step 3 (`pnpm check:google-oauth` prints them). Until 2026-12-02 this
+      guide and that command listed two older scopes. If the submission was
+      made from that list, correct it and say so to the reviewer in the
+      same thread.
+- [ ] The production redirect URI and origins of Step 4 are already on the
+      client. Google says a change to the client or its redirect URIs after
+      approval can mean another review, so add them now, not at the cutover.
+- [ ] The project owner's inbox is watched: an unanswered question from the
+      reviewer stops the review.
+- [ ] When Google answers, record the date and the outcome in
+      `decision-log.md`.
+
+### At the cutover
+
+- [ ] Move the consent screen's homepage and privacy links to the apex
+      (`https://eleva.care`, `https://eleva.care/legal/privacy`). Expect a
+      short brand re-check (founder, 2026-11-16).
+
+### When the MVP retires
+
+- [ ] Delete the "Eleva Care (Clerk)" client, then the `eleva-care` project
+      once nothing uses it. Its broad calendar scopes and the permissions
+      people gave the MVP end with it. Nothing is carried into v3: someone
+      who signed in to the MVP with Google confirms once the first time
+      they sign in to v3, and experts connect their calendar again.
+
+Google's pages, read on 2026-12-02:
+[sensitive scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification),
+[brand verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification),
+[unverified apps](https://support.google.com/cloud/answer/7454865),
+[user cap and test users](https://support.google.com/cloud/answer/15549945),
+[cross-client identity](https://developers.google.com/identity/protocols/oauth2/cross-client-identity),
+[Workspace API user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy).
+
 ## Common failures
 
 | Symptom                             | Likely cause                                                                                                                                                                                                        |
@@ -164,6 +297,7 @@ here.
 | `redirect_uri_mismatch`             | Stale `/calendar/...` URI or `BETTER_AUTH_URL` ≠ registered host                                                                                                                                                    |
 | No Google button                    | Missing ID or secret on API process                                                                                                                                                                                 |
 | `access_denied` / not verified      | Testing mode; user not a test user                                                                                                                                                                                  |
+| "Google hasn't verified this app"   | Calendar connect before the review is done, or a scope the project does not declare (see Verification)                                                                                                              |
 | Connect OK, no busy                 | Calendar API off, missing scopes, or `use_for_busy` off                                                                                                                                                             |
 | Works local, fails staging          | Missing staging redirect / JS origin / Vercel env; redeploy                                                                                                                                                         |
 | CSRF after redirect                 | Frontend origin not in `trustedOrigins()`                                                                                                                                                                           |
