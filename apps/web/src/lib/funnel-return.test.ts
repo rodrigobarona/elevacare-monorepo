@@ -277,7 +277,7 @@ describe("saveFunnelReturn keeps the minimum", () => {
   })
 
   it("drops those fields from a snapshot an older build stored", () => {
-    stubSession({
+    const store = stubSession({
       "bookingFunnel:v1": JSON.stringify({
         ...snapshot,
         ...extras,
@@ -286,6 +286,10 @@ describe("saveFunnelReturn keeps the minimum", () => {
     })
     const restored = takeFunnelRestore("?checkout_session_id=cs_test_1")
     expect(restored?.snapshot).toEqual(snapshot)
+    const raw = store.get("bookingFunnel:v1") ?? ""
+    expect(raw).not.toContain("member@example.com")
+    expect(raw).not.toContain("cs_test_secret_abc")
+    expect(JSON.parse(raw)).toEqual(snapshot)
   })
 
   it("strips the client secret when the payment is updated", () => {

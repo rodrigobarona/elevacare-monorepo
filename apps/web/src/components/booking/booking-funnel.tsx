@@ -93,6 +93,7 @@ import {
   clearFunnelReturn,
   confirmLockKey,
   consumeFunnelRestore,
+  loadFunnelReturn,
   releaseConfirmLock,
   saveFunnelReturn,
   takeFunnelRestore,
@@ -251,6 +252,10 @@ export function BookingFunnel({
   const [totals, setTotals] = useState<BookingCheckoutTotals | null>(null)
   const [holdExtendedNotice, setHoldExtendedNotice] = useState(false)
   const [payment, setPayment] = useState<Payment | null>(null)
+  /** Getting the open session's client secret back after a redirect. */
+  const [checkoutRecovery, setCheckoutRecovery] = useState<
+    "idle" | "loading" | "failed"
+  >("idle")
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [holdExtend, setHoldExtend] = useState<
@@ -411,6 +416,42 @@ export function BookingFunnel({
     username,
   ])
 
+  // The browser keeps no client secret across a payment redirect. Asking
+  // for the session again with the same reservation and code returns the
+  // open one. A hold that is gone shows the restart card; anything else
+  // keeps the hold and says to refresh (the restore runs again).
+  const recoverCheckoutSession = useCallback(
+    (hold: Reservation, fallback: Payment, promoCode: string | null) => {
+      setPayment(null)
+      setCheckoutRecovery("loading")
+      createPublicApiClient()
+        .payments.checkoutSession({
+          reservationId: hold.reservationId,
+          reservationToken: hold.reservationToken,
+          returnPath: checkoutReturnPath(),
+          ...(promoCode ? { promoCode } : {}),
+        })
+        .then((session) => {
+          setPayment(session)
+          setCheckoutRecovery("idle")
+          updateFunnelReturnPayment(session, promoCode)
+        })
+        .catch((error: unknown) => {
+          const holdGone =
+            error instanceof ApiClientError &&
+            (error.status === 404 || error.status === 409)
+          if (holdGone) {
+            setReservation({ ...hold, expiresAt: new Date(0).toISOString() })
+            setPayment(fallback)
+            setCheckoutRecovery("idle")
+            return
+          }
+          setCheckoutRecovery("failed")
+        })
+    },
+    []
+  )
+
   const confirmPaidHold = useCallback(
     async (hold: Reservation, paid: Payment) => {
       const lockKey = confirmLockKey(hold.reservationId, paid.checkoutSessionId)
@@ -456,6 +497,13 @@ export function BookingFunnel({
           setFormError("paymentFailed")
           setConfirmState("idle")
           setStep("pay")
+          if (!paid.clientSecret) {
+            recoverCheckoutSession(
+              hold,
+              paid,
+              loadFunnelReturn({ allowExpired: true })?.promoCode ?? null
+            )
+          }
           return
         }
         if (error instanceof ApiClientError) {
@@ -468,7 +516,7 @@ export function BookingFunnel({
         confirmInFlight.current = false
       }
     },
-    []
+    [recoverCheckoutSession]
   )
 
   const onDetails = step === "details"
@@ -521,28 +569,14 @@ export function BookingFunnel({
       // reservation and code reuse the open session).
       setFormError("generic")
       setStep("pay")
-      createPublicApiClient()
-        .payments.checkoutSession({
-          reservationId: snapshot.reservation.reservationId,
-          reservationToken: snapshot.reservation.reservationToken,
-          returnPath: checkoutReturnPath(),
-          ...(snapshot.promoCode ? { promoCode: snapshot.promoCode } : {}),
-        })
-        .then((session) => {
-          setPayment(session)
-          updateFunnelReturnPayment(session, snapshot.promoCode ?? null)
-        })
-        .catch(() => {
-          // The hold can no longer be paid: show the restart card.
-          setReservation({
-            ...snapshot.reservation,
-            expiresAt: new Date(0).toISOString(),
-          })
-          setPayment(restoredPayment)
-        })
+      recoverCheckoutSession(
+        snapshot.reservation,
+        restoredPayment,
+        snapshot.promoCode ?? null
+      )
     }
     window.history.replaceState({}, "", bookingReturnUrl())
-  }, [confirmPaidHold])
+  }, [confirmPaidHold, recoverCheckoutSession])
 
   const holdExpired =
     reservation != null &&
@@ -1698,6 +1732,18 @@ export function BookingFunnel({
                     : t("details.hold")}
               </Button>
             </div>
+          </div>
+        ) : null}
+
+        {step === "pay" && !payment && checkoutRecovery !== "idle" ? (
+          <div className="mt-8" data-testid="booking-pay-recovery">
+            {checkoutRecovery === "loading" ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t("pay.loading")}
+              </p>
+            ) : (
+              <FieldError>{t("pay.loadFailed")}</FieldError>
+            )}
           </div>
         ) : null}
 

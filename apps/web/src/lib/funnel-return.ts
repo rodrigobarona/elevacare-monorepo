@@ -268,7 +268,12 @@ export function loadFunnelReturn(options?: {
         return null
       }
     }
-    return pickFunnelReturn(parsed)
+    const picked = pickFunnelReturn(parsed)
+    const pickedRaw = JSON.stringify(picked)
+    // A snapshot an older build stored may still hold contact details or the
+    // client secret: rewrite it without them.
+    if (pickedRaw !== raw) sessionStorage.setItem(STORAGE_KEY, pickedRaw)
+    return picked
   } catch {
     return null
   }
