@@ -4,15 +4,21 @@ import type { ListPublicExpertsResponse } from "@eleva/api-client"
 import { ArrowRightIcon, ShieldCheckIcon } from "@eleva/icons"
 import { defaultLocale, isLocale, type Locale } from "@eleva/config/i18n"
 import { ElevaImage } from "@eleva/media/image"
-import { CtaBand, ctaBandLinkClass } from "@eleva/ui/blocks/cta-band"
 import { ExpertCard, expertPortraitFrame } from "@eleva/ui/blocks/expert-card"
 import { ExpertPortrait } from "@eleva/ui/blocks/expert-portrait"
 import { Container } from "@eleva/ui/blocks/section"
 import { buttonVariants } from "@eleva/ui/components/button-variants"
 import { cn } from "@eleva/ui/lib/utils"
 import { HomeHero } from "@/components/home/home-hero"
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
+import {
+  H2,
+  LINK,
+  MemberClose,
+  PublicPage,
+  RuledQuestions,
+  Sample,
+  SAMPLE_BUTTON,
+} from "@/components/marketing/parts"
 import { Link } from "@/i18n/navigation"
 import { ADVISORS } from "@/lib/advisors"
 import { formatEur } from "@/lib/format-eur"
@@ -34,10 +40,6 @@ const HOME_EXPERTS = 3
 /** A phone shows this many questions; the area row and the directory follow. */
 const PHONE_QUESTIONS = 4
 
-const H2 = "font-display text-3xl tracking-tight text-balance sm:text-4xl"
-const LINK =
-  "inline-flex min-h-11 items-center gap-1.5 font-medium text-primary underline decoration-[1.5px] underline-offset-[5px]"
-
 type Directory = ListPublicExpertsResponse | null
 
 /**
@@ -49,13 +51,9 @@ type Directory = ListPublicExpertsResponse | null
  */
 export async function MarketingHome() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
-      <main className="flex-1">
-        <MarketingContent />
-      </main>
-      <SiteFooter />
-    </div>
+    <PublicPage>
+      <MarketingContent />
+    </PublicPage>
   )
 }
 
@@ -101,7 +99,7 @@ async function MarketingContent() {
       <HowBookingWorks />
       <Advisors locale={locale} />
       <Faq />
-      <Close />
+      <MemberClose />
     </>
   )
 }
@@ -113,7 +111,11 @@ function listedAreas(directory: Directory): ReadonlySet<string> {
   )
 }
 
-async function Questions({
+/**
+ * What women ask, each question leading to the experts who answer it. The
+ * not-found page shows the same list, so a dead link still leads somewhere.
+ */
+export async function Questions({
   directory: pending,
 }: {
   directory: Promise<Directory> | null
@@ -320,27 +322,6 @@ async function Checked() {
   )
 }
 
-/** A piece of the product drawn as a picture: nothing in it can be pressed. */
-function Sample({
-  className,
-  children,
-}: {
-  className?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div
-      aria-hidden
-      className={cn(
-        "flex min-h-52 flex-col justify-center gap-1.5 rounded-3xl bg-teal-100/70 p-6 text-base text-neutral-800 select-none",
-        className
-      )}
-    >
-      {children}
-    </div>
-  )
-}
-
 async function HowBookingWorks() {
   const t = await getTranslations("home")
   const times = ["09:00", "10:30", "11:15", "14:00", "15:30", "17:00"]
@@ -377,9 +358,7 @@ async function HowBookingWorks() {
             {t("how.sample.when")}
           </span>
           <span>{t("how.sample.session")}</span>
-          <span className="mt-3 self-start rounded-full bg-neutral-950 px-5 py-3 leading-none font-medium text-white">
-            {t("how.sample.join")}
-          </span>
+          <span className={SAMPLE_BUTTON}>{t("how.sample.join")}</span>
         </Sample>
       ),
     },
@@ -508,62 +487,16 @@ async function Faq() {
     <section className="px-4 py-18 sm:px-6 sm:py-28">
       <Container size="narrow">
         <h2 className={H2}>{t("faq.heading")}</h2>
-        <div className="mt-7 border-b">
-          {items.map((key, index) => (
-            <details key={key} open={index === 0} className="group border-t">
-              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 font-display text-xl tracking-tight sm:text-2xl [&::-webkit-details-marker]:hidden">
-                {t(`faq.${key}.q`)}
-                <span
-                  aria-hidden
-                  className="text-2xl leading-none font-light transition-transform group-open:rotate-45"
-                >
-                  +
-                </span>
-              </summary>
-              <p className="max-w-[36em] pb-6 text-lg text-pretty text-muted-foreground">
-                {t(`faq.${key}.a`)}
-              </p>
-            </details>
-          ))}
-        </div>
+        <RuledQuestions
+          className="mt-7"
+          openFirst
+          items={items.map((key) => ({
+            id: key,
+            q: t(`faq.${key}.q`),
+            a: <p>{t(`faq.${key}.a`)}</p>,
+          }))}
+        />
       </Container>
     </section>
-  )
-}
-
-async function Close() {
-  const t = await getTranslations("home")
-  return (
-    <CtaBand
-      title={t("close.heading")}
-      lead={t("close.lead")}
-      actions={
-        <Link
-          href="/experts"
-          className={cn(
-            buttonVariants({ variant: "inverse", size: "xl" }),
-            "w-full sm:w-auto"
-          )}
-        >
-          {t("close.cta")}
-        </Link>
-      }
-      aside={
-        <>
-          <h3 className="font-display text-2xl tracking-tight">
-            {t("close.pro.heading")}
-          </h3>
-          <p className="mt-2 text-lg text-pretty">{t("close.pro.lead")}</p>
-          <p className="mt-2 flex flex-wrap gap-x-6">
-            <Link href="/become-expert" className={ctaBandLinkClass}>
-              {t("close.pro.cta")}
-            </Link>
-            <Link href="/for-clinics" className={ctaBandLinkClass}>
-              {t("close.pro.clinics")}
-            </Link>
-          </p>
-        </>
-      }
-    />
   )
 }

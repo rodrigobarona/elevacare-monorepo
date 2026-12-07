@@ -32,12 +32,6 @@ import {
 } from "@eleva/ui/blocks/expert-portrait"
 import { Container, Section } from "@eleva/ui/blocks/section"
 import { zoneCity } from "@eleva/ui/lib/booking/slot-groups"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@eleva/ui/components/accordion"
 import { InfoPopover } from "@eleva/ui/components/info-popover"
 import { buttonVariants } from "@eleva/ui/components/button-variants"
 import { Heading } from "@eleva/ui/components/typography"
@@ -50,6 +44,7 @@ import {
   BookingCard,
   type BookingCardService,
 } from "@/components/profile/booking-card"
+import { MemberClose, RuledQuestions } from "@/components/marketing/parts"
 import { BioReveal } from "@/components/profile/bio-reveal"
 import { MobileBookBar } from "@/components/profile/mobile-book-bar"
 import { SharePageButton } from "@/components/profile/share-page-button"
@@ -166,7 +161,8 @@ export default async function ExpertProfilePage({ params }: Props) {
   ).toString()
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // Room at the bottom for the phone's sticky booking bar.
+    <div className="flex min-h-dvh flex-col pb-28 lg:pb-0">
       <SiteHeader />
       <script
         type="application/ld+json"
@@ -178,7 +174,7 @@ export default async function ExpertProfilePage({ params }: Props) {
           ),
         }}
       />
-      <main className="flex-1 pb-28 lg:pb-0">
+      <main className="flex-1">
         {/* Hero: the expert's own front door, led by her portrait (Mindvalley,
             Future Pro, Insight Timer). On phones the portrait runs edge to
             edge with her name on its foot; without a photo the same frame
@@ -449,23 +445,20 @@ export default async function ExpertProfilePage({ params }: Props) {
                   <Heading id="with-eleva-heading" as="h2" size="title">
                     {t("withEleva.heading")}
                   </Heading>
-                  <Accordion allowsMultipleExpanded className="bg-card">
-                    {WITH_ELEVA_ITEMS.map((item) => (
-                      <AccordionItem key={item} id={item}>
-                        <AccordionTrigger className="min-h-11 text-base">
-                          {t(`withEleva.${item}.q`, { name })}
-                        </AccordionTrigger>
-                        <AccordionContent className="text-base text-pretty text-muted-foreground">
-                          {t(`withEleva.${item}.a`, { name })}
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
+                  <RuledQuestions
+                    size="compact"
+                    items={WITH_ELEVA_ITEMS.map((item) => ({
+                      id: item,
+                      q: t(`withEleva.${item}.q`, { name }),
+                      a: <p>{t(`withEleva.${item}.a`, { name })}</p>,
+                    }))}
+                  />
                 </section>
               ) : null}
             </div>
           </Container>
         </Section>
+        <MemberClose />
       </main>
       {bookable.length > 0 ? (
         <MobileBookBar
@@ -608,29 +601,26 @@ function ServiceCard({
         </ul>
       ) : null}
       {moreIncluded.length > 0 || expect.length > 0 || questions.length > 0 ? (
-        <Accordion allowsMultipleExpanded className="rounded-2xl">
-          {moreIncluded.length > 0 ? (
-            <ServiceDetail
-              id="included"
-              label={t("services.seeAllIncluded", { count: included.length })}
-              items={moreIncluded}
-            />
-          ) : null}
-          {expect.length > 0 ? (
-            <ServiceDetail
-              id="expect"
-              label={t("services.whatToExpect")}
-              items={expect}
-            />
-          ) : null}
-          {questions.length > 0 ? (
-            <ServiceDetail
-              id="questions"
-              label={t("services.questions")}
-              items={questions}
-            />
-          ) : null}
-        </Accordion>
+        <RuledQuestions
+          size="inline"
+          items={[
+            ...(moreIncluded.length > 0
+              ? [
+                  serviceDetail(
+                    "included",
+                    t("services.seeAllIncluded", { count: included.length }),
+                    moreIncluded
+                  ),
+                ]
+              : []),
+            ...(expect.length > 0
+              ? [serviceDetail("expect", t("services.whatToExpect"), expect)]
+              : []),
+            ...(questions.length > 0
+              ? [serviceDetail("questions", t("services.questions"), questions)]
+              : []),
+          ]}
+        />
       ) : null}
       <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -655,27 +645,19 @@ function ServiceCard({
   )
 }
 
-function ServiceDetail({
-  id,
-  label,
-  items,
-}: {
-  id: string
-  label: string
-  items: string[]
-}) {
-  return (
-    <AccordionItem id={id}>
-      <AccordionTrigger className="min-h-11">{label}</AccordionTrigger>
-      <AccordionContent>
-        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
-          {items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </AccordionContent>
-    </AccordionItem>
-  )
+/** A disclosure in a service card: its label and a bulleted list. */
+function serviceDetail(id: string, label: string, items: string[]) {
+  return {
+    id,
+    q: label,
+    a: (
+      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    ),
+  }
 }
 
 function BookingCardSkeleton() {
