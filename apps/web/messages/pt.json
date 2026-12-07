@@ -645,10 +645,13 @@
       "heading": "Tem sessão marcada com {name}",
       "requestHeading": "Pedido enviado a {name}",
       "sentTo": "Enviámos a confirmação para {email}.",
+      "sentToInbox": "Enviámos a confirmação para o seu email.",
       "requestSentTo": "Escrevemos-lhe para {email} assim que {name} responder.",
+      "requestSentToInbox": "Escrevemos-lhe assim que {name} responder.",
       "icsApple": "Calendário Apple ou outro (.ics)",
       "accessOnline": "O link para entrar está no email de confirmação. Abre 15 minutos antes do início, sem precisar de conta.",
       "accessPhone": "{name} liga-lhe para {phone}.",
+      "accessPhoneNoNumber": "{name} liga-lhe para o número que indicou.",
       "accessInPerson": "Encontre {name} em {location}.",
       "steps": {
         "now": "Agora",
@@ -658,6 +661,7 @@
         "requestSent": "O seu pedido está com {name}. Por agora, não precisa de fazer mais nada.",
         "requestReply": "{name} aceita ou recusa. Escrevemos-lhe em qualquer caso. Se a resposta for não, ou se não houver resposta até lá, o que pagou é devolvido na totalidade.",
         "confirming": "Estamos a confirmar o pagamento e enviamos um email para {email} assim que estiver concluído.",
+        "confirmingInbox": "Estamos a confirmar o pagamento e enviamos-lhe um email assim que estiver concluído.",
         "by": "Até {when}",
         "requestReplyFree": "{name} aceita ou recusa. Escrevemos-lhe em qualquer caso. Sem resposta até lá, o pedido é cancelado."
       },

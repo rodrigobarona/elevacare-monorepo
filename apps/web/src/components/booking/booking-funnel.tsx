@@ -426,6 +426,13 @@ export function BookingFunnel({
           checkoutSessionId: paid.checkoutSessionId,
         })
         setPayment({ ...paid, bookingId: result.bookingId })
+        // After a payment redirect the browser kept no contact details:
+        // the API hands back what she typed so the thank-you page has them.
+        if (result.contact) {
+          setName((current) => current || result.contact?.name || "")
+          setEmail((current) => current || result.contact?.email || "")
+          setPhone((current) => current || result.contact?.phone || "")
+        }
         setSettledStatus(result.status)
         setConfirmState("confirmed")
         clearFunnelReturn()
@@ -484,14 +491,12 @@ export function BookingFunnel({
     const restored = takeFunnelRestore()
     if (!restored) return
     const { status, snapshot } = restored
+    // No client secret is stored: confirming needs only the session id.
+    const restoredPayment: Payment = { ...snapshot.payment, clientSecret: "" }
     setReservation(snapshot.reservation)
-    setPayment(snapshot.payment)
     setAppliedPromo(snapshot.promoCode ?? null)
     setSlot(snapshot.slot)
     setModeId(snapshot.modeId)
-    setName(snapshot.name)
-    setEmail(snapshot.email)
-    setPhone(snapshot.phone)
     setTimeZone(resolvedTimeZone(snapshot.timeZone))
     setCountry(snapshot.country)
     if (
@@ -502,16 +507,39 @@ export function BookingFunnel({
       setLanguage(snapshot.language)
     }
     if (status === "succeeded") {
+      setPayment(restoredPayment)
       setStep("done")
-      void confirmPaidHold(snapshot.reservation, snapshot.payment)
+      void confirmPaidHold(snapshot.reservation, restoredPayment)
     } else if (status === "processing") {
+      setPayment(restoredPayment)
       consumeFunnelRestore()
       setConfirmState("pending")
       setStep("done")
     } else {
       // Keep the snapshot so a later Stripe retry can restore confirmation.
+      // The open session's client secret comes back from the API (same
+      // reservation and code reuse the open session).
       setFormError("generic")
       setStep("pay")
+      createPublicApiClient()
+        .payments.checkoutSession({
+          reservationId: snapshot.reservation.reservationId,
+          reservationToken: snapshot.reservation.reservationToken,
+          returnPath: checkoutReturnPath(),
+          ...(snapshot.promoCode ? { promoCode: snapshot.promoCode } : {}),
+        })
+        .then((session) => {
+          setPayment(session)
+          updateFunnelReturnPayment(session, snapshot.promoCode ?? null)
+        })
+        .catch(() => {
+          // The hold can no longer be paid: show the restart card.
+          setReservation({
+            ...snapshot.reservation,
+            expiresAt: new Date(0).toISOString(),
+          })
+          setPayment(restoredPayment)
+        })
     }
     window.history.replaceState({}, "", bookingReturnUrl())
   }, [confirmPaidHold])
@@ -706,9 +734,6 @@ export function BookingFunnel({
         payment: session,
         slot,
         modeId: selectedMode.id,
-        name,
-        email,
-        phone,
         timeZone,
         country,
         language,
@@ -792,7 +817,7 @@ export function BookingFunnel({
   const expertMedia = (
     <ExpertAvatar displayName={expertName} avatarUrl={expertAvatarUrl} />
   )
-  const signupHref = guestSignupPath({ email, name })
+  const signupHref = email ? guestSignupPath({ email, name }) : "/signup"
 
   if (step === "done" && slot && selectedMode) {
     const firstName = expertFirstName(expertName)
@@ -805,7 +830,9 @@ export function BookingFunnel({
     const accessLine = isRequest
       ? t("done.accessRequest", { name: firstName })
       : selectedMode.mode === "phone"
-        ? t("done.accessPhone", { name: firstName, phone: maskedPhone })
+        ? maskedPhone
+          ? t("done.accessPhone", { name: firstName, phone: maskedPhone })
+          : t("done.accessPhoneNoNumber", { name: firstName })
         : selectedMode.mode === "in_person"
           ? // In-person modes always have a location (DB check).
             t("done.accessInPerson", { name: firstName, location: placeName })
@@ -825,7 +852,9 @@ export function BookingFunnel({
           ? [
               {
                 when: t("done.steps.now"),
-                text: t("done.steps.confirming", { email }),
+                text: email
+                  ? t("done.steps.confirming", { email })
+                  : t("done.steps.confirmingInbox"),
               },
             ]
           : isRequest
@@ -868,7 +897,9 @@ export function BookingFunnel({
       selectedMode.mode === "in_person"
         ? placeName
         : selectedMode.mode === "phone"
-          ? t("done.phoneLocation", { phone: maskedPhone })
+          ? maskedPhone
+            ? t("done.phoneLocation", { phone: maskedPhone })
+            : t("modes.phone.title")
           : t("done.videoLocation")
     let links: CalendarLinks | null = null
     try {

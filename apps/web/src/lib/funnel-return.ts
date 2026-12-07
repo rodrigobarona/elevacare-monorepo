@@ -1,14 +1,23 @@
 const STORAGE_KEY = "bookingFunnel:v1"
 const REDIRECT_KEY = "bookingFunnel:redirect"
 
+/**
+ * What survives a redirect-based payment (MB WAY, iDEAL, 3DS pages) in
+ * `sessionStorage`: the minimum to resume. No contact details and no Stripe
+ * client secret are kept. `/bookings/confirm` returns the guest's contact on
+ * the way back, and `/payments/checkout-session` hands back the open
+ * session's client secret if she has to pay again. The reservation token
+ * stays: it is the hold's capability, the only credential those endpoints
+ * accept for a guest, and it dies with the hold.
+ */
 export type FunnelReturnSnapshot = {
   reservation: {
     reservationId: string
     reservationToken: string
     expiresAt: string
+    requiresApproval?: boolean
   }
   payment: {
-    clientSecret: string
     checkoutSessionId: string
     bookingId: string
     publishableKey: string
@@ -20,14 +29,46 @@ export type FunnelReturnSnapshot = {
     endLocal: string
   }
   modeId: string
-  name: string
-  email: string
-  phone: string
   timeZone: string
   country: string
   language: string
   /** Booking promotion code attached to `payment`'s session, if any. */
   promoCode?: string | null
+}
+
+/** Keep only the allowed fields, whatever the caller (or old storage) had. */
+export function pickFunnelReturn(
+  snapshot: FunnelReturnSnapshot
+): FunnelReturnSnapshot {
+  const { reservation, payment, slot } = snapshot
+  return {
+    reservation: {
+      reservationId: reservation.reservationId,
+      reservationToken: reservation.reservationToken,
+      expiresAt: reservation.expiresAt,
+      ...(typeof reservation.requiresApproval === "boolean"
+        ? { requiresApproval: reservation.requiresApproval }
+        : {}),
+    },
+    payment: {
+      checkoutSessionId: payment.checkoutSessionId,
+      bookingId: payment.bookingId,
+      publishableKey: payment.publishableKey,
+    },
+    slot: {
+      start: slot.start,
+      end: slot.end,
+      startLocal: slot.startLocal,
+      endLocal: slot.endLocal,
+    },
+    modeId: snapshot.modeId,
+    timeZone: snapshot.timeZone,
+    country: snapshot.country,
+    language: snapshot.language,
+    ...(snapshot.promoCode !== undefined
+      ? { promoCode: snapshot.promoCode }
+      : {}),
+  }
 }
 
 export type FunnelRedirectStatus = "succeeded" | "processing" | "failed"
@@ -194,7 +235,10 @@ export function saveFunnelReturn(snapshot: FunnelReturnSnapshot): void {
   try {
     sessionStorage.removeItem(STORAGE_KEY)
     sessionStorage.removeItem(REDIRECT_KEY)
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(pickFunnelReturn(snapshot))
+    )
   } catch {
     // Private mode or quota — redirect restore will simply fail closed.
   }
@@ -210,7 +254,7 @@ export function loadFunnelReturn(options?: {
     if (
       !parsed.reservation?.reservationId ||
       !parsed.reservation?.reservationToken ||
-      !parsed.payment?.clientSecret ||
+      !parsed.payment?.checkoutSessionId ||
       !parsed.payment?.publishableKey ||
       !parsed.slot?.start ||
       !parsed.modeId
@@ -224,7 +268,7 @@ export function loadFunnelReturn(options?: {
         return null
       }
     }
-    return parsed
+    return pickFunnelReturn(parsed)
   } catch {
     return null
   }
