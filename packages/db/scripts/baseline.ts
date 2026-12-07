@@ -5,9 +5,12 @@
  *   pnpm --filter @eleva/db db:baseline           # main database
  *   pnpm --filter @eleva/db db:baseline --audit   # audit database
  *
- * Refuses a database that already has tables of its own: production and
- * every branch of it keep using `db:migrate` alone.
+ * Refuses a database that already has tables of its own (the local proxy's
+ * `neon_control_plane` does not count): production and every branch of it
+ * keep using `db:migrate` alone.
  */
+// Before any connection: Neon's local proxy in CI, when one is named.
+import "../src/neon-local"
 import { resolve } from "node:path"
 import { Pool } from "@neondatabase/serverless"
 import { readPreparedMigrations } from "../src/migrate/journal"
@@ -41,7 +44,7 @@ async function main() {
   try {
     const { rows: found } = await pool.query<{ tables: string }>(
       `SELECT count(*)::text AS tables FROM information_schema.tables
-        WHERE table_schema NOT IN ('pg_catalog', 'information_schema')`
+        WHERE table_schema NOT IN ('pg_catalog', 'information_schema', 'neon_control_plane')`
     )
     if (Number(found[0]?.tables ?? 0) > 0) {
       throw new Error(

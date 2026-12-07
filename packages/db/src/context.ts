@@ -1,3 +1,5 @@
+// Before any connection: Neon's local proxy in CI, when one is named.
+import "./neon-local"
 import { sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/neon-serverless"
 import { Pool } from "@neondatabase/serverless"
