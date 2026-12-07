@@ -14,13 +14,7 @@ import { DirectoryExpertCard } from "@/components/directory-expert-card"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { Link } from "@/i18n/navigation"
-import {
-  DIRECTORY_LANGUAGES,
-  DIRECTORY_MODES,
-  DIRECTORY_SORTS,
-  directoryHref,
-  parseDirectoryFilters,
-} from "@/lib/directory-filters"
+import { directoryHref, parseDirectoryFilters } from "@/lib/directory-filters"
 import { MARKETPLACE_CATEGORY_SLUGS } from "@/lib/marketplace-categories"
 import { createServerPublicApiClient } from "@/lib/public-api-server"
 import { DirectoryFilters } from "./directory-filters"
@@ -205,28 +199,6 @@ export async function Explorer({
                 filters={filters}
                 showSort={showSort}
                 facets={facets}
-                labels={{
-                  language: t("filters.language"),
-                  anyLanguage: t("filters.anyLanguage"),
-                  mode: t("filters.mode"),
-                  anyMode: t("filters.anyMode"),
-                  sort: t("filters.sort"),
-                  open: t("filters.open"),
-                  openCount: (count) => t("filters.openCount", { count }),
-                  title: t("filters.title"),
-                  show: (count) => t("filters.show", { count }),
-                  showUnknown: t("filters.showUnknown"),
-                  clear: t("filters.clear"),
-                  languages: Object.fromEntries(
-                    DIRECTORY_LANGUAGES.map((id) => [id, t(`languages.${id}`)])
-                  ) as Record<(typeof DIRECTORY_LANGUAGES)[number], string>,
-                  modes: Object.fromEntries(
-                    DIRECTORY_MODES.map((id) => [id, t(`card.ways.${id}`)])
-                  ) as Record<(typeof DIRECTORY_MODES)[number], string>,
-                  sorts: Object.fromEntries(
-                    DIRECTORY_SORTS.map((id) => [id, t(`sort.${id}`)])
-                  ) as Record<(typeof DIRECTORY_SORTS)[number], string>,
-                }}
               />
             ) : null}
             {!showSort && sortLabel ? (

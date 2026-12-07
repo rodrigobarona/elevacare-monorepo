@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useState, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import { SlidersHorizontalIcon } from "@eleva/icons"
 import { Button } from "@eleva/ui/components/button"
 import { SegmentedControl } from "@eleva/ui/components/segmented-control"
@@ -19,29 +20,9 @@ import {
   directoryHref,
   type DirectoryFacet,
   type DirectoryFilters as Filters,
-  type DirectoryLanguage,
-  type DirectoryMode,
-  type DirectorySort,
 } from "@/lib/directory-filters"
 
 const ANY = "any"
-
-export type DirectoryFilterLabels = {
-  language: string
-  anyLanguage: string
-  mode: string
-  anyMode: string
-  sort: string
-  open: string
-  openCount: (count: number) => string
-  title: string
-  show: (count: number) => string
-  showUnknown: string
-  clear: string
-  languages: Record<DirectoryLanguage, string>
-  modes: Record<DirectoryMode, string>
-  sorts: Record<DirectorySort, string>
-}
 
 /**
  * Language and how you meet, beside the areas of care. Desktop: one compact
@@ -55,7 +36,6 @@ export function DirectoryFilters({
   filters,
   showSort,
   facets,
-  labels,
 }: {
   basePath: string
   category?: string
@@ -64,8 +44,8 @@ export function DirectoryFilters({
   showSort: boolean
   /** Every listed expert, or null when the directory spans pages. */
   facets: DirectoryFacet[] | null
-  labels: DirectoryFilterLabels
 }) {
+  const t = useTranslations("experts")
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
   const [draft, setDraft] = useState<Filters>(filters)
@@ -84,7 +64,6 @@ export function DirectoryFilters({
         <FilterControls
           filters={filters}
           showSort={showSort}
-          labels={labels}
           onChange={apply}
         />
       </div>
@@ -100,7 +79,9 @@ export function DirectoryFilters({
           }}
         >
           <SlidersHorizontalIcon aria-hidden data-icon="inline-start" />
-          {active > 0 ? labels.openCount(active) : labels.open}
+          {active > 0
+            ? t("filters.openCount", { count: active })
+            : t("filters.open")}
         </Button>
         <Sheet
           isOpen={isOpen}
@@ -111,14 +92,13 @@ export function DirectoryFilters({
         >
           <SheetHeader className="pb-2">
             <SheetTitle className="font-display text-xl tracking-tight">
-              {labels.title}
+              {t("filters.title")}
             </SheetTitle>
           </SheetHeader>
           <div className="flex flex-col gap-6 overflow-y-auto px-6 py-2">
             <FilterControls
               filters={draft}
               showSort={showSort}
-              labels={labels}
               onChange={setDraft}
             />
           </div>
@@ -128,7 +108,7 @@ export function DirectoryFilters({
               className="min-h-11 rounded-full"
               onPress={() => setDraft({ sort: draft.sort })}
             >
-              {labels.clear}
+              {t("filters.clear")}
             </Button>
             <Button
               data-testid="directory-filters-show"
@@ -139,7 +119,9 @@ export function DirectoryFilters({
                 apply(draft)
               }}
             >
-              {count == null ? labels.showUnknown : labels.show(count)}
+              {count == null
+                ? t("filters.showUnknown")
+                : t("filters.show", { count })}
             </Button>
           </SheetFooter>
         </Sheet>
@@ -151,17 +133,16 @@ export function DirectoryFilters({
 function FilterControls({
   filters,
   showSort,
-  labels,
   onChange,
 }: {
   filters: Filters
   showSort: boolean
-  labels: DirectoryFilterLabels
   onChange: (next: Filters) => void
 }) {
+  const t = useTranslations("experts")
   return (
     <>
-      <Group label={labels.language}>
+      <Group label={t("filters.language")}>
         {(labelId) => (
           <SegmentedControl
             labelledBy={labelId}
@@ -174,16 +155,16 @@ function FilterControls({
               })
             }
             items={[
-              { id: ANY, label: labels.anyLanguage },
+              { id: ANY, label: t("filters.anyLanguage") },
               ...DIRECTORY_LANGUAGES.map((id) => ({
                 id,
-                label: labels.languages[id],
+                label: t(`languages.${id}`),
               })),
             ]}
           />
         )}
       </Group>
-      <Group label={labels.mode}>
+      <Group label={t("filters.mode")}>
         {(labelId) => (
           <SegmentedControl
             labelledBy={labelId}
@@ -196,17 +177,17 @@ function FilterControls({
               })
             }
             items={[
-              { id: ANY, label: labels.anyMode },
+              { id: ANY, label: t("filters.anyMode") },
               ...DIRECTORY_MODES.map((id) => ({
                 id,
-                label: labels.modes[id],
+                label: t(`card.ways.${id}`),
               })),
             ]}
           />
         )}
       </Group>
       {showSort ? (
-        <Group label={labels.sort}>
+        <Group label={t("filters.sort")}>
           {(labelId) => (
             <SegmentedControl
               labelledBy={labelId}
@@ -220,7 +201,7 @@ function FilterControls({
               }
               items={DIRECTORY_SORTS.map((id) => ({
                 id,
-                label: labels.sorts[id],
+                label: t(`sort.${id}`),
               }))}
             />
           )}
