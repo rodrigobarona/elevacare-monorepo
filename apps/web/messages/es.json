@@ -610,6 +610,7 @@
       "pendingError": "El pago sigue pendiente. Espera un momento e inténtalo de nuevo.",
       "loading": "Cargando el pago seguro…",
       "loadFailed": "No pudimos cargar el formulario de pago. Actualiza la página para intentarlo de nuevo.",
+      "loadRetry": "Intentar de nuevo",
       "promoApply": "Aplicar",
       "promoRemove": "Quitar",
       "promoInvalid": "Este código no es válido para esta reserva. Revísalo o paga el precio completo.",
@@ -695,7 +696,8 @@
       "generic": "No pudimos reservar esa hora. Inténtalo de nuevo.",
       "rateLimited": "Demasiadas solicitudes ahora mismo. Espera un minuto e inténtalo de nuevo.",
       "policyChanged": "El experto acaba de actualizar la política de cancelación. Recarga la página para revisarla antes de reservar.",
-      "paymentFailed": "El pago no se completó, así que no se ha cobrado nada. Inténtalo de nuevo abajo o elige otra forma de pago."
+      "paymentFailed": "El pago no se completó, así que no se ha cobrado nada. Inténtalo de nuevo abajo o elige otra forma de pago.",
+      "promoDropped": "Tu código promocional ya no es válido, así que mostramos el precio completo. Tu hora sigue reservada."
     },
     "policy": {
       "heading": "Política de cancelación",

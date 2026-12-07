@@ -610,6 +610,7 @@
       "pendingError": "Payment is still pending. Please wait a moment and try again.",
       "loading": "Loading secure payment…",
       "loadFailed": "We couldn't load the payment form. Refresh the page to try again.",
+      "loadRetry": "Try again",
       "promoApply": "Apply",
       "promoRemove": "Remove",
       "promoInvalid": "This code isn't valid for this booking. Check it or pay the full price.",
@@ -695,7 +696,8 @@
       "generic": "We could not hold that time. Please try again.",
       "rateLimited": "Too many requests just now. Wait a minute and try again.",
       "policyChanged": "The expert just updated the cancellation policy. Reload the page to review it before booking.",
-      "paymentFailed": "Your payment didn’t go through, so nothing was charged. Try again below, or choose another way to pay."
+      "paymentFailed": "Your payment didn’t go through, so nothing was charged. Try again below, or choose another way to pay.",
+      "promoDropped": "Your promotion code no longer applies, so the full price is shown. Your time is still held."
     },
     "policy": {
       "heading": "Cancellation policy",

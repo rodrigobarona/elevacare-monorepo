@@ -100,6 +100,7 @@ import {
   tryAcquireConfirmLock,
 } from "@/lib/funnel-return"
 import {
+  classifyCheckoutRecoveryError,
   initialFunnelLanguage,
   initialFunnelStep,
   mapConfirmError,
@@ -418,29 +419,61 @@ export function BookingFunnel({
 
   // The browser keeps no client secret across a payment redirect. Asking
   // for the session again with the same reservation and code returns the
-  // open one. A hold that is gone shows the restart card; anything else
-  // keeps the hold and says to refresh (the restore runs again).
+  // open one. Only a hold that is gone shows the restart card; a code that
+  // no longer applies is dropped; anything else keeps the hold and offers
+  // another try. Each call takes a ticket: an answer that arrives after a
+  // newer recovery, or after she moved to another hold, is ignored.
+  const recoveryTicket = useRef<{
+    hold: Reservation
+    fallback: Payment
+    promoCode: string | null
+  } | null>(null)
+  const currentReservationId = useRef<string | null>(null)
+  useEffect(() => {
+    currentReservationId.current = reservation?.reservationId ?? null
+  }, [reservation])
+
   const recoverCheckoutSession = useCallback(
     (hold: Reservation, fallback: Payment, promoCode: string | null) => {
-      setPayment(null)
-      setCheckoutRecovery("loading")
-      createPublicApiClient()
-        .payments.checkoutSession({
+      const ticket = { hold, fallback, promoCode }
+      recoveryTicket.current = ticket
+      currentReservationId.current = hold.reservationId
+      const isCurrent = () =>
+        recoveryTicket.current === ticket &&
+        currentReservationId.current === hold.reservationId
+      const request = (code: string | null) =>
+        createPublicApiClient().payments.checkoutSession({
           reservationId: hold.reservationId,
           reservationToken: hold.reservationToken,
           returnPath: checkoutReturnPath(),
-          ...(promoCode ? { promoCode } : {}),
+          ...(code ? { promoCode: code } : {}),
+        })
+      const outcome = (error: unknown) =>
+        classifyCheckoutRecoveryError(
+          error instanceof ApiClientError ? error.status : undefined,
+          error instanceof ApiClientError ? error.body?.error : undefined
+        )
+
+      setPayment(null)
+      setCheckoutRecovery("loading")
+      let usedCode = promoCode
+      request(promoCode)
+        .catch((error: unknown) => {
+          if (!promoCode || outcome(error) !== "promoInvalid") throw error
+          usedCode = null
+          return request(null)
         })
         .then((session) => {
+          if (!isCurrent()) return
           setPayment(session)
+          setAppliedPromo(usedCode)
+          if (usedCode !== promoCode) setFormError("promoDropped")
           setCheckoutRecovery("idle")
-          updateFunnelReturnPayment(session, promoCode)
+          updateFunnelReturnPayment(session, usedCode)
         })
         .catch((error: unknown) => {
-          const holdGone =
-            error instanceof ApiClientError &&
-            (error.status === 404 || error.status === 409)
-          if (holdGone) {
+          if (!isCurrent()) return
+          if (outcome(error) === "holdGone") {
             setReservation({ ...hold, expiresAt: new Date(0).toISOString() })
             setPayment(fallback)
             setCheckoutRecovery("idle")
@@ -451,6 +484,11 @@ export function BookingFunnel({
     },
     []
   )
+
+  const retryCheckoutRecovery = useCallback(() => {
+    const last = recoveryTicket.current
+    if (last) recoverCheckoutSession(last.hold, last.fallback, last.promoCode)
+  }, [recoverCheckoutSession])
 
   const confirmPaidHold = useCallback(
     async (hold: Reservation, paid: Payment) => {
@@ -534,10 +572,15 @@ export function BookingFunnel({
 
   // Layout effect so Stripe query params are read before next-intl / App
   // Router client navigations can strip search (setTimeout(0) was too late).
-  // Module memo in takeFunnelRestore survives Strict Mode remounts.
+  // Module memo in takeFunnelRestore survives Strict Mode remounts; the ref
+  // makes the side effects (recovery request) run once per restore.
+  const handledRestore = useRef<string | null>(null)
   useLayoutEffect(() => {
     const restored = takeFunnelRestore()
     if (!restored) return
+    const restoreKey = `${restored.status}:${restored.checkoutSessionId}`
+    if (handledRestore.current === restoreKey) return
+    handledRestore.current = restoreKey
     const { status, snapshot } = restored
     // No client secret is stored: confirming needs only the session id.
     const restoredPayment: Payment = { ...snapshot.payment, clientSecret: "" }
@@ -830,6 +873,7 @@ export function BookingFunnel({
   // The hold ran out: back to fresh times for the same way of meeting,
   // with her details kept.
   function backToTimes() {
+    recoveryTicket.current = null
     setReservation(null)
     setPayment(null)
     setCheckoutRecovery("idle")
@@ -1745,14 +1789,23 @@ export function BookingFunnel({
             ) : (
               <div className="space-y-3">
                 <FieldError>{t("pay.loadFailed")}</FieldError>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="min-h-12 rounded-full px-6"
-                  onPress={backToTimes}
-                >
-                  {t("pay.restart")}
-                </Button>
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    size="lg"
+                    className="min-h-12 rounded-full px-6"
+                    onPress={retryCheckoutRecovery}
+                  >
+                    {t("pay.loadRetry")}
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="min-h-12 rounded-full px-6"
+                    onPress={backToTimes}
+                  >
+                    {t("pay.restart")}
+                  </Button>
+                </div>
               </div>
             )}
           </div>

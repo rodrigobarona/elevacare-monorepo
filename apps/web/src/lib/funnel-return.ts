@@ -244,39 +244,58 @@ export function saveFunnelReturn(snapshot: FunnelReturnSnapshot): void {
   }
 }
 
+/** Rewrite storage without fields an older build kept. Never throws. */
+function rewriteSanitized(raw: string, picked: FunnelReturnSnapshot): void {
+  const pickedRaw = JSON.stringify(picked)
+  if (pickedRaw === raw) return
+  try {
+    sessionStorage.setItem(STORAGE_KEY, pickedRaw)
+  } catch {
+    // Quota or blocked storage: drop the old copy rather than keep it.
+    try {
+      sessionStorage.removeItem(STORAGE_KEY)
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export function loadFunnelReturn(options?: {
   allowExpired?: boolean
 }): FunnelReturnSnapshot | null {
+  let raw: string | null
+  let parsed: FunnelReturnSnapshot
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
+    raw = sessionStorage.getItem(STORAGE_KEY)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as FunnelReturnSnapshot
-    if (
-      !parsed.reservation?.reservationId ||
-      !parsed.reservation?.reservationToken ||
-      !parsed.payment?.checkoutSessionId ||
-      !parsed.payment?.publishableKey ||
-      !parsed.slot?.start ||
-      !parsed.modeId
-    ) {
-      return null
-    }
-    if (!options?.allowExpired) {
-      const expiresAt = Date.parse(parsed.reservation.expiresAt)
-      if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-        clearFunnelReturn()
-        return null
-      }
-    }
-    const picked = pickFunnelReturn(parsed)
-    const pickedRaw = JSON.stringify(picked)
-    // A snapshot an older build stored may still hold contact details or the
-    // client secret: rewrite it without them.
-    if (pickedRaw !== raw) sessionStorage.setItem(STORAGE_KEY, pickedRaw)
-    return picked
+    parsed = JSON.parse(raw) as FunnelReturnSnapshot
   } catch {
     return null
   }
+  if (
+    !parsed?.reservation?.reservationId ||
+    !parsed.reservation?.reservationToken ||
+    !parsed.payment?.checkoutSessionId ||
+    !parsed.payment?.publishableKey ||
+    !parsed.slot?.start ||
+    !parsed.modeId
+  ) {
+    // Unusable (or from an older shape): it must not linger either.
+    clearFunnelReturn()
+    return null
+  }
+  // Sanitize first, so a snapshot an older build stored (contact details,
+  // client secret) is rewritten even when it then turns out to be expired.
+  const picked = pickFunnelReturn(parsed)
+  rewriteSanitized(raw, picked)
+  if (!options?.allowExpired) {
+    const expiresAt = Date.parse(picked.reservation.expiresAt)
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      clearFunnelReturn()
+      return null
+    }
+  }
+  return picked
 }
 
 export function clearFunnelReturn(): void {
