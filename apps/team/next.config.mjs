@@ -37,7 +37,4 @@ const nextConfig = {
   assetPrefix: resolveZoneAssetPrefix("team", env.TEAM_ASSET_PREFIX, env),
 }
 
-/** @type {import('next').NextConfig} */
-const config = withElevaConsentManifest(withNextIntl(nextConfig))
-
-export default config
+export default withElevaConsentManifest(withNextIntl(nextConfig))
