@@ -16,7 +16,7 @@ eleva_v3_main (neondb)          eleva_v3_audit
 │  audit_outbox       │────────▶│  (append-only)       │
 └─────────────────────┘         └──────────────────────┘
          ▲                               ▲
-         │ atomic insert                 │ drainer (every hour)
+         │ atomic insert                 │ drainer (every 6 hours)
          │                               │
     withAudit()                  drainAuditOutbox()
 ```
@@ -29,7 +29,7 @@ flowchart LR
     withAudit --> tx["Single DB transaction"]
     tx --> domainRows["main: domain tables"]
     tx --> outbox["main: audit_outbox (pending)"]
-    outbox -.->|"hourly tick (Vercel Cron)"| drainer["drainAuditOutbox()"]
+    outbox -.->|"six-hourly tick (Vercel Cron)"| drainer["drainAuditOutbox()"]
     drainer --> auditEvents["audit: audit_events"]
     drainer --> shipped["main: audit_outbox → shipped"]
 ```
@@ -219,8 +219,8 @@ pending outbox rows to the append-only `audit_events` table in the audit DB.
 
 ### Scheduling
 
-The hourly tick (`/workflows/tick/hourly`, Vercel Cron) calls
-`POST /workflows/audit-outbox-drainer` every hour:
+The six-hourly tick (`/workflows/tick/six-hourly`, Vercel Cron) calls
+`POST /workflows/audit-outbox-drainer` every six hours:
 
 - **Auth:** the tick authenticates with `CRON_SECRET`; a manual call uses
   `Authorization: Bearer ${WORKFLOWS_DRAIN_SECRET}`.
@@ -229,7 +229,7 @@ The hourly tick (`/workflows/tick/hourly`, Vercel Cron) calls
   stopped at that cap.
 
 The drainer is a no-op when the outbox is empty. Max audit trail
-staleness: about one hour.
+staleness: about six hours.
 
 ### Behavior
 
@@ -238,7 +238,13 @@ staleness: about one hour.
 2. For each row, inserts into `audit_events` with `ON CONFLICT DO NOTHING`
 3. Marks successfully inserted rows as `shipped`
 4. On failure, increments `attempts`; after 5 attempts marks `failed`
-5. Fires a BetterStack heartbeat on every tick (even zero rows)
+5. When the job monitor is set up (`BETTERSTACK_HEARTBEAT_URLS` holds an
+   address for `audit-outbox-drainer`), its route reports each run: done
+   (also with zero rows), or failed when the audit database refuses 10
+   rows in a row within one run. Fewer refusals than that count against
+   those rows only and the run still reports done, so a short outage
+   shows on the rows (`attempts`, then `failed`) before it shows on the
+   monitor. With no address set, nothing is reported
 
 ### Manual drain
 

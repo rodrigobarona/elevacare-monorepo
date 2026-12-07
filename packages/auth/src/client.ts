@@ -10,6 +10,13 @@ import {
 import { apiKeyClient } from "@better-auth/api-key/client"
 import { passkeyClient } from "@better-auth/passkey/client"
 import { ac, organizationRoles } from "./permissions"
+import { browserSessionFrom, type BrowserSession } from "./browser-session"
+
+export {
+  sameReviewer,
+  signInLinkWasUsed,
+  type BrowserSession,
+} from "./browser-session"
 
 export const MFA_RETURN_TO_STORAGE_KEY = "eleva.mfaReturnTo"
 
@@ -110,6 +117,8 @@ export interface ElevaAuthClient {
     callbackURL?: string
     errorCallbackURL?: string
     scopes?: string[]
+    /** Extra query parameters for the provider's authorization page. */
+    additionalParams?: Record<string, string>
   }) => Promise<{
     data?: { url?: string; redirect?: boolean } | null
     error?: AuthClientError | null
@@ -188,6 +197,37 @@ export const authClient = createAuthClient({
   ],
 }) as unknown as ElevaAuthClient
 
+/** How long a question about the session may take before it counts as unanswered. */
+const SESSION_READ_TIMEOUT_MS = 5_000
+
+/**
+ * Asks the auth server which session this browser carries now: who, in
+ * which workspace, and since when. `null` when the browser is signed out.
+ * `undefined` when the question got no answer that can be read (offline, a
+ * stalled connection, an error): a caller must not take that for "signed
+ * out". For a page that needs to notice a sign-in made in another tab
+ * without loading anything else.
+ */
+export async function readBrowserSession(): Promise<
+  BrowserSession | null | undefined
+> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const answer = await Promise.race([
+      authClient.getSession(),
+      new Promise<"late">((resolve) => {
+        timer = setTimeout(() => resolve("late"), SESSION_READ_TIMEOUT_MS)
+      }),
+    ])
+    if (answer === "late") return undefined
+    return browserSessionFrom(answer)
+  } catch {
+    return undefined
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * The narrowest Google scopes that cover what Eleva does: list the
  * calendars, read busy times only (never what is inside an event), and
@@ -202,3 +242,19 @@ export const CALENDAR_OAUTH_SCOPES = {
   ],
   microsoft: ["Calendars.ReadWrite", "offline_access"],
 } as const
+
+/**
+ * What a calendar connection adds to the provider's authorization page,
+ * sent with `linkSocial` beside the scopes above. Google returns a refresh
+ * token only for offline access, and after the first grant only from a
+ * consent screen, so a connection asks for both. Signing in asks for
+ * neither: a member who signs in with Google sees no consent screen after
+ * the first time. Microsoft asks through its `offline_access` scope.
+ */
+export const CALENDAR_OAUTH_PARAMS: Record<
+  keyof typeof CALENDAR_OAUTH_SCOPES,
+  Record<string, string>
+> = {
+  google: { access_type: "offline", prompt: "consent" },
+  microsoft: {},
+}

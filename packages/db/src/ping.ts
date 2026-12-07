@@ -1,3 +1,5 @@
+// Before any connection: Neon's local proxy in CI, when one is named.
+import "./neon-local"
 import { neon } from "@neondatabase/serverless"
 
 import { requireAuditDbEnv, requireDbEnv } from "@eleva/config/env"
@@ -19,9 +21,17 @@ import { requireAuditDbEnv, requireDbEnv } from "@eleva/config/env"
  * report the failure as 5xx and Sentry can capture it.
  */
 
+/**
+ * A ping that stalls must not hold up what waits on it (the six-hourly tick
+ * dispatches its jobs after this): it gives up after a cold start's worth.
+ */
+const PING_TIMEOUT_MS = 10_000
+
 export async function pingMainDb(): Promise<void> {
   const { DATABASE_URL } = requireDbEnv()
-  const sql = neon(DATABASE_URL)
+  const sql = neon(DATABASE_URL, {
+    fetchOptions: { signal: AbortSignal.timeout(PING_TIMEOUT_MS) },
+  })
   await sql`SELECT 1`
 }
 
