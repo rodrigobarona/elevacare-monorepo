@@ -15,6 +15,8 @@ const allowedDevOrigins = resolveAllowedDevOrigins(env)
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // No `X-Powered-By: Next.js`: it only tells scanners what to try.
+  poweredByHeader: false,
   allowedDevOrigins,
   skipTrailingSlashRedirect: true,
   experimental: {

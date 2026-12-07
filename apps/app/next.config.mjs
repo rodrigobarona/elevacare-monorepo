@@ -15,6 +15,8 @@ const allowedDevOrigins = resolveAllowedDevOrigins(env)
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // No `X-Powered-By: Next.js`: it only tells scanners what to try.
+  poweredByHeader: false,
   allowedDevOrigins,
   // Org-slug routes under /[orgSlug]/* are rewritten from the gateway (apps/web).
   skipTrailingSlashRedirect: true,
