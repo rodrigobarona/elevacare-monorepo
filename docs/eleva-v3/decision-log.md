@@ -196,6 +196,282 @@ Each entry should include:
 - **A product requirement this raises (not built):** the portrait rule needs
   a background-removal step for expert photographs and upload guidance (head
   and shoulders, room above the head). That belongs to the platform track.
+### 2026-12-07: Eleva's DPO is its external accountant (active)
+
+- Owner: founder. Replaces the external DPO service decided on 2026-10-29.
+- **Who:** Eleva's external accountant, who also handles its legal and
+  financial matters, under a written service contract at no fee (GDPR
+  art. 37(6)). Portugal needs no certification (Lei 58/2019 art. 9). The
+  person is named in the signed letter and in the CNPD communication, not
+  in this public repository.
+- **Why it can work:** the founder decides purposes and means and cannot be
+  the DPO (WP243 §3.5); an outside accountant is not one of the conflicting
+  roles.
+- **Guardrails** (`legal/dpo-appointment.md` §4): as DPO, they do not assess
+  their own accounting processing (the founder reviews it against
+  `standards/law-and-privacy.md`); they do not represent Eleva against data
+  subjects or the CNPD in a data-protection dispute; they see health data
+  only when a task needs it. The accounting engagement has its own art. 28
+  terms.
+- **Still to do:** sign the appointment letter (Portuguese text), publish
+  the contact as `privacy@eleva.care`, communicate the DPO to the CNPD.
+- The roadmap's DPO (P-), counsel (C-) and accountant (A-) questions go to
+  the same person; anything that needs a lawyer stays marked so.
+
+### 2026-12-07: No paid security or legal review before launch; Eleva's own gold standard (active)
+
+- Owner: founder. "We are a small application in development and beta
+  testing ... I do not need to pay anyone anything for now."
+- **Replaces F-14's shortlist** of penetration testers and DPO services
+  (#489), which is removed.
+- **`docs/eleva-v3/standards/`** is the bar instead, built only from free,
+  public sources: `security.md` (122 controls on OWASP ASVS 5.0, the API
+  Security Top 10 2023 and the Top 10:2025, each with a free check and a
+  CI / before launch / quarterly self-test plan) and `law-and-privacy.md`
+  (about 60 obligations from the GDPR, Lei 58/2019, Lei 41/2004, EDPB and
+  CNPD guidance, the EU AI Act, ERS rules, consumer and platform law,
+  payments and tax, accessibility and NIS2, each with a self-check). It is
+  not legal advice; `[Lawyer]` and `[Unverified]` items stay listed.
+- **A council reviews against it**: five seats (security, privacy, health
+  sector, consumer and platform, accessibility and copy), each item scored
+  2/1/0, a seat passing at 8.5 of 10 with no `Must` item at 0, before launch
+  and then quarterly. Nobody is paid.
+- **Phase 13 and Phase 15** gate on the free self-test against
+  `standards/security.md` instead of a paid penetration test.
+- **DPO:** likely required once health data is a core activity; it may be
+  someone inside the company at no cost, but not the founder (WP243). The
+  choice is the founder's; `legal/dpo-appointment.md` is updated then.
+- **Found, to verify:** NIS2 does not apply below medium size; the EU AI
+  Act's transparency duties for AI-generated text apply before the AI
+  session summary is switched on (off today).
+- Related: `standards/README.md`, `execution-plan/remaining-roadmap.md` F-14.
+
+### 2026-12-07: Founder answers F-03; F-02 and F-14 move (active)
+
+- Owner: founder.
+- **F-03: one staff role decides alone.** A staff member with the review
+  permission decides a licence or a clinic's verification without a second
+  person. Two-person approval (12.14) applies to money only: large refunds
+  and held payouts (12.16). 12.12 keeps one table of who may do what.
+- **F-02:** engineering may read the MVP with the values in
+  `eleva-care-app`'s environment, read only. The local copy's database
+  password is out of date, so 14.3 waits for a fresh pull of those values.
+  Nothing was written to the MVP; the live Clerk key was not used.
+- **F-14:** a sourced shortlist of EU penetration testers and DPO services,
+  with questions to ask and estimated budgets, is in
+  `operator-tasks/pentest-and-dpo-shortlist.md`. The choice is the founder's.
+- Related: `execution-plan/remaining-roadmap.md` section 4.
+
+### 2026-12-07: Database tests run on a Postgres inside CI; Neon only for database changes (13.25b) (active)
+
+- Owner: founder (engineering). Second part of 13.25, after the baseline
+  (13.25a). The founder keeps one Neon project (2026-12-06), so the
+  allowance production shares is protected here instead.
+- **`db-local` (new workflow)** runs every pull request's database tests on
+  Postgres 17 inside the CI machine: the baseline, then `db:migrate` and the
+  policies, then the same RLS, class and integration suites as
+  `neon-branch-migrate-and-rls`. The app's role is `neondb_owner` with the
+  rights it has on Neon (not a superuser; bypasses row-level security).
+- **Neon's driver reaches it through Neon's local proxy**
+  (`ghcr.io/timowilhelm/local-neon-http-proxy`, pinned by digest), one per
+  database. Neon's docs name it for local use of the serverless driver.
+  `packages/db/src/neon-local.ts` sends only the hosts in
+  `NEON_LOCAL_PROXY_HOSTS` there; unset, nothing changes, and it never acts
+  on Vercel's production.
+- **`neon-branch-migrate-and-rls` keeps its name and stays required**, but
+  creates a Neon branch only when the pull request changes the database:
+  `packages/db/src/{migrations,rls,schema,migrate}/`, `packages/db/scripts/`
+  or these two workflows. Otherwise it passes at once and says why.
+- Not yet: `db-local` as a required check (after it has passed on a few pull
+  requests), and the seeded e2e with the apps signed in (13.25c).
+- Related: `.github/workflows/db-local.yml`, `.github/workflows/neon-branch.yml`.
+
+### 2026-12-06: An empty database starts from a baseline (13.25a) (active)
+
+- Owner: founder (engineering). First part of 13.25 (a seeded database for
+  e2e in CI).
+- **Found:** the migrations cannot build a database from nothing. `0003`
+  drops a constraint that `0002` created under another name, and running
+  them on an empty database stops there. Production, its branches and every
+  CI branch never noticed: they all descend from a database that already had
+  the schema. The files cannot be corrected, because a migration is recorded
+  by the hash of its text and an edited file would run again on production.
+- **Decided:** an empty database is built from a baseline. `pnpm --filter
+@eleva/db db:baseline` (and `db:baseline:audit`) loads
+  `src/migrations/baseline/{main,audit}.sql`, the schema of production at
+  `0079` (audit at `0000`), and records the journal rows of every migration up
+  to it, in one transaction; `db:migrate` then adds what came after. It
+  refuses a database that already has tables.
+- The snapshot is schema only: no rows, owners or grants, and not Neon's own
+  `neon_auth` schema (unused by the code). `scripts/baseline-snapshot.sh`
+  moves it forward; nobody edits it by hand.
+- **Checked on 2026-12-06** on an empty local Postgres 17: both databases
+  build, nothing is pending after them, and the result has production's 68
+  tables, 85 policies and 55 tables with row-level security.
+- Not yet: running it through Neon's driver against a local proxy (13.25b,
+  with the CI job), and the seed for e2e.
+- Related: `packages/db/src/migrate/baseline.ts`.
+
+### 2026-12-06: Founder answers F-01, F-05 and F-07; O-1 done (active)
+
+- Owner: founder.
+- **F-01: live invoicing opens before launch.** Platform-fee invoices are a
+  launch gate. The path is the one already written down: TOConline
+  previous-API FT header, lines, finalize, Comunicar AT, then the v1 Recibo
+  and the email. `issueInvoice()` stays closed until that path is wired and
+  the accountant signs it; the AUD-007 waiver (payouts without an invoice)
+  ends at launch. Phase 15 keeps invoicing in its acceptance.
+- **F-05: who is paid for a clinic's booking.** The clinic's Stripe account
+  is paid when a member books one of its experts. The commission is 0% only
+  for bookings made through the clinic's own page; elsewhere the usual
+  commission applies. 11.13 and 11.17 build on this.
+- **F-07: who manages a clinic's admins.** The owner and the clinic's admins
+  may invite or remove admins. Nobody may remove the owner. 11.10 builds on
+  this (the roadmap had assumed the owner only).
+- **O-1 done.** Migration `0079` was not on production: a staff decision on
+  a clinic's verification saved, and its notice failed. It was applied on
+  2026-12-06 after a restore branch; the notification check now has the
+  `clinic.*` kinds and the journal has 83 rows.
+- Still open with the founder: F-02 (the MVP database role), F-03 (staff
+  roles and a second approver), F-14 (penetration test, DPO provider).
+- Related: `execution-plan/remaining-roadmap.md` section 4.
+
+### 2026-12-06: Before launch, the tick runs every six hours (13.36) (active)
+
+- Owner: founder. Decided on 2026-12-06, when December's database
+  allowance stood at 35 of 100 compute-hours after six days.
+- **The tick is now `/workflows/tick/six-hourly`, at 00:00, 06:00, 12:00
+  and 18:00 UTC** (`apps/api/vercel.json`, `@eleva/config/background-jobs`).
+  Its twelve jobs, their period and their grace follow it. Production's
+  database wakes about four times a day for it instead of 24: roughly 3
+  to 4 compute-hours a month instead of 15.
+- **What a person waits for does not wait for it.** Holds, published
+  events and video removals were already started when created (13.35).
+  **A request to book now starts its own expiry at its deadline**
+  (`POST /bookings/confirm`). When Stripe's webhook confirms instead of
+  the browser, the tick is still the only start: such a request may lapse
+  up to six hours late. That is accepted before launch.
+- **What waits longer:** the audit drainer (audit rows reach the audit
+  store within six hours), follow-up digests, the room and attendance
+  sweeps, seat syncs, invoicing retries, and the last step of every retry
+  ladder (after about an hour of failures, the next try is the tick).
+- QStash's payout jobs keep their own schedule (every two hours) and are
+  not part of this decision.
+- Before launch: decide whether to go back to hourly (one line in
+  `TICK_SCHEDULES`), with real traffic and a paid plan in view.
+- Related: #474 (13.35), #482, `apps/api/src/lib/run-job-at.ts`
+
+### 2026-11-23: A production change runs only on an approval the owner signed and pushed (15.2) (active)
+
+- Problem: the cutover changes production one step at a time (Vercel
+  variables, Stripe's live webhook, the queue's schedules, DNS). ADR-019
+  asks for one approval for each of those steps. An approval given in a
+  chat cannot be checked afterwards, and the one asking for it can
+  misread it.
+- Change (Phase 15.2): `scripts/cutover-gate.mjs`. A step goes through
+  today's cutover log
+  (`docs/eleva-v3/operator-tasks/cutover-log-YYYY-MM-DD.md`, one file per
+  UTC day) in three lines:
+  - `pnpm cutover:gate propose <step> -- <command...>` writes
+    `<step> | proposed | <time> | <command>`; the operator commits it;
+  - the owner adds `<step> | approved | @rodrigobarona | <time>` below
+    it, in a commit they sign and push;
+  - `pnpm cutover:gate <step> -- <command...>` runs the command and
+    writes `started`, then `executed` or `failed`.
+- **What the gate asks before it runs anything.** The command is, word
+  for word, the one proposed above the approval, and that proposal was
+  committed before the approval and not changed since. The commit that
+  wrote the approval line is on GitHub, authored and committed by the
+  owner's account, signed with a key registered on it (GitHub's reason
+  must be `valid`), and less than four hours old. The `gh` login on the
+  machine cannot add a signing key to the account.
+- **An approval says yes to a command, not to a step number.** The plan
+  has the operator print the command and wait. Then the owner approves
+  what a chat showed, and the gate would run whatever came after the
+  step's name. So the command is written to the file first and the owner
+  approves what they read there.
+- **A commit GitHub makes in the owner's name is refused.** A commit
+  written on github.com, and every squash merge on `main`, names the
+  owner as author and is made and signed by GitHub. An agent working
+  with the owner's GitHub login can produce one, so it cannot be what
+  separates the owner's approval from the operator's reading of a chat.
+  The cost: an approval cannot be given from github.com on a phone. The
+  owner needs a signing key that the operator cannot use without them.
+  This machine has no signing key today.
+- **The commit is the approval, not the text.** The gate asks git which
+  commit wrote the line (`git blame`, without its search for moved or
+  copied text), so a later commit to the file changes nothing, an
+  approval edited after it was committed no longer counts, a line copied
+  from elsewhere is the copier's, and a log moved onto today's name is
+  refused because its lines were committed under another name. A fresh
+  time typed into the line does not make an old commit fresh, and
+  neither does a rebase by someone else. A clone with part of the
+  history is refused, because there git names the newest commit as the
+  writer of every line.
+- **One approval, one run.** `started` is written before the command,
+  with the commit that approved it; `executed` or `failed` (with the
+  exit code or the signal) after it. Any of the three uses the approval
+  up. Those lines are not committed until the operator commits them, so
+  the gate also notes inside `.git` that the approval was used: `git
+stash`, `reset` and `clean` do not reach it, and every worktree of the
+  clone sees it. If the log cannot be written, nothing runs and the
+  approval is still good.
+- What the command printed goes to
+  `docs/eleva-v3/operator-tasks/cutover-evidence/`, which git ignores,
+  in files only the operator's user can read: output can hold secrets.
+  The gate refuses a command that looks like it carries a secret on its
+  command line, since the command is written to the log. That is a net
+  for the common shapes, not a proof.
+- Where this departs from the plan's text, or adds to it: the
+  `proposed`, `started` and `failed` lines; the command must match the
+  proposal; the maker of the commit must be the owner (the plan names
+  the author only); the login's scopes are looked at; of several
+  approval lines for one step the last is read; the step's name may end
+  in a letter (`B.9r`); the command runs from the repository root,
+  without a shell, with its output through a pipe and kept outside git;
+  refused as well are a command with a line break or a likely secret, a
+  commit dated after now, a clone with part of the history, a log moved
+  from another day, and "GitHub could not be asked"; cutover logs are
+  left out of the commit hook's formatting.
+- Proof: 45 tests (`scripts/cutover-gate.test.mjs`, run in CI with the
+  other script tests). Missing, stale and foreign approvals each have
+  their cases. Six tests run the command itself in scratch repositories
+  with a stand-in for `gh`. Sixteen ways of breaking the gate were tried
+  by hand and each fails a test.
+- **A fault the tests found:** run through a path with a symbolic link
+  in it, the script did nothing and exited 0, which would have read as a
+  step that ran. It now knows itself by its real path.
+- Review: two independent reviewers, one after the other. The first
+  scored 7 correctness, 6 security, 7 tests, 7.5 write-up, with one
+  blocker (the GitHub-made commit). The second scored 7.5, 7, 7.5, 8 and
+  showed four ways to run without a fresh approval (a stash and a
+  shifted line, a clean, a moved log, a second worktree) and that an
+  approval named no command. All of it is answered here; this version
+  has not been scored.
+- **Not proven, and the first thing to try:** nothing here has asked the
+  real GitHub. That a signed commit of the owner answers `committer` =
+  the owner and reason `valid`, that a commit made on github.com answers
+  `web-flow`, and what a file written through GitHub's API with the
+  owner's token answers, are read from GitHub's documented behaviour and
+  from this repository's own merges, not from a call. The trial in the
+  catalog (one signed approval, one written through github.com) settles
+  it, and is to be done before the day. It has not gated a real command
+  either: the scripts it will wrap are 15.3.
+- Known limits. The gate trusts the `gh` and `git` on the operator's
+  machine: it keeps an operator who means well from running on a misread
+  or stale approval, not one who edits the script. It is as strong as
+  the owner's signing key is out of the operator's reach. A token of the
+  kind that lists no scopes cannot be checked for the right to add keys.
+  The note that an approval was used is in one clone; another clone
+  learns it from the committed log. It reads the log of the current UTC
+  day only. A tool that asks a question only on a terminal will not ask
+  it under the gate. A command that exits with 2 looks like a refusal by
+  its exit code; the log tells them apart.
+- Operator, before the cutover: the signing key; `commit.gpgsign true`
+  and a verified email in the owner's clone; the trial above.
+- Owner: engineering (the gate); the founder (every approval line)
+- Related: ADR-019; `execution-plan/phases/15-launch-cutover.md`
+  (section B of the prompt); `operator-tasks/scripts-catalog.md`
 
 ### 2026-11-23: The public site gets its own track, a full rethink and a seven-seat panel (active)
 
@@ -274,6 +550,1340 @@ Each entry should include:
   `design-audit/voice-notes.md`, `design-audit/plan.json` (Phase 8),
   `execution-plan/remaining-roadmap.md` (section 5).
 - Next review: when the founder has chosen a brand direction (D8.1).
+
+### 2026-12-02: Signing in with Google asks once; only a calendar connection asks for consent and offline access (active)
+
+- Why: the founder's rule is that a member signs in with Google without
+  being asked for calendar access, and calendar access is asked only from
+  an expert's "connect calendar" step. The scopes already followed it. The
+  consent screen did not: the Google provider carried `prompt: "consent"`
+  and `accessType: "offline"`, which Better Auth sends on every Google
+  flow. A member met Google's consent screen at each sign-in, and Eleva
+  kept a refresh token for everyone who signed in with Google, with no use
+  for it.
+- Change: the provider has neither option. The calendar connection sends
+  both itself, as `additionalParams` on `linkSocial`
+  (`CALENDAR_OAUTH_PARAMS` in `@eleva/auth/client`, beside the scopes).
+  Better Auth 1.7 documents per-request parameters for this case. What an
+  expert sees when connecting a calendar is the same as before.
+- What follows:
+  - Sign-in: Google shows consent the first time only. No `prompt` is
+    sent, so a person with one Google session is not shown the account
+    chooser either. `prompt: "select_account"` on the provider would always
+    show it; not chosen, as the shortest path is Google's default.
+  - Fewer tokens held: a new sign-in stores an access token that lasts
+    about an hour and no refresh token. Refresh tokens stored before this
+    change stay until the account is disconnected or deleted.
+  - An expert who signs in with the Google account whose calendar is
+    connected keeps the connection. Better Auth leaves a stored refresh
+    token alone when a sign-in brings none (`handleOAuthUserInfo` drops
+    undefined token fields), and the sign-in sends
+    `include_granted_scopes=true`, so the fresh access token still covers
+    the calendar.
+  - Adding Google as a way to sign in from the account's Security page
+    sends no extra parameters, so it shows no consent screen after the
+    first time.
+- Proof: `packages/auth/src/server/auth-google.memory.test.ts` drives the
+  real configuration and reads the address a browser is sent to, for
+  sign-in, the calendar connection, the Security page link and Outlook.
+  Two of its nine tests fail on the configuration before this change.
+- Not proven: a round trip through Google itself (the consent screen as a
+  person sees it; a stored refresh token still working after a later
+  sign-in). The steps are in `operator-tasks/google-oauth-setup.md`, steps
+  6 and 7, for `dev.eleva.care`.
+- Supersedes: the provider line in the copy-paste prompt of
+  `execution-plan/phases/02-better-auth-foundation.md`, which still shows
+  both options on the provider. The phase file is left as written.
+- Owner: engineering
+- Reference: `packages/auth/src/server/auth.ts` (`socialProviders`),
+  `packages/auth/src/client.ts`,
+  `apps/expert/src/app/expert/[orgSlug]/calendars/calendar-manager.tsx`
+
+### 2026-12-02: The MVP runs Clerk; the migration reads the real MVP, not the snapshot (F-02, in part) (active)
+
+- Decision (founder, 2026-12-02): the MVP in production uses Clerk. A move
+  to WorkOS was planned and then dropped, and v3 uses Better Auth (ADR-017).
+  Three things that are not to be mixed: the MVP is Clerk, v3 is Better
+  Auth, and the copy in `_context/clone-repo/eleva-care-app` is the dropped
+  WorkOS version.
+- Evidence, read on 2026-12-02 without changing anything: the site at
+  `eleva.care` serves a Clerk live key; Clerk's production instance has
+  `eleva.care` as its primary domain and had active users that month;
+  `main` of `eleva-care-app` depends on `@clerk/nextjs`, and its schema is
+  keyed on `clerkUserId`.
+- What changes: the snapshot is not the source for Phase 14. Two of
+  ADR-019's constraints describe the dropped version and not production
+  (`needs-review` for those two, the rest of the ADR stands): "passwords
+  cannot be exported", and "records sit in a vault that must be decrypted
+  before the provider is cancelled". In production the MVP encrypts session
+  notes itself with a key from its environment, so 14.15 needs that key
+  from the operator and waits on no provider.
+- Recorded in `execution-plan/remaining-roadmap.md`: section 3 (answered),
+  F-02 (narrowed), section 8 under Phase 14 (people, sign-in, roles, Google
+  ids, notes, the tables that differ), section 12, and the risk table of
+  `execution-plan/README.md`.
+- New question for the founder, F-17: the MVP sells session packs, used up
+  with a promotion code, and v3 has no packs. v3 also refuses a promotion
+  code that covers the whole price.
+- Still open, and the founder's (F-02): who grants a read-only role on the
+  MVP's database, and Clerk's user export. The export must carry the
+  Google ids and the role in each person's public metadata, because roles
+  are not in the database.
+- Not done here: the Phase 14 file and ADR-019 still describe the dropped
+  version as the source. They are corrected with the inventory (14.3),
+  before any mapper is written.
+- Left out on purpose: Clerk's application and instance identifiers. The
+  operator has them; this repository is public.
+- Owner: founder (decision, access) + engineering (plan)
+- Reference: `execution-plan/remaining-roadmap.md`,
+  `execution-plan/phases/14-mvp-migration.md`,
+  `adrs/ADR-019-mvp-migration-and-cutover.md`
+
+### 2026-12-02: v3 keeps its own Google Cloud project; Google's review of calendar access is open (active)
+
+- Founder, 2026-12-02: Eleva has two Google Cloud projects, kept apart. The
+  MVP's holds the client that Clerk uses. v3's own holds the Better Auth
+  client, and its review by Google is open. Follows the two entries of
+  2026-11-16 (narrower Google access; verification prep), whose "not yet"
+  for the submission is now done: it was sent on 2026-11-16.
+- Why they stay apart: Google reviews one list of scopes per project, and
+  the MVP's declares broad calendar scopes that v3 neither needs nor could
+  justify; a permission given to one client counts for every client in the
+  same project, so a shared project would hand v3 what people granted the
+  MVP; and the cap of 100 users for an unverified app is counted over a
+  project's life and cannot be reset.
+- Tracked as O-15 in `execution-plan/remaining-roadmap.md`. The steps
+  (while the review is open, at the cutover, when the MVP retires) are in
+  `operator-tasks/google-oauth-setup.md`.
+- When the MVP retires: its Google client is deleted, then its project.
+  Nothing is carried into v3.
+- Owner: founder (Google Cloud console) + engineering (guide)
+- Reference: `operator-tasks/google-oauth-setup.md`,
+  `packages/auth/src/client.ts` (`CALENDAR_OAUTH_SCOPES`)
+
+### 2026-11-23: The roadmap after a night of seven slices, and a database over its allowance, production included (active)
+
+- `execution-plan/remaining-roadmap.md` is updated to `main` at `3a4bec75`.
+  Merged since the review of 2026-11-21: 13.2 (#456), 13.3 (#457), 12.5
+  (#458), 11.7 (#459), 13.28 (#460), 13.4 (#461), 12.6 (#462). The
+  review's findings 1 to 4 and 7 are fixed. Eight slices are open and
+  wait to merge: 12.7 (#463), 14.2 (#465), 13.34 (#466), 13.18 (#467),
+  13.10 (#468), 13.13 (#469), 13.5 (#470), 14.22 (#471).
+- **The database is over its monthly allowance, and production is on
+  it.** One Neon project on the free plan holds production, development
+  and the pull-request branches. Since about 02:45 UTC on 2026-11-23
+  every branch answers "exceeded the quota": production reads that are
+  not cached fail with a 500, nothing local that needs a database runs,
+  and every pull request's database job fails, so nothing merges until
+  the plan is changed or the new period begins on 1 December (O-2).
+- **This entry first said production reads worked. They did not.** The
+  read used to check was one the API answers from its cache. An uncached
+  read and production's logs showed the failure; lesson 21 is rewritten
+  around that.
+- **The cause was measured afterwards** (Neon's API and production's
+  logs, read only): production's own branch used 92.6 of the 110.5
+  compute-hours of the period, because the job that runs every minute
+  keeps its compute awake: sixteen days around the clock since 2026-11-07,
+  about 180 hours in a month by itself. The night's runs brought the stop
+  forward; left as it was it returns about the 18th of every month
+  without them. Slice 13.35 (#474) is the fix.
+- New for people, in the roadmap's section 4: F-15 (the rules an API key
+  must follow before one can be made again), F-16 (whether a key may read
+  a staff queue), P-08 (who reads and reviews the staff access log), the
+  interim sentence staff read (P-03), prorated seat charges on first
+  sync (A-03), and seven operator actions (O-7 to O-13).
+- Six lessons (17 to 22): score every fix again; a recorded read happens
+  only when a person asks; tell the browser how long, not when; prove it
+  in the real app; production shares the database allowance, and a cached
+  answer is not a check; say what was written and not run.
+- Owner: engineering (the plan); operator (O-2 first); founder, DPO and
+  accountant (their rows)
+- Related: `execution-plan/remaining-roadmap.md`
+
+### 2026-11-23: The MVP's signed-in addresses go to their new place (14.22) (active)
+
+- Problem: in the MVP an expert's pages sat at the root of the site
+  (`/appointments`, `/booking/schedule`, `/setup`). In v3 the first word of
+  an address is a public profile unless it is reserved, and `appointments`,
+  `booking`, `register` and `unauthorized` were not. An old bookmark opened
+  "page not found", and an expert could have taken one of those words as a
+  username and received everyone's old links.
+- Change (Phase 14.22): `@eleva/config/legacy-private-routes` is the map,
+  and the gateway answers each with a redirect before it decides which
+  app the address belongs to (after its three older redirects: retired
+  locales, `for-organizations`, and the public pages of Phase 4).
+
+  | The MVP's address                                                                    | Goes to                             |
+  | ------------------------------------------------------------------------------------ | ----------------------------------- |
+  | `/appointments`, `/booking`, `/setup`, `/events`, `/settings`, and everything under  | `/dashboard`                        |
+  | `/profile`, `/appointment`, `/receipt`, `/receipts`, `/payment`, `/meet`, and under  | `/dashboard`                        |
+  | `/unauthorized`, `/sign-in`                                                          | `/dashboard`                        |
+  | `/sign-out`, `/sign-up`                                                              | `/logout`, `/signup`                |
+  | `/register`                                                                          | `/signup`                           |
+  | `/register?expert=true` (its "become an expert" button)                              | `/account/workspaces/create/expert` |
+  | `/unsubscribe`                                                                       | `/account/notifications`            |
+  | any page under `/dashboard` (`/dashboard/subscription`)                              | `/dashboard`                        |
+  | `/account/identity`, `/account/verification`                                         | `/dashboard`                        |
+  | `/account/schedule`, `/account/earnings`, `/account/payments`, `/account/connect`    | `/dashboard`                        |
+  | any page under `/account/security` (`password`, `sessions`, `two-factor`, `devices`) | `/account/security`                 |
+  | `/account/billing/receipts`, `retry`, `multibanco`, `refunds`                        | `/account/billing`                  |
+  | `/account/profile`                                                                   | `/account/settings`                 |
+
+- **Why `/dashboard` and not the page itself.** In v3 each practice has its
+  own address (`/expert/{slug}`), which only the session knows.
+  `/dashboard` sends a signed-in person to their own practice or Space, and
+  anyone else to sign in. An old link to one person's record goes there
+  too: v3 has no page at that old address. `/unauthorized` and `/sign-in`
+  go there and not straight to the sign-in page, so a person who is signed
+  in is not shown a sign-in form. `/sign-out` goes to v3's own page, which
+  asks before signing anyone out.
+- **Addresses that were never pages of the MVP.** Its pages were
+  `/appointments`, `/booking`, `/setup`, `/register`, `/unauthorized`,
+  `/dashboard/subscription`, `/dashboard/widgets-kitchen-sink` and
+  `/account/identity`. Every other row was
+  written by its code without a page behind it: `/sign-in` (where its
+  sign-out sent a person), `/events` (its notice of a coming payout), `/settings`
+  (its calendar connection), `/profile`, `/appointment`, `/receipt`,
+  `/receipts`, `/payment` and `/meet` (what its emails linked to when the
+  sender gave no address), `/unsubscribe` (the foot of its emails), and
+  the `/account/...` addresses other than `identity` (its notices and its
+  payment webhooks). Two more are words it set aside and its settings
+  named, with nothing of its own writing them: `/sign-up` goes to
+  `/signup` and `/sign-out` to `/logout`. Which of those emails and notices were in fact sent
+  was not checked; each now lands on the page in v3 that covers the same
+  thing.
+- **The list is what a read of the code found, and a test repeats the
+  read.** Every address that begins a quoted text in the MVP's code (505 files),
+  alone or after the site's own address, is read by the test. Each must be moved, answered by v3, or named in the test as
+  something that is not a signed-in address, with what it is: its API
+  routes, its email template files, two folders its robots file names,
+  the route its error reports went through, a permission entry with no
+  page (`/partner`), sample data in an email preview (`/providers`), the
+  ends of addresses written after another address, and
+  two public addresses that Phase 4's map does not have (`/services/...`
+  from its footer, `/become-partner`).
+- **Every answer is a 302, none is permanent.** These were pages behind a
+  sign-in, so a permanent answer gains nothing in search, and a browser
+  that kept one could never be told otherwise if v3 wants the address one
+  day (`/unsubscribe` is the likeliest).
+- The query is dropped, once the rule has read it. The one thing read is
+  `expert=true` on `/register`, which every "Get started" button on the
+  MVP's become-an-expert page carried. The plan named beside it
+  (`plan=community-paygo`) is lost: in v3 a new expert starts on the basic
+  plan and can change it later.
+- Every first word in the first seven rows is a reserved username, taken
+  from the map itself. Fifteen were not reserved before: `appointments`,
+  `booking`, `events`, `register`, `unauthorized`, `sign-in`, `sign-out`,
+  `sign-up`, `profile`, `appointment`, `receipt`, `receipts`, `payment`,
+  `meet` and `unsubscribe`. The roadmap's rule for the move (14.9, not
+  built) is that a reserved name stops the run, so a person in the MVP
+  who has one of these as a username will have to be handled there.
+- The address where a person starts a work organization is now built in
+  one place, `createWorkspacePath()` in `@eleva/config/routing`, used by
+  this map, the two public pages that link to it and the picker. The page
+  that answers it checks the kind against the same list.
+- Left alone, because v3 answers the same address: `/login`, `/onboarding`,
+  `/dashboard`, `/account`, `/account/billing`, `/account/notifications`,
+  `/account/security`. `/admin/*` goes to the staff console's own host,
+  where the MVP's five staff pages (`categories`, `payments`,
+  `payments/{id}`, `subscriptions`, `users`) are "page not found": the
+  console has clinics and partners today. The MVP's public addresses were
+  done in Phase 4 (`public-site-parity`).
+- The tests read four things from the repository: the MVP's route list
+  (a signed-in page that is neither moved nor named as one v3 answers
+  fails); every quoted address in the MVP's code (as above); the account
+  app's own folders (a destination that is not a page there fails, and so
+  does any page there that the rule would move); and the public site's
+  own folders, with the gateway's lists (a moved first word that is live
+  fails). The build cache counts all four as inputs of these tests.
+- Not checked: whether a person in v3 already has one of the fifteen
+  words as a username (the database was not answering; their profile
+  would stop opening while their card stayed in the list of experts, so
+  this is one read to make before the merge); that each address v3
+  "answers at the same path" shows the same thing as the MVP's did
+  (`/account/billing` is a different page now); what a visitor sees one
+  step after each destination, other than by reading the code; and
+  nothing was run in a browser, so there are no rows for these in
+  `e2e/legacy-urls.spec.ts`.
+- Known limit: the gateway does not look at an address with a dot in it,
+  so `/appointments/a.b` is "page not found". No address the MVP wrote
+  has one.
+- A reserved word is now refused as an organization's address on every
+  way of creating one (`orgCreateViolation` in `@eleva/auth`), so a call
+  made straight to the auth server cannot take `events` or `dashboard`
+  either. The product's own way never proposed one. No seed, fixture or
+  test in the repository uses one.
+- Left for later: the database's own list of reserved words
+  (`reserved_public_handles()`, written once in migration 0027) has none
+  of these fifteen, nor the twenty other words reserved since, and the
+  list of experts does not leave a reserved name out (a profile under one
+  does not open). Each needs its own change. And the two public addresses
+  above (`/services/...`, `/become-partner`) belong in Phase 4's map.
+- Owner: engineering
+- Related: `execution-plan/remaining-roadmap.md` (14.22, 14.9);
+  `packages/config/src/public-site-parity.ts`;
+  `packages/config/src/reserved-usernames.ts`
+
+### 2026-11-23: Sign-in limits are Eleva's own, and a person is told how long to wait (13.5) (working, numbers for the founder to confirm)
+
+- Before: the limiter on `/auth/*` ran on Better Auth's numbers and on
+  those of each plugin, which change with a release. The plan named two
+  paths that Better Auth 1.7 does not have (`/magic-link`,
+  `/forget-password`). A person held by the limiter read "Too many
+  attempts. Wait a minute and try again", whatever the wait was, and on two
+  screens read Better Auth's English sentence in every language.
+- Change (Phase 13.5): `packages/auth/src/server/rate-limit-rules.ts` is the
+  one table of limits, with the reason for each. Each is `max` requests in
+  `window` seconds, for one IP on one path, counted in Redis from the first
+  request (a fixed window).
+
+  | What                             | Path                                                                   | Now                | Before                  |
+  | -------------------------------- | ---------------------------------------------------------------------- | ------------------ | ----------------------- |
+  | Password sign-in                 | `/sign-in/email`                                                       | 10 a minute        | 3 in 10 s               |
+  | Sign-in link, send               | `/sign-in/magic-link`                                                  | 5 a minute         | same                    |
+  | Google or Microsoft, start       | `/sign-in/social`                                                      | 20 a minute        | 3 in 10 s               |
+  | Sign-up                          | `/sign-up/email`                                                       | 5 a minute         | 3 in 10 s               |
+  | Links opened from an email       | `/magic-link/verify`, `/verify-email`                                  | 30 a minute        | 5 a minute; 100 in 10 s |
+  | Emails on request                | `/request-password-reset`, `/send-verification-email`, `/change-email` | 3 a minute         | 3 a minute; 3 in 10 s   |
+  | A password set or asked again    | `/reset-password`, `/verify-password`, `/change-password`              | 5 a minute         | 100 in 10 s; 3 in 10 s  |
+  | Second step, code by email       | `/two-factor/send-otp`                                                 | 3 a minute         | 3 in 10 s               |
+  | Second step, the rest            | `/two-factor/*`                                                        | 10 a minute a path | 3 in 10 s               |
+  | Passkey                          | `/passkey/verify-authentication`                                       | 20 a minute        | 100 in 10 s             |
+  | An invitation to an organization | `/organization/invite-member`                                          | 20 a minute        | 100 in 10 s             |
+  | Everything else                  | (default)                                                              | 100 in 10 s        | same                    |
+
+- **What shaped the numbers.** A clinic is one office address, and a mobile
+  network puts many members behind one: a limit has to slow a script, not
+  stop ten colleagues signing in with their passwords at nine. What sends
+  an email is tighter, so a full office asking for sign-in links at once
+  can be asked to wait a minute. Each path has its own count, so someone
+  held on one can still use another: a sign-in link, Google, a passkey. Nobody
+  waits more than a minute for what they do themselves. A link opened from
+  an email gets room, because refused there a person lands on a bare page
+  of the API. The numbers are a judgement, not a measurement: **for the
+  founder to confirm (F-08)**, the password and sign-in-link ones first.
+- **Tighter over time, looser in a burst.** Over a minute nothing got
+  looser where something is guessed: password tries go from at most 18 a
+  minute to 10, second-step emails from 18 to 3, and a new password and a
+  password re-check, which had no real limit, to 5. In a burst it is
+  looser: ten password tries can arrive at once, and twenty across the end
+  of one minute and the start of the next, where three and six could
+  before. The second step keeps the plugin's own guard: five tries for one
+  code, and a 15-minute lock after ten wrong ones.
+- **What a refused caller is told.** The answer (HTTP 429) now has the code
+  `RATE_LIMITED`, the seconds in its body (`retryAfter`) and in a standard
+  `Retry-After` header that a browser on another origin may read. The
+  sign-in screens say the number: "To keep accounts safe, we pause this
+  step after several tries in a short time. You can try again in 1
+  minute." On the sign-in screen it adds "Meanwhile, you can sign in
+  another way." It names a rule, not a fault: from an office, the tries may be a
+  colleague's. It is one fixed sentence, so a screen reader says it once.
+  The second step's own lock (ten wrong codes) is said as 15 minutes.
+  Sign-in, sign-up, the sign-in link and its "send again", the password
+  reset, both second-step screens and the password change all use it, in
+  three languages. In Security it is a toast that stays as long as the
+  wait, up to a minute.
+- Two faults found on the way and fixed: the Google button spun for ever
+  when it was refused, with nothing said; and "send again" restarted its
+  own 30 seconds when it had been told to wait longer.
+- The wait said is the whole window, so it is never too short, and can be
+  longer than what is really left.
+- Tests drive the real limiter on Eleva's own configuration, with the same
+  way of counting as production: each rule's number passes, the next is
+  refused with the wait, another address is not held up, and the wait
+  ends. They fail when a rule names a path the installed Better Auth does
+  not serve, and when any of its 92 endpoints has neither a rule nor a
+  written reason to be on the default, so a release that adds one asks for
+  a decision. Four groups are on the default as a whole (organization,
+  staff, API keys, passkeys): a new endpoint inside one of those is not
+  asked about.
+- **Not built, and it matters.** The limiter knows the address a request
+  comes from, not the account it is about. Someone with many addresses can
+  keep trying one account's password (Better Auth 1.7 counts failures for
+  the second step only), and one address can send about sixteen emails a
+  minute to one inbox (sign-in links, password resets, verification and
+  sign-up each have their own count). OWASP and NIST both ask for a count on the account.
+  A limit for each account and each inbox is its own slice.
+- Also not built: a page of our own for a link from an email that is
+  refused (today: a bare answer on the API's address); a time left that is
+  exact, not the whole window.
+- **Not proven:** nothing was run in a browser, and there is no before and
+  after capture. The sentence appears in the alert that every auth form
+  already has. The limiter is off on a developer's machine, as before.
+- Design references: `_context/mobbin/library/05-auth` 14 to 16 (Surfshark
+  offers another way in; Vipps says the wait as a number, kindly; Agoda
+  keeps the countdown on the button, not in the error), with a ninth
+  judging criterion.
+- Read before building: the installed Better Auth 1.7.18 source (the
+  limiter, its defaults, each plugin's rules, the 429), OWASP's
+  Authentication Cheat Sheet and ASVS 5.0 V6, NIST SP 800-63B-4, what Clerk
+  and Supabase document, NN/g and GOV.UK on error messages.
+
+### 2026-11-23: Code scanning and a bill of materials in CI (13.13) (active)
+
+- Change (Phase 13.13), two parts.
+- **Code scanning.** `.github/workflows/codeql.yml` runs GitHub's CodeQL on
+  every pull request, on `main`, and once a week. It scans the product's
+  TypeScript and JavaScript, and the workflow files themselves. It leaves
+  out the reference snapshots (`_context`) and the playground (`apps/poc`),
+  which hold three times as many script files as the product; the same two
+  paths are left out of Renovate and gitleaks.
+  - **It reports; it does not block.** The scan's own jobs fail when the
+    scan cannot run, not when it finds something. What it finds shows in
+    the repository's Security tab and as the check
+    "Code scanning results / CodeQL" on a pull request. That check stops a
+    merge only when a person makes it required, or adds a code scanning
+    ruleset. Neither exists today.
+  - It uses the `default` query suite (few false alarms). `security-extended`
+    is the next step once the first findings are sorted.
+  - GitHub's "default setup" for code scanning must stay off: switching it
+    on disables this workflow, and it would scan the snapshots too.
+- **Bill of materials.** `pnpm sbom:apps` (`scripts/build-sboms.mjs`) writes
+  one CycloneDX 1.7 file for each of the nine deployed apps, with a
+  manifest that names the commit and gives each file's SHA-256. A workflow
+  of its own (`.github/workflows/sbom.yml`) runs it on every pull request
+  and on `main`, and keeps the files of `main` as an artifact
+  (`sbom-{commit}`) for 90 days. It is not a job of CI, because CI cancels
+  a run of `main` that a newer one replaces, and the files of a commit that
+  was deployed would be lost.
+  - Each file lists what the app depends on in production, its own
+    packages and those it gets through the `@eleva/*` packages it uses
+    (846 to 1,134 components an app), with name, version, package URL, the
+    tarball's SHA-512 and, for about four in five, the licence.
+  - The script fails when a file does not list a package the app depends
+    on in production. That is the reason it is not one line of pnpm: asked
+    for an app alone, pnpm 11.1 leaves out everything the app gets through
+    workspace packages (the API's file had 121 components and no Stripe).
+  - It uses pnpm's own `sbom` command; no new tool or action was added.
+- **What a file is not.** It is what the lockfile resolves, not what Vercel
+  traced into a deployment, so it is larger (binaries for every platform,
+  some packages that are only peers of others, such as `vitest`). It is
+  made in CI from the commit, not by the build that deploys. It does not
+  list the Node.js runtime, the build image, hosted services or our own
+  `@eleva/*` packages. The root component names the workspace, not the
+  app. Supplier is not filled. A component's hash is of its registry
+  tarball, under `externalReferences`. The files are checked for the fields
+  named above, not against the CycloneDX schema, and packages reached only
+  through other packages are trusted to pnpm. It meets the Cyber Resilience
+  Act's wording
+  ("a commonly used and machine-readable format covering at the very least
+  the top-level dependencies"); it is not claimed to meet BSI TR-03183-2,
+  which asks for more fields.
+- Also: one test now reads every workflow and fails on an action that is
+  not pinned to a commit, on `pull_request_target`, on a workflow that does
+  not say what its token may do, and on a checkout that keeps the token
+  where no later step needs it. The placeholder CodeRabbit workflow had no
+  permissions written; it now has none granted.
+- **For a person to do (operator).**
+  - To make findings block a merge: add "Code scanning results / CodeQL"
+    to the required checks, or a code scanning ruleset. Sort the first
+    findings before doing so.
+  - Leave code scanning's default setup at "not configured".
+  - **The dependency graph is off on this repository.** With it off,
+    GitHub cannot review the dependencies a pull request adds
+    (`dependency-review-action`), and cannot export its own bill of
+    materials. That job is not in this change, because it would fail on
+    every pull request until the graph is on.
+- **First run, on its own pull request.** Both scans passed (the product
+  in 2 min 18 s, the workflows in 58 s; 2,018 files read, none from
+  `_context` or `apps/poc`). The workflows had no finding. The product had
+  one, rated high, in a test written for this slice
+  (`replace("@", ...)` changes the first `@` only): fixed here. The bills
+  of materials took 52 s.
+- Not built: signing or attesting the files (the deployment is built by
+  Vercel, so there is nothing made here to bind an attestation to); a bill
+  for a deployment as traced by the host; keeping the files longer than 90
+  days; leaving peer-only packages out of the files (pnpm 11.9 has
+  `--exclude-peers`; the repository is on 11.1).
+- Pinned: `github/codeql-action` v4.39.3. v4.39.4 was two days and 23
+  hours old, under the three days Renovate waits for.
+- Read before building: GitHub's CodeQL workflow options, query suites and
+  merge protection; pnpm's `sbom` command; the Cyber Resilience Act's Annex
+  I, ENISA's SBOM advisory, BSI TR-03183-2 and the NTIA minimum elements;
+  the OpenSSF Scorecard checks for workflows. Not run before this pull
+  request: the scan itself.
+
+### 2026-11-23: The boundary lint rules fail the build, and frontends read from a list (13.10) (active)
+
+- Found while building 13.10: **no lint rule in the repository could fail a
+  build.** The shared config uses `eslint-plugin-only-warn`, which turns
+  every finding into a warning, and nothing runs lint with a limit on
+  warnings. A Stripe import in an app, or health data unwrapped in an app,
+  was a warning and `pnpm lint` exited 0. The commit hook's comment said
+  the boundary rules were "re-escalated"; they were not. The code was
+  clean: run alone over 44 workspaces, the boundary rules found nothing in
+  our own files.
+- Found too: in every `actions.ts` the vendor bans were off. A config for
+  those files set `no-restricted-imports` again, and in a flat config a
+  later setting replaces the earlier one, it is not added to it.
+- Change (Phase 13.10), three parts.
+  - **`pnpm check:boundaries`** (`scripts/check-boundaries.mjs`, in CI)
+    runs the boundary rules alone over every workspace with a lint config
+    and fails on any finding. It does not obey `eslint-disable` comments,
+    and a file it cannot parse is a finding. It also makes sure nothing
+    switches the rules off by mistake. **An app's lint config must be the
+    shared configs, in order, and nothing else**: its file is three lines,
+    read as text before it is ever loaded, so a rule set again, a folder
+    ignored or any other code fails by name; what an app needs changed
+    goes into `@eleva/eslint-config`. Every source file of an app must be
+    linted, an app has one lint config (none inside its folders), no link
+    to code or to a folder, every file must have the boundary rules as the
+    shared configs set them, and in each app a few lines that must be
+    refused are linted. An app with no lint config fails.
+    `node scripts/check-boundaries.mjs apps/web` checks one workspace.
+  - **`@eleva/eslint-config/frontend-db-reads`**, on every app except
+    `apps/api`: from `@eleva/db` an app takes the read helpers on one list
+    (`FRONTEND_DB_READS`, the 21 that `apps/expert` uses today) and types.
+    It does not take a write helper, a database handle (`db`,
+    `withOrgContext`, `withPlatformAdminContext`), a read that is not on
+    the list, anything from a subpath (`/queries/*`, `/client`, `/rls`,
+    `/schema`, `@eleva/db?raw`), `drizzle-orm` or a database driver, or
+    any of those named as text where it is loaded (`import("@eleva/db")`,
+    a template literal, `require`, `require.resolve`,
+    `createRequire(...)("@eleva/db")`, with or without a type cast).
+    `vi.mock("@eleva/db")` in a test is not a load and is allowed. Adding a read to the list is a reviewed change: does the
+    helper scope what it reads to the caller's organization, and is the
+    read one that need not be recorded?
+  - **Removed:** `@eleva/eslint-config/api-first-actions` and
+    `pnpm check:api-first-actions`. They banned eight write helpers by name
+    in `actions.ts` only; the new rule covers every file and every name,
+    and the lint config was the one that switched the vendor bans off. The
+    docs and phase prompts that named the old command name the new one.
+- **Why a list and not a name pattern.** The first version allowed any
+  helper named `get…`, `list…` or `count…`. A blind review counted 66 such
+  exports, about 25 of which read as the platform by a bare id
+  (`getMemberProfile(userId)`, `listMemberPayments`): the raw reads this
+  slice is named for. A name does not say how a helper is scoped; a list
+  that someone reviews does.
+- **No workspace is imported by its place on disk**, in any app: a path
+  that climbs out to `packages/` or `apps/`
+  (`../../packages/db/src/client`), or one into `node_modules/`. A path
+  gets around every rule about what may import what; workspace code is
+  imported by its package name. A folder of an app's own named `packages`
+  or `apps` is left alone.
+- Also tightened: `value["reveal"]()` and `value.reveal.call(value)` are
+  refused like `value.reveal()`; vendor SDKs are refused by any path inside
+  them (`stripe/lib/...`), and every module the import bans refuse whole is
+  refused when loaded with `import()` or `require` too (that list is
+  derived from the bans, not written twice); a route folder named
+  `coverage` is no longer skipped; what Fumadocs generates (`.source`) is
+  no longer linted.
+  `packages/auth` had lost the icon ban the same way `actions.ts` had lost
+  the vendor bans: the three packages that wrap a vendor (`auth`, `icons`,
+  `editor`) no longer copy the bans by hand, they take the shared ones
+  without their own (`baseImportBansWithout`, `boundaryImportBansWithout`).
+- No app had to change.
+- **What this is for.** It stops a boundary from being crossed or switched
+  off by mistake, or quietly, in an ordinary change. It does not stand
+  against someone who sets out to defeat it: a package's lint config is
+  code, the shared configs and the script can be edited, and the CI step
+  can be removed. Review stands against that.
+- **Limits.**
+  - A module name put together at run time (`import("@eleva/" + name)`, a
+    name held in a variable), or reached through an alias (`imports` in
+    `package.json`, `paths` in `tsconfig.json`, a renamed dependency),
+    cannot be seen by lint. No app has such an alias to the database
+    today.
+  - Two bans are on single names of a module (`Decrypted` from
+    `@eleva/observability`, the `decrypt…` helpers from
+    `@eleva/encryption`). Loaded with `import()`, those modules are not
+    refused, so the names can be reached that way.
+  - A relative path that climbs out of an app without naming `packages/`
+    or `apps/` (`../../../other-app/src/x`) is not refused.
+  - Lint reads script files only: an `import` in an `.mdx` file is not
+    read. A folder at the top of an app named `dist`, `coverage` or like
+    another generated folder is not linted, whatever is in it.
+  - A loader kept in a variable first
+    (`const load = createRequire(...); load("stripe")`) is not seen.
+  - It refuses more than it should in three cases, each with a way round
+    in the lint package's README: a file of an app's own named like a
+    banned module (`./better-auth`; this was so before), a folder of an
+    app's own named `packages` or `apps` reached by climbing two folders,
+    and a type-only import of a vendor SDK.
+  - Everything under an app counts as that app, its `e2e/` and `scripts/`
+    too. A test in a frontend that loads the database with `import()` is
+    refused; one that mocks it (`vi.mock`) is not.
+  - The list says which reads a frontend may use; that each of them scopes
+    its read to the caller's organization was checked by reading them (20
+    take the organization and run in its context, one is a mapper), not by
+    a test.
+  - **Packages are not covered.** Each has its own lint config, and none
+    uses the boundary config, so `packages/ui` could import Stripe or the
+    database and a frontend would get it through the package. None does
+    today. Giving packages the boundary rules, with an exception for each
+    owner, is its own slice.
+  - Domain packages that frontends call (`@eleva/auth` and others) may
+    write, by design.
+  - `only-warn` stays, so the other lint rules (unused variables, React
+    hooks) are still warnings that fail nothing. Making all of lint fail a
+    build means first clearing every warning in 44 workspaces.
+  - The commit hook stops nothing; CI is the gate. Whether the Lint job is
+    a required check in branch protection was not looked at.
+- Read before building: ESLint's flat-config rule on repeated rule settings,
+  its `ruleFilter`, `allowInlineConfig` and `calculateConfigForFile`,
+  `no-restricted-imports`
+  (`allowImportNames`, `regex`), typescript-eslint's `no-restricted-imports`
+  (`allowTypeImports`), each checked against the installed version by
+  running it.
+
+### 2026-11-23: Every email is checked in three languages (13.34) (active)
+
+- Change (Phase 13.34): one test, `packages/email/src/three-languages.test.ts`,
+  renders every email Eleva sends in English, Portuguese and Spanish: the
+  five sign-in emails, booking confirmed (to the member, to the expert, in
+  person, by phone, as a request), rescheduled, cancelled (by the member, by
+  the expert), both reminders, the invoice notices with their reasons, the
+  partner and clinic decisions, and the payment and payout notices. 47 forms
+  in all.
+- For each form it checks that the email says its language (`<html lang>`),
+  that no value is missing from the text (`undefined`, `{name}`), that the
+  names, dates and amounts the English email shows are in the other two
+  (and that each shared sentence given a name, a date or a number says it),
+  that **English left in the Portuguese or the Spanish is found** (the
+  three ways below; what it can miss is in the last point), and that
+  Portuguese and Spanish are not one pasted over the other.
+- English is found three ways: a sentence the same as the English email's
+  (down to a one-word label, sentence by sentence inside a paragraph,
+  whatever its capitals or full stop); a common English word (the, your,
+  with) anywhere in Portuguese or Spanish, which catches English that was
+  reworded; and the shared words (`i18n.ts`) compared entry by entry, each
+  function called and compared by what it says, so a sentence in a branch
+  no form reaches is still read. Text that is rightly the same as English
+  is a short named list (today: "Email").
+- The list keeps itself whole: the test reads the package and fails when a
+  renderer, or a form an email comes in (its kinds, statuses, reminder
+  windows, session modes), has no entry in it. That search is by text: it
+  says a form is listed, not under which email. It reads the named types
+  only, so a choice written inside a props type
+  (`audience?: "member" | "expert"`) can gain a value without the list
+  noticing.
+- It found nothing to fix: every sentence was already translated. The check
+  was proven able to fail eighteen ways, each tried and then undone. Among
+  them: an English sentence, a short title, reworded English, and a
+  function's sentence put into the Portuguese words; English written in
+  three templates; a sign-in subject reworded in English; a sign-in
+  paragraph half in English; a greeting that dropped the name; a subject
+  that dropped the date; a `{placeholder}` left in; a new kind; a new
+  reminder window.
+- Four blind reviews scored it 6, 6, 7 and then 8 out of 10, each naming
+  gaps that the next commit closed. The last commit (two words taken off
+  the English list, comments made exact) was not scored again.
+- Not covered: whether a translation reads well to a native speaker (a
+  person's review); a short English label with no common English word in it
+  that differs from the English email's ("On hold"); words a template writes itself in a branch that no form
+  renders (a new branch with its own words needs a form); which heading the
+  sender picks for which booking event, and the policy, language and
+  country names it writes (`packages/notifications`); SMS and in-app text.
+
+### 2026-11-23: The migration tool has one door to a database, and a command that only checks the target (14.2) (active)
+
+- Change (Phase 14.2): the migration package had a guard and nothing that
+  called it. It now has (a) one command, `guard`, that runs the guard with
+  the flags a real run takes, says what was approved and stops, and (b)
+  the one module that will open connections, `src/connect.ts`. Nothing in
+  the package has ever connected to a database, and this slice does not
+  change that: every test uses fakes, and no driver is installed.
+- **An approval is a thing the guard gives, not a shape.** The guard keeps
+  each target it approved in a private set and freezes it. The connection
+  module asks the guard whether the object it was handed is one of those:
+  a copy, or an object built by hand from the environment, is refused
+  before anything is opened, and an approved one cannot have its
+  connection strings changed afterwards. Before this, any code could
+  build an "approved target" that type-checked.
+- **Sessions are read-only unless the run writes.** The MVP side always,
+  the v3 side in a dry run: the driver is told to open the connection
+  read-only, the setting is made for the session and read back from the
+  server, and a session that does not answer "on" is closed. This guards
+  against a mapper with a bug; it does not stop code that sets out to
+  write. On the MVP side the real boundary is the read-only database role
+  the operator creates (N1). On the v3 side in a dry run there is no such
+  role: there this setting is the safeguard there is. The driver has to
+  give one dedicated connection per session, never a pool, and the
+  contract says so.
+- **Pooled hosts are refused by the guard**, on both sides
+  (`TARGET_HOST_POOLED`, `SOURCE_HOST_POOLED`). The first version let the
+  guard approve one and refused it only when connecting: the check a
+  rehearsal passed was not the check the real run passes (both reviewers
+  caught it). 14.1 had treated a pooled host as fine; it is not, for a
+  migration.
+- **Exit statuses:** 0 approved, 2 refused (a usage error or a guard
+  refusal, nothing connected to), 1 anything unexpected (never read as
+  approval), and 3 for "approved, a connection was tried, and the database
+  did not answer or would not be read-only". No command connects yet; the
+  command line already reports such a failure with its side and status,
+  so the table does not change when one does. An unapproved target handed
+  to the connection module is a bug in the caller: 1, not 3. A missing
+  `NEON_API_KEY` is its own refusal (`NEON_API_KEY_MISSING`), decided
+  before any network call, and so is one with a space or a line break in
+  it (`NEON_API_KEY_INVALID`).
+- **Nothing printed carries a secret, as far as the tests can tell.** The
+  summary names the hosts, the project and the branch, never a URL, a
+  user or a password. A refusal prints the guard's own message. An error
+  the code did not word itself is shown by its class only, and only when
+  the class looks like one; a failed connection adds the driver's code
+  when it has the shape of a code. The first version repeated the message
+  of any error from the question to Neon: a key pasted with a line break
+  makes the runtime throw an error that quotes the whole header, key
+  included, and that reached the terminal (the security review reproduced
+  it). Messages about arguments no longer repeat what was typed unless it
+  is a plain short word: a connection string pasted where a flag belongs
+  carried its password into the message. Tests look for two passwords and
+  an API key in what every outcome prints, those two cases included.
+- Rule 13 of the execution plan holds: the command loads no `.env` file,
+  reads the process's environment and arguments in `main.ts` only (a test
+  keeps it so), defaults to a dry run against a branch, refuses on missing
+  identity, and production needs today's date, a terminal and the typed
+  project id.
+- Decided here: **no driver yet.** The catalog has the Neon driver, whose
+  session form only reaches Neon, and nobody has confirmed what the MVP's
+  production database runs on (F-02). The driver is an argument, and 14.3
+  adds the real one in `connect.ts` once that is known. Pooled or direct:
+  direct, enforced.
+- Proof: 164 tests in the package (75 before), all with fakes: each exit
+  status, each family of refusal, production with fakes only, usage errors
+  that never reach Neon, a forged approval (a copy, a prototype, a proxy),
+  the environment changed after approval, both sides' read-only state and
+  every shape of a wrong answer to it, a database that does not answer, a
+  failed second connection, `close()` twice, the terminal's question
+  answered, ended and already closed, and four runs of the real process
+  (`node --import tsx/esm src/main.ts`) with an empty environment: status
+  2, `TARGET_URL_MISSING`, no network, and a `.env` file left beside the
+  package not read. Three scans keep the shape: what any file but
+  `connect.ts` may import is a short allow-list, in every folder; only
+  `main.ts` reads the process's environment and arguments; the guard is
+  called from one place and the real question to Neon built in one place.
+- Judges, first commit: security 7.3, engineering 7.6. What they found is
+  what the second commit answers: the key in an error message, the guard
+  approving a pooled host, a read-only claim larger than what one `SET`
+  gives, scans that looked at one folder and a list of driver names, a
+  question on a closed terminal that left the process to end with a
+  status of its own (13), a status 3 that also meant "a bug" and "refused",
+  and arguments echoed into messages. Second pair: security 7.7,
+  engineering 8.3. The third commit answers what they reproduced: the
+  command took its exit status from the error it was handed, so an error
+  dressed up with a status of 0 ended as "approved" (it now reads a
+  closed table by the error's code, and the entry point passes on only a
+  status the table knows); a key set where the project id belongs was
+  repeated in the question to Neon and so in the refusal (the id's shape
+  is checked first and never repeated); a URL with no user, password or
+  database was approved, leaving a driver to fill the gaps from its own
+  environment; a branch name from Neon with a line break could print a
+  second "approved:" line; the deadline covered the connection and not
+  the read-only check; a driver that threw at once escaped unwrapped; a
+  short token typed as an argument was echoed; the test that proves no
+  `.env` file is read could overwrite a real one; and the scans looked
+  only at `src`, let a relative path leave the package, and matched a
+  call's spelling where they now match the name. The pooled-host check
+  kept in the connection module could no longer be reached and is gone.
+  Third security review: 7.8, with no path found to "approved" without
+  the guard and no realistic leak of a credential. The fourth commit
+  answers it: the port is written into the rebuilt URL, and a run with a
+  `PG*` variable set is refused, since a driver reads those beside any
+  connection string; a URL has exactly one "@", so a piece of a password
+  cannot be shown as a host; nothing Neon says is put into a message
+  except a branch's name, quoted; the table of statuses is frozen and an
+  error is asked for its code once; the scans read the text as written
+  (taking comments out first was a way to hide code from them), know
+  every kind of code file, refuse an import that is worked out, and say
+  that only one file reaches the network. Fourth security review, on a
+  stated threat model (an operator's honest mistake, a wrong answer from
+  Neon, a driver that misbehaves, a later engineer who did not read the
+  rules): 8.2. From it, in the fifth commit: an approval logged or
+  written as JSON no longer shows its two connection strings; the command
+  is handed its own variables and no others; `NODE_TLS_REJECT_UNAUTHORIZED=0`
+  is refused; an answer from Neon about another branch than the
+  endpoint's is refused; the way to open a session is named in one file
+  only. Not scored again. Engineering stays at 8.3 from the second round.
+- Known and left: the scans read text, so they stop a mistake and not
+  someone set on getting around them, and they do not look inside test
+  files; the guard accepts only port 5432 for the MVP too, which F-02 may
+  change; an approval can be used more than once.
+- Decided for 14.3, so it does not have to be found out there: the
+  inventory reads only the MVP, and today's guard and connection module
+  need a v3 target as well. 14.3 adds an approval for the source alone
+  and a way to open only it, beside these, and extends the scan that
+  says who may ask the guard. An approval today can be used more than
+  once and does not expire; the commands that connect make one, use it
+  and end.
+- Not proven, and not meant to be yet: a connection to any real database;
+  the read-only setting against a real server; the command against the
+  real Neon API (an operator runs it against a rehearsal branch from the
+  runbook; the agent never points it at the real project).
+- Owner: engineering; founder (F-02, what the MVP runs on); operator (N1,
+  the read-only role)
+- Related: `infra/migration/README.md`; `execution-plan/phases/14-mvp-migration.md`;
+  ADR-019; execution-plan README, rule 13
+
+### 2026-11-23: Signing in again on a staff decision costs nothing typed (12.7) (active)
+
+- Change (Phase 12.7): a staff decision needs a sign-in from the last 12
+  hours. A reviewer on an older one found out only after ticking, writing
+  and pressing a button, from a red message that told them to sign out,
+  sign in, find the filing again, and copy their reason first because the
+  page would not keep it. Now:
+  - **Before anything is written**, a calm banner under the page header
+    says a newer sign-in is needed, why ("so a console left open can't be
+    used to decide in your name") and has one button. It also appears by
+    itself when the 12 hours pass on an open page: by a timer, and again
+    whenever the page is shown or comes to the front, because a timer does
+    not count the hours a laptop slept.
+  - **After a decision pressed on an old sign-in**, the message sits beside
+    the button that was pressed, on both forms, and its first words are
+    "That decision wasn't saved."
+  - **One press** ends the old session and opens the sign-in page in the
+    same tab with the email filled in and the way back to this review.
+  - **Back on the review**, the ticks and the reason are on the form again,
+    a sentence says so and takes the keyboard's place, and the decision
+    still waits for the reviewer's own press.
+- One shared piece for both forms (clinic verification, licence review):
+  `apps/admin/src/components/decision-sign-in.tsx` over
+  `@eleva/dashboard/sign-in-again` (the notices) and
+  `sign-in-again-model` (the draft's rules), with one set of messages
+  (`signInAgain`). The two old `errors.step-up` strings are gone in three
+  languages. The number of hours is never written by hand: it comes from
+  `STAFF_DECISION_SIGN_IN_MAX_AGE_MS`. Slice 12.9 replaces the rule with a
+  second factor checked in the last 10 minutes; the notices and the kept
+  draft carry over with other sentences.
+- **What is kept, and for whom.** The ticks, the reason, the reviewer's id
+  and the filing's `submittedAt`, in this tab's `sessionStorage` under the
+  review's id, written when "Sign in again" is pressed. It is taken out
+  once when the form opens, and removed after a decision. Never
+  `localStorage`, never the server. Someone else who signs in gets nothing
+  back. Ticks say "I checked these details", so they come back only on the
+  filing they were made on: if the clinic or the expert sent new details
+  meanwhile, the reason comes back, the checks are unticked and a sentence
+  says why. Where the browser will not keep a draft, the message says to
+  copy the reason first: the page promises only what it can do, and a
+  write that fails at the press keeps the reviewer on the page with that
+  sentence under the button. A draft is given back for an hour
+  (`DRAFT_MAX_AGE_MS`): after that the reviewer is told "Too much time
+  passed, so what you had entered is no longer here", and drafts
+  nobody came back for, or anyone else's, are removed from the tab the
+  next time a review opens in it. A tab left on the sign-in page keeps
+  its draft until then or until it closes: storage cannot be cleaned
+  from a page that is not open. It is
+  removed when signing out fails (the
+  form still has everything, and it must not come back later under
+  "you're signed in again") and when the review can no longer be decided.
+  It holds the reviewer's id, the filing's date, the names of the ticks
+  and the reason they wrote, in that tab only; the reviewer's email is in
+  the sign-in address, as it is for anyone the sign-in page fills it in
+  for.
+- **The way back.** The console has its own address, and the sign-in page
+  returns only to paths on the gateway, so a console page could not be a
+  `returnTo` (it was dropped, or on a local machine read as a gateway
+  path). A console page is now named by its path alone,
+  `/dashboard?console=<path>`: the gateway's `/dashboard` checks that it is
+  a plain path and joins it to the console's address from the server's own
+  configuration, so nothing a link carries can change where it lands, and
+  the console checks who arrives as it does on every request. No absolute
+  address was added to any allow-list. The console's own proxy uses the
+  same form, so a person with no sign-in cookie who opens a console
+  address comes back to it after signing in (the 12.6 entry listed that
+  as lost). A cookie that is there but no longer good passes the proxy,
+  and the console's layout still sends its holder to sign in with no way
+  back: left as it was.
+- **The page is told how long is left, not at what moment it ends.** The
+  server counts the time left on its own clock (the one the API uses) and
+  the page counts down from there. The first version compared a moment
+  with the browser's clock: a clock twelve hours ahead would have made
+  every new sign-in look old, with no way out, since the page answered
+  the press itself (the first panel caught it). A page that believes its
+  sign-in is too old asks the session, when it comes to the front,
+  whether the browser now carries a newer sign-in of the same person in
+  the same staff workspace (`readBrowserSession` in `@eleva/auth/client`,
+  at most every five seconds). If so the banner and the old answer go by
+  themselves, a sentence says "You're signed in again. Nothing was
+  decided", and a press reaches the API. A press on a page that believes
+  it is old asks the session once more before it is answered there. The
+  time already spent on the page keeps counting after a newer sign-in is
+  learned of. Only the session is read: the
+  second version redrew the whole page instead, and each redraw read the
+  filing again (a recorded read, so one reading became several) and could
+  take the form away with what was on it (the second panel caught it).
+- **An email link opens another tab.** The sign-in page offers Google, a
+  password, a passkey or an email link. The link opens wherever the mail
+  app opens it, and the draft is in the tab that asked for it. The
+  sign-in page's "check your inbox" step now goes on by itself once the
+  link has been used and the person comes back to that tab
+  (`apps/account` `login-form.tsx`): that tab has the draft. It goes on
+  only for a sign-in of the person the link was sent to that was not
+  there when the link was sent, and the step now says "Open the link in
+  this browser. If you were in the middle of something here, come back
+  to this tab: it carries on by itself." Opened on another device, the
+  link signs that device in and this tab stays where it is.
+  The tab the link opened shows the review with an empty form, so the
+  banner says "stay in this tab", not "on this page".
+- **Signing out first.** The sign-in page lets a signed-in person sign in
+  again, which would leave the old session alive beside the new one. The
+  button ends the old session, then leaves. If that fails, the reviewer
+  stays on the review with everything on it and is told "We couldn't open
+  the sign-in page."
+- **A new session starts in the person's own workspace**, so the console
+  shows its "enter the staff console" step first. That step used to send
+  everyone to the console's front page; it now reloads the address they
+  asked for. Entering stays a deliberate press, so the way back is two
+  presses (sign in, enter), not one.
+- A press the page already knows is on an old sign-in is answered on the
+  page, without asking the API for a refusal it is sure to give: the API
+  logs an old session that tries to decide, and that line is worth more
+  when it is not expected. The API stays the authority: a page that
+  cannot read when the sign-in started shows no banner, and the refusal
+  from the API shows the same message.
+- The review page reads when the reviewer signed in from the session
+  itself (`getSessionStartedAt` in `@eleva/auth/server`; `createdAt` added
+  to the session schema in `@eleva/api-client`).
+- Design: three Mobbin references saved first (`13-admin/20` to `22`: one
+  sentence of why and the next step as a button over a page that stays as
+  it was; the email already filled in; a box above the form that says what
+  is needed before submitting). Every example there asks for a password in
+  a dialog; Eleva needs a new session, so it sends the reviewer to sign in
+  and brings them back. No reference showed typed text coming back: that
+  part is Eleva's own. Calm notice style, not the red one: nothing is
+  wrong with what the reviewer did.
+- Accessibility (WCAG 2.2), as built; **no screen reader was run**, so
+  what is heard is a claim from the markup, not a finding: nothing
+  entered is asked twice (3.3.7); the work continues after signing in
+  again without loss (2.2.5, taken as the bar); a banner present when the
+  page opens is ordinary content (a note); when it appears later, its
+  title is put into a status region that was on the page, empty, since it
+  opened; the answer to a press is an alert made of the words only, with
+  the button outside it, and is said again on a second press (4.1.3; the
+  kit's `Alert` no longer sets a politeness beside an alert role, which
+  some screen readers read twice); focus stays on the pressed button with
+  "Sign in again" next to it, lands on the notice after the return, or on
+  the "Your decision" heading when nothing had been entered, both with a
+  ring that can be seen (2.4.3, 2.4.7); nothing leaves the page without a
+  press (3.2.2). Reject on a sign-in the page knows is too old asks for
+  no confirmation first. The refusal's first sentence is its title, in
+  the page's own text colour, and the message comes after the buttons,
+  so the one that was pressed does not move. The brief asked for a
+  status role on the notice after the return; it is a note that takes
+  focus, because a status that arrives with its words is often not said.
+- Both forms use one hook for a press on an old sign-in and its answer
+  (`useDecisionSignIn`), where the first version had two copies, which
+  is how they had drifted before. Each form still has a few lines of its
+  own around its buttons.
+- Proof: unit tests for the draft's rules (kept, given back once, someone
+  else, new details, nothing entered, a browser that refuses storage), the
+  console path (what is refused, and that it can only resolve on the
+  console's address), the notices in three languages, and that the old
+  message is gone. **In the real console** (`e2e/admin-clinics.spec.ts`,
+  opt-in; local API, console, account app and gateway on dev servers; the
+  session's start moved back 13 hours where Better Auth reads it): the
+  banner above the filing with the rule's number; ticks and a reason; a
+  decision pressed, refused beside the button, nothing saved, focus still
+  on the button; the API refusing the same decision sent to it directly;
+  a sign-out that fails, told, with nothing lost; then the sign-in page
+  with the way back and the email filled in; the old session ended; an
+  email link asked for in that tab and used elsewhere, and the tab going
+  on by itself to the review; the ticks and the reason there, the notice
+  focused, the banner gone, nothing decided; the reviewer's own press
+  deciding, and no draft left. A second trip: a sign-in one minute short
+  of too old, the banner appearing by itself when the minute passes; the
+  clinic sending new details meanwhile; the reason back, the tick not,
+  and the sentence that says why. A signed-out request for
+  `/clinics?page=2` is sent to sign in with the way back to it. A
+  browser whose clock is 13 hours ahead shows no banner on a fresh
+  sign-in. Portuguese on a phone in the dark theme. Captures:
+  `design-audit/captures/2026-11-23-sign-in-again-before/` and `-after/`.
+- Not proven: any screen-reader run (NVDA, VoiceOver: the late banner,
+  the refusal on both forms, the failed sign-out, the notice after the
+  return); the return after a password, Google, a passkey or a second
+  factor (the same address and the same tab, not walked: the email link
+  is the one walked, with the suite's helper standing in for the click in
+  the mail); a laptop woken from sleep and a second open tab (handled by
+  the same listener, not walked); the licence form in a browser (its own
+  file, on the same hook and notices as the clinic form); the copy for a browser that refuses
+  storage, in a browser; 320 px; staging and production, where the
+  console, the gateway and the API are three hosts. There the account
+  project needs `ADMIN_URL`, or a staging sign-in returns to the
+  production console. Slice 12.11 (the console's own cookie) changes the
+  premise that a gateway sign-in gives a console session, and this
+  return path has to be walked again with it.
+- Judges, blind, against the design brief, first commit: engineering and
+  security 7.3, UI 8.3, UX and writing 8.0, trust and accessibility 7.6.
+  No open redirect was found through `?console=`. What they found is
+  what the second commit answers: the browser's clock, the email link,
+  the timer and a sleeping laptop, a draft with no end of life, a
+  sentence that could show when it was not true ("you're signed in
+  again" after a failed sign-out; "your reason is still here" following
+  the field), announcements claimed from roles, a focus ring that could
+  not be seen, a banner with no edge in the light theme, and a phone
+  button out of line. Second panel: 7.6, 8.4, 8.2, 8.0. Its findings are
+  the third commit: the redraw on focus described above, a page that
+  became old while open never learning of a newer sign-in, the sign-in
+  page going on for any session, a draft that lapsed without a word, a
+  refusal that looked like help text, a row that would squeeze beside the
+  sidebar, and "left open" where the rule is about a night.
+  Third panel: 8.0, 8.5, 8.3, 8.3. The fourth commit answers it: the
+  countdown that started over after a newer sign-in, a question to the
+  session that could be skipped while another was on its way, a press
+  answered without one more look, the sentence on the sign-in page that
+  was only true in the same browser, "overnight" for a rule of twelve
+  hours (the banner now says "left open longer than that"), a notice
+  whose words were not its name, a tick on news that is not good, and a
+  refusal that could appear below the screen. Not scored again.
+- Fourth panel, on the fifth commit: engineering 7.6, UI 8.4, UX and
+  writing 8.2, trust and accessibility 8.4. Two judges found the same
+  hole, made by the commit before: Reject skipped its confirmation
+  whenever the page believed the sign-in was old, and the press then
+  looked at the session once more; when that look found a newer sign-in
+  (another tab had just signed in), the rejection was sent with no
+  confirmation. A rejection is now never sent from the button: the press
+  is either answered on the page, or it opens the confirmation. The same
+  commit: a newer sign-in counts only while it is itself still good after
+  the time spent on the page (worked out in two functions with their own
+  tests, since the first version got it wrong); the time spent is kept
+  when the browser's Back brings the page back; a question to the session
+  gives up after five seconds, and tells "signed out" from "could not
+  tell"; a press being answered shows the button as working, and the
+  pressed button is no longer disabled while it works, so the keyboard's
+  place is not lost when the API refuses; a page brought back from the
+  browser's cache after the reviewer signed out is loaded again, so the
+  filing does not stay on screen; the sign-in page never goes on by
+  itself when it could not tell who was signed in when the link was sent.
+  A last look at that commit alone gave the code 8.2 and found the hole
+  closed and the arithmetic right. Four small things from it are in the
+  commit after: the check on a page brought back from the browser's
+  cache runs on every review (the decided ones too), also when someone
+  else is signed in by then, and keeps what was typed before it loads
+  the page again; a refusal made at the end of a press is tied to what
+  the page knows then, not to what it knew when the press began; the
+  confirmation's own buttons take no press while one is being answered.
+  Not scored again, and not walked in the real console.
+- Still true and not fixed: "You're signed in again. Nothing was decided"
+  can show for a moment while the press that learned of the newer
+  sign-in is itself being sent; the two forms share the hook and the
+  notices, and each still has a few lines of its own for the press.
+- **How the notices look now is proven; the journey with them is not.**
+  A playground page (`apps/poc` `fixtures/sign-in-again`) shows every
+  state of the notices with the console's own words, read from its
+  message files, and `pnpm e2e:sign-in-again` (opt-in, no database) checks
+  them in a browser: the banner's words and its one button; the answer to
+  a press after the buttons, with its title, and only its words as the
+  alert; the button keeping its width while the tab leaves; the notice
+  after the return named by its words and focused; good news on its own
+  ground and the other three notices not; the button under the words
+  beside a sidebar (800 px), on a phone (390 px) and at 320 px with
+  nothing running off the side; Portuguese, Spanish and the dark theme.
+  29 captures of the current design are in
+  `design-audit/captures/2026-11-23-sign-in-again-after/states/`. The
+  captures in `13-admin/` beside them are the real console, one design
+  older.
+- **The third and later commits were not walked in the real console.** The dev database
+  stopped answering at 02:46 UTC on 2026-11-23 ("exceeded the quota",
+  Neon, HTTP 402): the local stack cannot sign anyone in, and the pull
+  request's database job fails for the same reason. The second commit's
+  journey passed in full before that (the list above), and the captures
+  are of that commit: the refusal has since gained a title and moved
+  after the buttons, and several sentences changed. What the later
+  commits add to the browser test is written and has never run: the two
+  tabs (the banner going from the session alone, with no new reading of
+  the filing on record), the refusal after the buttons, the sentence on
+  the "check your inbox" step, and the changed wording. Their unit tests,
+  types and lint pass. They need one run of `e2e/admin-clinics.spec.ts`
+  once the database answers, with the captures retaken, and are not to
+  be read as proven until then. Also with no test behind it: the API's
+  refusal reaching the page as the same message (every walked press was
+  one the page already knew about); the tab order by keyboard alone; the
+  page's own timing (its timer, its listeners, the question it asks
+  before a press is answered): the rules it uses are tested, the page
+  that uses them is not, because the console's tests draw markup and do
+  not run a browser. The step added to the browser test for Reject after
+  a newer sign-in is written and has not run.
+- Review round of 2026-11-23 (CodeRabbit), three rules moved into
+  `packages/auth/src/browser-session.ts` with a test each: an answer about
+  the session that cannot be read is "could not tell", and only an answer
+  with no data at all is "signed out" (before, a half-read answer could
+  reload a reviewer's page as if they had signed out); a page the browser
+  brings back stays only for the same reviewer in the same staff
+  workspace (before, the same person in another workspace kept the
+  filing on screen); and when the sign-in from before the link could not
+  be read, the "check your inbox" step goes on only for a sign-in of that
+  person that began after the link was sent (before, it never went on by
+  itself). The page's question about a newer sign-in is reused only for
+  the drawing it was asked for. Not done: a browser case where the page
+  still shows the old sign-in at the Reject press; it is written down
+  for the same run of `e2e/admin-clinics.spec.ts` as above.
+- Left for later: the sign-in page still greets a reviewer in the middle
+  of a decision with "Welcome back" and "Create an account" (12.8 builds
+  the staff's own way in); "Sign in again" ends the session in every
+  Eleva tab of that browser, and the words do not say so; a console
+  address with two parameters comes back with the first only.
+- Left for a person: a native reader for the Portuguese and Spanish
+  sentences before release.
+- Owner: engineering
+- Related: `execution-plan/remaining-roadmap.md` section 7 (12.7, 12.9);
+  `_context/mobbin/library/13-admin/` (20 to 22);
+  `packages/auth/src/return-to.ts`
+
+### 2026-12-06: The hourly jobs, after review (13.35 follow-up) (active)
+
+- Owner: founder (engineering)
+- Six findings from the review of #474, after it merged to stop the
+  per-minute job spending the month's database allowance:
+- The tick's database ping gives up after 10 seconds, so a ping that
+  hangs cannot stop that hour's jobs (`packages/db/src/ping.ts`).
+- The video job goes on at once after a full batch of room sizes that
+  got somewhere, as it already did for removals.
+- A pass of the event publisher asked for while one was ending is now
+  part of the promise `after()` waits for, so the server is not stopped
+  in the middle of it.
+- A delivery that failed gets its own retry even when the job also goes
+  on at once (in the request and in the route; the tick's own run still
+  leaves failures to the next tick).
+- Daily's failed answers keep their status when the body cannot be
+  read, so a 5xx cut short is still "away" and retried soon.
+- The entry of 2026-11-23 (13.35) now names its exception to ADR-007.
+- Related: #474, ADR-007, `apps/api/src/lib/run-job-at.ts`
+
+### 2026-11-23: Nothing runs on a schedule more often than once an hour, so the database can sleep (13.35) (active)
+
+- Problem: the database is paid for by the time it is awake, and it goes
+  to sleep when nothing has asked it anything for about five minutes.
+  Since 2026-11-07 a tick ran every minute and another every ten, and
+  every one of their eight jobs asked the database something on every
+  run, work or no work (six transactions a minute with nothing to do).
+  Production's database was awake around the clock: 370 hours in sixteen
+  days, six compute-hours a day, about 180 a month, on a plan that allows
+  far less. On 2026-11-23 the allowance ran out and every branch of the
+  project, production's too, stopped answering. Eleva is a low-traffic
+  product: nothing in it needs a clock that ticks every minute.
+- Decision (founder, 2026-11-23): "I do not need cron jobs every few
+  minutes ... do not overuse the platform with no reason."
+- Change (Phase 13.35): **one tick, hourly, on the hour.** The per-minute
+  and ten-minute ticks are gone from `apps/api/vercel.json` and from
+  `@eleva/config/background-jobs`; their eight jobs run in the hourly
+  tick with the four that were there. A test in the list refuses any
+  schedule shorter than an hour, and says why.
+- **A job on a schedule is now the net under the work, not the way the
+  work gets done.** Where a person would notice an hour, the work is
+  started when it is created or falls due:
+
+  | What                                      | Was                     | Now                                                                                    |
+  | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------- |
+  | Emails, calendar entries, call rooms      | Published every minute  | Published by the request that wrote the event, once it has answered                    |
+  | A delivery that failed (email not sent)   | Tried again each minute | One run 90 seconds later, then 5 and 15 minutes, then the hourly tick                  |
+  | A hold on a slot that lapses              | Swept every minute      | One delayed run at the moment it lapses, asked for when the hold is made               |
+  | A hold that was extended                  | Swept every minute      | The job asks to be run again when the next hold lapses                                 |
+  | Someone removed from a call, still in it  | Tried again each minute | A minute later, then never more than ten minutes apart, for as long as it takes        |
+  | A request to book past its deadline       | Every minute            | Hourly: the deadline is 24 hours, and the expert is refused after it either way        |
+  | Stuck Stripe events (an alert, no repair) | Every 10 minutes        | Hourly                                                                                 |
+  | A call room that was not made, old rooms  | Every 10 minutes        | Hourly: it looks two hours ahead, and a failed delivery is tried again as above        |
+  | Attendance after a session                | Every 10 minutes        | Hourly                                                                                 |
+  | Clinic seats counted after a plan change  | Every 10 minutes        | At once when a route changes them; hourly when Stripe's webhook does (before: ~12 min) |
+
+- **How an event is published without a clock.** Whatever writes an
+  event to the outbox says so (`domainEventWritten()` in `@eleva/db`,
+  nine places). The API listens (`instrumentation.ts`) and publishes once
+  the request has answered, with Next's `after()`, so the visitor does
+  not wait for it and the transaction has ended. This also covers what
+  waited for the tick before: a payment confirmed by Stripe's webhook
+  when the browser never came back, an expert's accept or decline, a
+  cancellation, a staff decision. A repository test fails when a write to
+  the outbox does not say so. No frontend app writes events; all of it
+  goes through the API.
+- **How a job is run at a moment.** `runJobAt(job, when)` sends one
+  delayed message through QStash to the job's own route, the way booking
+  reminders already work. The job is the same one the tick runs: it looks
+  for what is due, so a message that is early, late or doubled does no
+  harm, and one that never arrives is caught within the hour. Items due
+  within the same 30 seconds share one message; the message's id carries
+  the API's address, so staging and production do not swallow each
+  other's. A route is told which run
+  it is (`again`) and whether the tick sent it (`tick`), read with one
+  Zod schema (`JobRunSchema`).
+- **An exception to ADR-007, named.** ADR-007 keeps QStash for periodic
+  schedules, and booking reminders were the one exception (delayed
+  messages). This adds a second: a delayed QStash message may start a
+  job that the hourly tick also runs (`runJobAt`, `runJobAgain`), to do
+  work that is due now or to try again after a failure. The job must be
+  safe to run early, late or twice, and the tick stays the net under
+  it. Durable multi-step work stays where ADR-007 puts it.
+- **Trying again after a failure, and where it stops.** A run that left
+  work undone asks for the next: 90 seconds, 5 minutes, 15 minutes, then
+  nothing, and the hourly tick is the next try. A run the tick started
+  does not begin these steps again, or one hold that can never be dealt
+  with would cost four runs an hour for ever. The rule is per run: a run
+  asked for by a newer hold counts as a first run, so a hold that never
+  works is tried a few times more whenever another hold lapses. A backlog is not a failure:
+  a run that took a full batch and got somewhere goes on at once (the
+  publisher makes up to twenty passes, 500 deliveries, before it asks).
+  A full batch in which every item failed does not: it would be the same
+  batch again every half minute.
+- **Removing a person from a call is the exception, on purpose.** A
+  person removed from a health session must not stay in it. The steps
+  are a minute, a minute, two, two, five, five, then ten minutes four
+  times, and the tick starts them again, so the tries go on for as long
+  as someone is still to be put out. One thing changed in the removal itself: a call to
+  the video service that times out, is told "not now", or never gets
+  through now counts as "still to do" and is tried again (before, the
+  route answered with an error and the per-minute job happened to pick
+  it up). The route asks for a run on any failure it cannot name, because
+  the removal may already be written. A failure is one of three kinds. The service
+  could not answer (5xx, "not now", a timeout, no network): tried on the
+  dense steps for as long as it takes. The service says we may not (401,
+  403: a changed key, a closed account): reported to Sentry for a person
+  to look at and tried by the hourly run, since asking more often would
+  not change the answer. Anything else: reported, tried on the three
+  ordinary steps, then hourly. While the service is away this costs
+  about eleven runs an hour and keeps the database awake about forty
+  minutes of each hour, on purpose.
+- The tick moved from five past the hour to the hour, where the two-hourly
+  and daily QStash jobs already run, so that they share one waking.
+- **What this should cost, as an estimate and not a measurement:** about
+  24 wakings a day of five to six minutes each, a little over two hours
+  awake, about half a compute-hour a day and 17 a month. On top of that,
+  and not counted: real visits; one more waking for each hold (its run
+  five minutes later); two reminder messages for each booking; Stripe's,
+  Daily's and Resend's webhooks; the daily probe. To be read from Neon
+  after the first week on production.
+- **What a visitor may notice:** the first request after a quiet spell
+  waits for the database to wake, which it did not while it never slept.
+- **Not proven, because nothing here could be run against a database or
+  the queue** (the database is not answering until 2026-12-01): that
+  `after()` is reached from inside a transaction on the real driver; the
+  query that finds the next hold to lapse; that a delayed message reaches
+  a job route and is accepted; that twelve jobs starting together wake
+  the database in time (five connections, ten seconds to connect). Each
+  has unit tests around it and none has run for real. The first booking on staging after the merge is the
+  check: the confirmation email with no tick in between, and the hold of
+  an abandoned checkout released about five minutes later.
+- Known limits. A hold abandoned at the pay step is released when it
+  lapses only if the queue delivers; if it does not, within the hour
+  (before: within a minute). A hold usually costs one to three queue
+  messages; more when the visitor extends it several times, and one
+  every ten minutes while a payment is still settling at the bank, for
+  two hours after the hold was made and hourly after that. They
+  count against QStash's daily allowance, which per-minute schedules used
+  up on 2026-11-07; at this traffic that is far below it. Where no queue
+  is set up, every one of these is lost and the work is hourly: the API
+  says so once in its log. Work with a long
+  deadline (a request to book, an account deletion) is now late by up to
+  an hour and no more.
+- Slower than before when something is down, and by how much. Stripe
+  away for more than about twenty minutes after a hold lapsed: a checkout
+  abandoned at the pay step keeps its slot (its unpaid booking holds it,
+  the lapsed hold does not) until the next hourly run after Stripe is
+  back (before: a minute). A delivery that keeps failing
+  reaches its tenth and last try after about six hours (before: about an
+  hour). The video service away for more than a quarter of an hour: a
+  removed person can stay up to ten and a half minutes after it is back
+  (before: a minute); a removal the service refuses, or one made while
+  the queue itself is down, waits for the hourly run. The queue is now
+  the only fast path: before, nothing fast depended on it.
+- The hourly tick asks the database one thing before it starts the
+  twelve jobs, so that they do not all start against a database that is
+  still waking.
+- Operator: after the deployment, the Cron Jobs page of `elevacare-api`
+  lists three jobs, not five. `BETTERSTACK_HEARTBEAT_URLS`, when it is
+  set up (O-3), has no `tick-minutely` or `tick-10min`: 20 jobs are
+  listed and 19 run. Nothing to run for QStash.
+- **Merge this first when the database answers again** (after #467, which
+  it is built on). Until it is deployed, production's per-minute tick
+  starts spending December's allowance from the first minute of the
+  month, at six compute-hours a day.
+- Owner: engineering
+- Related: `packages/config/src/background-jobs.ts`;
+  `apps/api/src/lib/run-job-at.ts`, `publish-domain-events.ts`;
+  `packages/db/src/domain-event-signal.ts`;
+  `execution-plan/remaining-roadmap.md` (O-2); the entry of 2026-11-07
+  that moved the ticks to Vercel Cron
+
+### 2026-11-23: Every background job reports that it ran (13.18) (active)
+
+- Problem: 7 of 23 job routes sent a heartbeat, in three different ways,
+  and to an address that Better Stack does not have. The helper built
+  `one base address + /job-name`; Better Stack gives each heartbeat its own
+  secret address, so no job could ever have reported. The setting was never
+  configured, so nothing was lost.
+- Change (Phase 13.18): one list, `@eleva/config/background-jobs`, names
+  every job: 22 on a schedule (with how often each is expected and how late
+  it may be; 21 run today, `retention-sweep` waits for the DPO) and 3 that
+  run on demand (with the reason no monitor can watch
+  them). One wrapper, `reportedJob` in `apps/api`, is on every job route. One
+  reporter, `reportJobRun` in `@eleva/observability`, sends the report. The
+  old helper and its seven calls are gone.
+- **What is reported.** A run that answers 2xx is reported as done, also
+  when it had nothing to do. A run that answers 5xx or throws is reported as
+  failed (Better Stack's `/fail`), with the status and nothing else: no
+  error text, because it can name a person. A caller who is refused (401,
+  422, 429) reports nothing, so a stranger cannot make a job look alive or
+  broken. One exception: when the server itself is set up wrong (its secret
+  for these routes missing, or its environment invalid), a call fails
+  before the caller is checked; the job cannot run at all then, and it is
+  reported as failed. A tick reports as `tick-{cadence}` that the schedule
+  fired and every job was called; a job that failed inside it has already
+  said so. A tick that breaks before it has called every job reports
+  failed.
+- **Each failed attempt is reported, also one QStash will retry.** The alert
+  comes early and the retry that succeeds clears it. Chosen over waiting
+  for the last attempt, which is 33 minutes later for a payout job.
+- **Reporting cannot hurt a job.** Two tries of four seconds, then it gives
+  up and logs why without the address, which is a secret. It is awaited
+  before the job answers, so the platform cannot cut it off; the cost is at
+  most eight seconds on a run where the monitor is down, and sixteen for a
+  tick, which reports for itself after its jobs have.
+- **Setting.** `BETTERSTACK_HEARTBEAT_URLS` replaces
+  `BETTERSTACK_HEARTBEAT_URL`: a JSON object of job name to that job's
+  heartbeat address. Unset, or with no address for a job, that job reports
+  nothing. A wrong value (not JSON, not https, an address with a `?` or `#`
+  part or already ending in `/fail`, one address given to two jobs, an
+  unknown job) is logged once and never stops a job. A name that is not a
+  job is counted, not printed: it may be an address put on the wrong side.
+- **How late is late.** Vercel Cron may skip a run and never retries, so
+  jobs it starts wait for two missed runs (every minute, every ten minutes)
+  or one (hourly, daily). QStash does not skip; it retries for about 33
+  minutes, so its jobs wait one hour, which is less than one missed run on
+  purpose. `retention-sweep` is marked as not registered yet (it waits for
+  the DPO), so 13.19 must not create its monitor.
+- **On-demand jobs** have no monitor. Two of them (`dsar-export`,
+  `booking-reminder`) answered 500 on a failure without telling anyone;
+  their routes now send the failure to Sentry.
+- Tests fail when a job route does not report under its own name, when a
+  route file sits anywhere the scan does not know, when a job is in the
+  list with no route, when a period does not follow its schedule, and when
+  a schedule changes in `vercel.json` or `infra/qstash` and not in the
+  list. The tick table does not compile when its jobs differ from the
+  list's.
+- **Two jobs said "done" when the whole run had failed; they no longer
+  do.** `slot-reservation-expiry` swallowed a failure to read the list of
+  holds (the database down) and answered 200; `invoicing-retry` did the
+  same when the whole platform-fee backfill threw, and only wrote it to the
+  console. Both now send it to Sentry and throw, so the route answers 500
+  and the run is reported as failed. What stays as it was: one hold or one
+  invoice that fails inside a run is counted and sent to Sentry, and the
+  run is still done. (For a platform-fee invoice that was true of the
+  count only: its failure was written to the console. It now goes to
+  Sentry the same way an expert invoice's does.) In `invoicing-retry` the expert-invoice part runs
+  first and stands when the backfill fails.
+- **Known limit: "done" means the run ended, not that every item worked.**
+  Jobs that work through a list count each item that fails and still
+  answer 200. If every item fails (Stripe down for a whole run of
+  `slot-reservation-expiry`, `process-expert-transfers` or
+  `seat-sync-sweep`), the run is reported as done and only Sentry shows it.
+  `booking-request-expiry` and `crm-follow-up-due` write item failures to
+  the console only. Making "every item failed" a failed run changes what
+  five jobs answer, payments among them, so it is a slice of its own.
+  A manual run of `stripe-toconline-reconciliation` for another month also
+  reports done, which restarts the monthly monitor's clock.
+- **Not built, and not claimed:** no heartbeat exists in Better Stack and
+  the setting is empty everywhere, so today no job reports anything. The
+  operator account is O-3 and the script that creates the heartbeats from
+  the list is slice 13.19. Better Stack's free plan covers 10 monitors and
+  heartbeats; 22 jobs need a paid plan or a choice of which to watch.
+  Nothing was run against Better Stack: the address shape, `/fail` and the
+  404 for an unknown token are from its documentation and a probe with a
+  made-up token.
+- Read before building: Better Stack's heartbeat guide and API
+  (betterstack.com/docs/uptime/cron-and-heartbeat-monitor), Sentry's Cron
+  Monitors for Next.js, Vercel's cron delivery rules ("best effort", may
+  skip, may deliver twice, no retry), QStash's retry rules, and
+  Healthchecks.io and the SRE book on monitoring scheduled jobs. Sentry
+  Cron Monitors were the alternative: more per job, but one more paid item and the same
+  vendor that reports errors. The reporter has one seam, so a second place
+  to report can be added without touching a job.
 
 ### 2026-11-23: Staff queues have pages, and reading one is on record (12.6) (active)
 

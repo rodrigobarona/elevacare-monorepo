@@ -1,8 +1,14 @@
 /**
- * Jobs that share a cadence run in one tick (`/workflows/tick/{cadence}`),
- * scheduled by Vercel Cron in `apps/api/vercel.json`. Daily, monthly and
- * payout jobs keep their own QStash schedules (infra/qstash).
+ * The jobs of the six-hourly tick (`/workflows/tick/six-hourly`), scheduled by
+ * Vercel Cron in `apps/api/vercel.json`. Daily, monthly and payout jobs
+ * keep their own QStash schedules (infra/qstash).
+ *
+ * There is one tick, every six hours, on purpose: see
+ * `@eleva/config/background-jobs`. A job here is the net under its work.
+ * Where a person would notice the wait, the work is started when it is
+ * created or falls due (`./run-job-at.ts`, `./publish-domain-events.ts`).
  */
+import type { JobsInTick, TickCadence } from "@eleva/config/background-jobs"
 import { POST as accountDeletionSweep } from "@/app/workflows/account-deletion-sweep/route"
 import { POST as auditOutboxDrainer } from "@/app/workflows/audit-outbox-drainer/route"
 import { POST as bookingRequestExpiry } from "@/app/workflows/booking-request-expiry/route"
@@ -17,28 +23,28 @@ import { POST as videoEjectRetry } from "@/app/workflows/video-eject-retry/route
 import { POST as videoRoomSweep } from "@/app/workflows/video-room-sweep/route"
 
 export const WORKFLOW_TICKS = {
-  minutely: {
+  "six-hourly": {
     "slot-reservation-expiry": slotReservationExpiry,
     "booking-request-expiry": bookingRequestExpiry,
     "domain-events-publisher": domainEventsPublisher,
     "video-eject-retry": videoEjectRetry,
-  },
-  "10min": {
     "stripe-stuck-events": stripeStuckEvents,
     "video-room-sweep": videoRoomSweep,
     "video-attendance-sweep": videoAttendanceSweep,
     "seat-sync-sweep": seatSyncSweep,
-  },
-  hourly: {
     "audit-outbox-drainer": auditOutboxDrainer,
     "account-deletion-sweep": accountDeletionSweep,
     "crm-follow-up-due": crmFollowUpDue,
     "invoicing-retry": invoicingRetry,
   },
-} as const satisfies Record<
-  string,
-  Record<string, (request: Request) => Promise<Response>>
->
+  // The jobs of each tick are those `@eleva/config/background-jobs` lists
+  // under that cadence: one more, one fewer or one moved does not compile.
+} as const satisfies {
+  [Cadence in TickCadence]: Record<
+    JobsInTick<Cadence>,
+    (request: Request) => Promise<Response>
+  >
+}
 
 export type WorkflowTickCadence = keyof typeof WORKFLOW_TICKS
 

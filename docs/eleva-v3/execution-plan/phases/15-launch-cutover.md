@@ -10,9 +10,16 @@
 
 ## Status on 2026-11-21
 
-Not started. The slices are in
+Not started, but for one piece. The slices are in
 [`remaining-roadmap.md`](../remaining-roadmap.md#phase-15-launch): 15.1 to 15.7, then the
 operated cutover.
+
+Built since (2026-11-23): **15.2, the cutover gate** (`scripts/cutover-gate.mjs`,
+`pnpm cutover:gate <step> -- <command...>`), as section B of the prompt below defines it, with one
+addition: the operator first writes the command to the log (`pnpm cutover:gate propose ...`) and the
+owner approves that line, so an approval says yes to a command and not only to a step. How a step
+goes is in [`operator-tasks/scripts-catalog.md`](../../operator-tasks/scripts-catalog.md). It
+has not gated a real command yet: the setup scripts it will wrap are 15.3.
 
 Where this file no longer matches what exists:
 
@@ -54,16 +61,16 @@ In:
     DPIA section 2.6 approval entry) — each entry must carry Status `accepted`/`active` (D-08 may stay
     `proposed` because recording is Phase 16.8), owner, date, an evidence/reference link and, for
     anything still provisional, a review date; a placeholder entry fails the gate the same as a
-    missing one; Phase 13 evidence pack signed (DPIA, sub-processors); pen-test findings closed or
-    accepted with a named owner.
+    missing one; Phase 13 evidence pack signed (DPIA, sub-processors); self-test findings against
+    `standards/` closed or accepted with a named owner.
   - Money: Stripe live keys in all projects; Connect platform settings (branding, payout schedule,
     statement descriptor); live webhook endpoint created with `pnpm stripe:setup:webhooks -- --url
 https://api.eleva.care/webhooks/stripe --apply`; TOConline production series and OAuth app;
     IVA sign-off recorded; test a 1 EUR live booking + refund + invoices with an internal expert.
   - Video: standard Daily domain confirmed with recording off, webhook secret set. The `sessions.eleva.care` CNAME is deferred and is not a launch gate.
   - Notifications: Resend domain verified (DKIM/SPF/DMARC), Twilio EU sender approved.
-  - Security: penetration test findings closed (high/critical), CSP enforced, rate limits live,
-    secrets rotated post pen-test, `BETTER_AUTH_SECRET` production unique, `ELEVA_KEK_V1` set
+  - Security: self-test findings against `standards/security.md` closed (high/critical), CSP
+    enforced, rate limits live, secrets rotated after the self-test, `BETTER_AUTH_SECRET` production unique, `ELEVA_KEK_V1` set
     as a Vercel **sensitive** (write-only) env var from the offline escrow under the two-person
     rule (Phase 10 custody contract), escrow entry verified.
   - Ops: on-call rotation, status page, alerts tested, backups (Neon PITR window >= 7 days),
@@ -185,7 +192,7 @@ first command; run the checks and both review loops only AFTER the task work exi
 - git checkout main && git pull --ff-only && git checkout -b phase-15/launch-cutover
 - Implement the deliverables of the PHASE 15 TASK below (runbook, scripts, gate report, docs) in
   the order listed. Keep the PR at <= 30 files / 400 lines where possible; split above 60 files / 800 lines and always before 100 reviewable files (the review cap).
-- Run: pnpm lint && pnpm typecheck && pnpm test && pnpm check:api-first-actions && pnpm build &&
+- Run: pnpm lint && pnpm typecheck && pnpm test && pnpm check:boundaries && pnpm build &&
   pnpm e2e
 - Run: pnpm review  (CodeRabbit CLI on uncommitted changes) -> fix all findings -> repeat until clean
   or the review cap is reached (README section 4 rule 4: max 3 rounds, zero Critical/Major left,
@@ -219,7 +226,7 @@ A. Launch gate (PR): go through docs/eleva-v3/launch-readiness-checklist.md item
    PostHog EU, and Resend: EU region evidence OR the DPIA-approved transfer mechanism +
    subprocessor + minimisation + retention entries — otherwise the gate fails) with links;
    decision-log.md entries D-01..D-14 present and dated (fail the gate on any missing one, list
-   which); Phase 13 evidence pack signed; pen-test findings closed; CSP enforced; production flag defaults
+   which); Phase 13 evidence pack signed; self-test findings closed; CSP enforced; production flag defaults
    (ff.toconline_invoicing_enabled on, ff.ai_reports_beta off, ff.session_recording off) applied
    with pnpm flags:sync; pricing page vs Stripe products check script; native-speaker copy review
    recorded. Add e2e/production-smoke.spec.ts (read-only checks on every public surface + one

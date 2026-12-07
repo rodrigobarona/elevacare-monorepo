@@ -5,6 +5,12 @@ name: neon-branch-sweep
 # the project hits its branch quota and every PR's
 # neon-branch-migrate-and-rls job fails with "branches limit exceeded".
 # This sweep deletes `pr-N` branches whose PR is no longer open.
+#
+# It also reads the month's compute use. Production, development and every
+# pull-request branch share one Neon project and one monthly allowance; when
+# it runs out every branch stops, production included (2026-11-23). The
+# check reads Neon's API only, so it never wakes a database, and it fails
+# (GitHub then emails the owner) when the month is on course to run out.
 
 on:
   schedule:
@@ -24,7 +30,53 @@ jobs:
     name: neon-branch-sweep
     runs-on: ubuntu-latest
     steps:
+      - name: Compute used this month, and where the month is heading
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID || vars.NEON_PROJECT_ID }}
+          # Compute-hours a month on the project's plan (the free plan: 100).
+          ALLOWANCE_HOURS: ${{ vars.NEON_COMPUTE_HOURS_ALLOWANCE || '100' }}
+        run: |
+          set -euo pipefail
+          api="https://console.neon.tech/api/v2/projects/${NEON_PROJECT_ID}"
+          project=$(curl -fsS -H "Authorization: Bearer ${NEON_API_KEY}" "$api")
+          branches=$(curl -fsS -H "Authorization: Bearer ${NEON_API_KEY}" "${api}/branches?limit=100")
+          python3 - "$project" "$branches" <<'PY'
+          import json, os, sys, calendar
+          from datetime import datetime, timezone
+          p = json.loads(sys.argv[1])["project"]
+          branches = json.loads(sys.argv[2])["branches"]
+          allowance = float(os.environ["ALLOWANCE_HOURS"])
+          used = p.get("compute_time_seconds", 0) / 3600
+          start = datetime.fromisoformat(p["consumption_period_start"].replace("Z", "+00:00"))
+          now = datetime.now(timezone.utc)
+          days_in_month = calendar.monthrange(start.year, start.month)[1]
+          elapsed = max((now - start).total_seconds() / 86400, 0.5)
+          projected = used / elapsed * days_in_month
+          rows = sorted(branches, key=lambda b: -b.get("compute_time_seconds", 0))
+          lines = [
+              "## Neon compute this month",
+              "",
+              f"Used **{used:.1f}** of {allowance:.0f} compute-hours after {elapsed:.1f} days. "
+              f"At this pace the month ends at **{projected:.0f}**.",
+              "",
+              "| Branch | Compute-hours |",
+              "| --- | --- |",
+          ] + [f"| {b['name']} | {b.get('compute_time_seconds', 0) / 3600:.2f} |" for b in rows]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          # The pace is the month's average, so a bad first week keeps it high
+          # after a fix: the projection warns, and only the amount used fails.
+          if used >= 0.7 * allowance:
+              print(f"::error::Neon compute: {used:.1f} of {allowance:.0f} compute-hours used. When it runs out every branch stops, production included.")
+              sys.exit(1)
+          if projected > allowance:
+              print(f"::warning::Neon compute: at this month's average pace it ends at {projected:.0f} of {allowance:.0f}.")
+          PY
+
       - name: Delete Neon branches of closed PRs
+        if: ${{ !cancelled() }}
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID || vars.NEON_PROJECT_ID }}

@@ -10,6 +10,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 env:
   NODE_VERSION: 24
@@ -30,12 +31,24 @@ jobs:
         with:
           persist-credentials: false
 
+      # Every pull request's database tests run in db-local.yml, on a Postgres
+      # inside CI. A real Neon branch (forked from `preview`, with its data)
+      # is only for a change to the database itself: it costs Neon compute
+      # from the allowance production shares, and one of ten branch slots.
       - name: Resolve Neon credentials
         id: neon-creds
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID || vars.NEON_PROJECT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
         run: |
+          changed=$(gh pr diff "$PR" --repo "${{ github.repository }}" --name-only)
+          if ! grep -qE '^(packages/db/src/(migrations|rls|schema|migrate)/|packages/db/scripts/|\.github/workflows/(neon-branch|db-local)\.yml$)' <<< "$changed"; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No database change here: db-local ran the database tests without Neon."
+            exit 0
+          fi
           if [ -z "$NEON_API_KEY" ] || [ -z "$NEON_PROJECT_ID" ]; then
             if [ "${{ github.event.pull_request.head.repo.full_name }}" = "${{ github.repository }}" ]; then
               echo "::error::Add GitHub secret NEON_API_KEY and secret or variable NEON_PROJECT_ID (docs/eleva-v3/environment-matrix.md). The neon-branch-migrate-and-rls job must not pass without a live branch."

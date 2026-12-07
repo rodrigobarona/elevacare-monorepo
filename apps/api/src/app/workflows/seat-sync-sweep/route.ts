@@ -4,6 +4,7 @@ import {
   internalWorkflowOptions,
   runInternalWorkflow,
 } from "@/lib/internal-workflow"
+import { reportedJob } from "@/lib/reported-job"
 
 export const ROUTE_POLICY = {
   auth: "internal",
@@ -14,7 +15,7 @@ export const ROUTE_POLICY = {
 /**
  * POST /workflows/seat-sync-sweep
  *
- * Every ten minutes: finish clinic seat syncs that were marked but never
+ * In the six-hourly tick: finish clinic seat syncs that were marked but never
  * reached Stripe (after a publish, an unpublish, a deleted service or a
  * removed member), so the billed seat count catches up on its own.
  *
@@ -23,11 +24,11 @@ export const ROUTE_POLICY = {
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
-export async function POST(request: Request) {
+export const POST = reportedJob("seat-sync-sweep", async (request: Request) => {
   return runInternalWorkflow(request, async () => ({
     ...(await sweepPendingSeatSyncs()),
   }))
-}
+})
 
 export async function OPTIONS(request: Request) {
   return internalWorkflowOptions(request)
