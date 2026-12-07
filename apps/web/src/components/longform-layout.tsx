@@ -47,7 +47,7 @@ export function LongformLayout({
         >
           {lastUpdatedLabel}
         </p>
-        <div className="longform-prose mt-8 text-base text-foreground/90">
+        <div className="longform-prose mt-8 text-[1.0625rem] text-foreground">
           {Body ? <Body components={components} /> : children}
         </div>
       </article>

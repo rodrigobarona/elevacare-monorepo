@@ -32,6 +32,195 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-11-23: Direction E reaches every public page (D2.3, D2.4, D3.3, D3.4, D8.3 in part) (needs-review)
+
+- **Owner:** founder, with the public-site track. **Review:** when the
+  seven-seat panel has judged the pages.
+- **Why.** The founder, after the homepage: "continue the design
+  implementation across all the web project".
+- **Made once, for the whole public site.**
+  - _Paper and type scale._ `apps/web/src/app/styles.css` sets a cooler
+    paper, matching rules and quiet surfaces, and a smaller heading scale
+    (48px at most, 36px for a section). It applies to `apps/web` only;
+    `@eleva/ui` tokens are unchanged, so no dashboard moves.
+  - _No label above a heading._ `SectionHeader` lost its `eyebrow`; the
+    landing and pillar templates lost theirs; nineteen `eyebrow` keys and
+    three `headingAccent` keys left the words in each language. No heading
+    carries an italic phrase.
+  - _The closing block._ `CtaBand` is now a full-width coral field, the
+    last section of a page, with ink text and an optional second door.
+    Coral appears nowhere else on a page.
+  - _The deep field._ `Section tone="primary"` is the deep teal, once a
+    page.
+  - _The expert card._ One card for the homepage and the directory
+    (`@eleva/ui/blocks/expert-card`): portrait on the sand field, the
+    expert's own line, name, areas, the registration mark, languages,
+    price, and what it opens.
+  - _One portrait frame_ (`expertPortraitFrame`): the profile header,
+    related experts, About's leadership and advisors, and the author of Our
+    story all use it. Ten team cut-outs are in the media library
+    (`team-*-cutout`).
+  - _Steps and reassurance._ `Steps` keeps numbers, since these are real
+    sequences, but quiet ones. `TrustStrip` is a ruled list: no tiles.
+  - _Shapes._ 24px for cards and frames, 12px for small controls, the
+    pill. Static cards have a hairline and no shadow.
+  - _Footer._ The wordmark at full width, the operator line (legal name,
+    tax number, registered address: it was already published on the Terms
+    page and in the booking footer), and links at least 28px tall.
+- **Pages this reaches:** directory and area pages, expert profile,
+  booking steps and confirmation, About, Our story, Become an expert, For
+  clinics, Contact, Newsletter, Podcast, Community, Evidence-based care,
+  Trust, legal pages, Photo credits, not found.
+- **Also fixed on the way.** The three pillar pages had no `h1`; they have
+  one now.
+- **Not changed.** The structure of the booking steps, the profile's
+  sections, the header and its menus. Those are their own slices (D8.2,
+  D2.3). On a phone the profile still sets the name on the portrait over a
+  dark shade.
+- **Before production:** copy the ten `team-*-cutout` objects to the
+  production public bucket, or those portraits will not load there.
+- **Checked.** Types and lint in `apps/web`, `apps/docs`, `@eleva/ui`,
+  `@eleva/site-chrome`, `@eleva/media`; unit tests; the three languages
+  carry the same keys; the automated accessibility run has no failure on
+  eleven pages at two widths.
+- **Captures from 2026-11-23:**
+  `design-audit/captures/2026-11-23-site-direction-e/`.
+- **Panel, 2026-12-07 (round 6, seven new blind judges).** After merging
+  `main` into the stack, three versions were captured from a local server
+  with fictional experts: P, this branch (every public page); Q, only the
+  homepage in direction E (`design/d3.1-homepage`); R, today's `main`.
+  Every seat ranked P first. Q was ruled out by every seat that compared
+  it: the change of design after the first click, and its footer without
+  the operator line.
+
+  | Seat               | P            | Q    | R    |
+  | ------------------ | ------------ | ---- | ---- |
+  | 1 Awwwards (panel) | 8.05 (C 7.5) | 7.65 | 6.55 |
+  | 1 Awwwards (own)   | 6.90         | 6.68 | 6.10 |
+  | 2 UI               | 7.5          | 7.0  | 6.5  |
+  | 3 UX               | 7.5          | 7.0  | 6.0  |
+  | 4 Writing          | 7.0          | 6.5  | 6.5  |
+  | 5 GDPR             | 8.5          | 8.0  | 7.5  |
+  | 6 Compliance, a11y | 8.0          | 7.0  | 7.0  |
+  | 7 Security         | 8.0          | 8.0  | 8.0  |
+
+  **P does not pass.** The homepage, directory, profile and booking read
+  as one system and sit near 8.5; the gap is elsewhere:
+  - _P1, UI:_ About, Become an expert and For clinics are still one older
+    template (split hero, icon grid, coral band); photos have no single
+    treatment (stock desk scene, a prop photo on About, rough advisor
+    cut-outs).
+  - _P1, writing:_ About promises results ("transforming women's health
+    outcomes"); Become an expert and For clinics keep the "before" copy of
+    `voice-notes.md`, and For clinics says "before launch" three times.
+  - _P1, UX:_ booking step 1 asks again for the way of meeting chosen on
+    the profile; cards show no next free time or way of meeting, and the
+    directory filters by area only.
+  - _Seat 6's P1 on the sort order was the stand-in data:_ the real query
+    sorts by name by default (`packages/db/src/queries/public-offers.ts`).
+  - _P2, shared code, not this design:_ the CSP allows inline scripts;
+    BotID is off in production as configured; the booking return keeps the
+    Stripe client secret and the visitor's contact details in
+    `sessionStorage`; `ConsentGate` shows embeds when the consent backend
+    variable is unset; the banner has no cookie-policy link.
+  - _Not proven:_ booking steps 2 to 4 and the payment step, keyboard
+    focus, the mega menus, Portuguese and Spanish.
+
+- **Fix round after round 6 (2026-12-07).** UI and writing on the pages
+  outside the homepage, directory, profile and booking. Not re-judged yet.
+  - _About_ opens with the founder's own words and a link to the full
+    letter, then the founders and the eight advisors on the sand field
+    (each with one line about their own work, no promised results), who
+    does what on the deep field ("we provide the technology; your expert
+    provides your care", said once), what we hold to as a ruled list, and
+    the coral close (See the experts; Become an expert beside it). The
+    stock photos and the "4 care areas" count are gone.
+  - _Become an expert:_ a short hero with a drawn booking, three drawn
+    product pieces (profile, services, weekly hours), the fee on the deep
+    field with a worked example computed from `DEFAULT_COMMISSION_BPS`
+    (€100, €15, €85, as in the Payments terms), and questions in the
+    professional's own words (payout timing among them).
+  - _For clinics:_ what a clinic gets in plain words, how we start (three
+    steps on the deep field), and a conversation as the action (a mail to
+    the partnerships mailbox, shared with Contact through
+    `apps/web/src/lib/contact-channels.ts`). "Team organization", "seat
+    pricing", "Operational owner", "modality" and every "before launch"
+    are gone, and so is the empty-lobby photo.
+  - _Shared:_ `apps/web/src/components/marketing/parts.tsx` holds the
+    page frame, heading styles, the drawn product piece, the one ruled
+    accordion (homepage, Become an expert, the profile's questions and
+    service details) and the member close. The old `MarketingPage`
+    template is deleted. A coral band without a second door puts its
+    action in the right-hand column. The expert profile now ends with the
+    coral close. The 404 is a large heading, two actions and the
+    homepage's question list.
+  - _Writing:_ Contact ("seeing, correcting or deleting your data", "Find
+    an answer"); Our story (founder's voice in the heading, lead and
+    section titles; "world-class", "cutting-edge" and "reinventing the
+    wheel" cut); Evidence-based care rewritten plainly, with native
+    Portuguese and Spanish bodies for the first time; Newsletter
+    ("Subscribe", what arrives, Beehiiv named once beside the action);
+    the Learn menu (plain lines, Femme Focus listed once); the footer
+    column is "Company"; the directory's lead; "You pay when you book,
+    unless the session is free"; the profile's cancellation line uses the
+    booking step's words ("Full refund if you cancel at least … before").
+  - _Visual:_ the Trust index is two serif-headed ruled lists; long-form
+    body text is 17px in the darker grey; the phone gutter is 16px on
+    long-form, legal, trust and error pages; Contact and the pillar pages
+    sit in the body column.
+  - _Not done:_ the "Top Expert · paid plan" badge keeps its name. The
+    Terms (§8), Expert agreement (§11), Payments terms and the members'
+    help FAQ all name the plan "Top Expert", so a new label needs a terms
+    revision first.
+  - _Founder input needed:_ a sample of newsletter topics or issues; how
+    often Femme Focus arrives; reply times for Contact and for clinics;
+    clinic pricing and partnership terms; whether the badge should become
+    "Featured · paid placement" (and the terms with it).
+  - _Captures:_ `scratchpad/panel/A2/` of the fix session (not
+    committed).
+
+- **UX fix round (2026-12-07).** The panel's UX P1s and P2s for the
+  homepage, directory, profile and booking. Not re-judged yet.
+  - _Profile to booking:_ times and "See all times" carry the way to meet
+    (and the time, when one was picked) in the booking URL
+    (`?mode=…&start=…`); the funnel opens at the first unanswered step
+    (`initialFunnelStep`), so a carried time opens on "Your details" and a
+    carried way on "Pick a time". A carried time that is no longer open
+    falls back to the times with the way kept. "See all times" carries the
+    way only when one option offers it (two places still ask which).
+  - _Profile:_ the booking card asks how to meet first (a shared
+    `SegmentedControl` in `@eleva/ui`), then lists each time once. The
+    phone bar shows the lowest paid price and the next open time ("From
+    €60" / "Next: Tue, 8 Dec, 15:00") beside "See times"; desktop shows
+    "See times" and the next free time beside the name. One cached set of
+    slot requests feeds the card, the bar and the hero line.
+  - _Cards:_ homepage and directory share `DirectoryExpertCard`: price,
+    session length, how you meet and languages ("PT · EN") in four fixed
+    labelled slots that do not wrap at 390px (three ways show as named
+    icons). `GET /public/experts` gained `modes`, `minDurationMinutes` and
+    `maxDurationMinutes` per card and a `mode` filter (Zod, OpenAPI; one
+    aggregate in the existing price subquery, no extra query; cache key
+    bumped to `public-experts:v2`).
+  - _Not done: next open time on cards._ It needs each expert's schedule,
+    bookings and external calendars for every card; calendar busy times
+    are third-party calls per expert, and leaving them out would show
+    times that are taken. The next open time stays on the profile.
+  - _Directory filters:_ language and how you meet sit beside the areas
+    (sort still only from 12 experts). Phones open one bottom sheet with a
+    live "Show N experts" counted from the directory when it fits on one
+    page; desktop is a compact row. No results offer to remove each filter
+    on its own, or to see everyone.
+  - _Booking step 1 on phones:_ a fixed bottom bar with the step's action
+    ("Choose how you'll meet" until a way is chosen), a check and tint on
+    the chosen card, the cancellation line kept in the phone summary
+    (dated once a time is known), and "From €60" in the summary until a
+    way is chosen. The summary already shows the expert's photo.
+  - _Homepage on phones:_ the hero is shorter (still one headline, one
+    line, one action); the question list starts on the first screen at
+    390x844.
+  - _Captures:_ `scratchpad/panel/A3/` against the stand-in API (not
+    committed).
+
 ### 2026-11-23: The real homepage is rebuilt in direction E (D3.1 and D3.2) (needs-review)
 
 - **Owner:** founder, with the public-site track. **Review:** when the
@@ -287,6 +476,7 @@ Each entry should include:
 - **A product requirement this raises (not built):** the portrait rule needs
   a background-removal step for expert photographs and upload guidance (head
   and shoulders, room above the head). That belongs to the platform track.
+
 ### 2026-12-07: Public-site hardening: CSP nonce is an accepted risk; BotID production checklist (active)
 
 - Owner: engineering. Source: a blind security and privacy review of `apps/web`.

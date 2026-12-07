@@ -78,6 +78,7 @@ export {
   ShieldCheckIcon,
   ShieldIcon,
   SidebarIcon,
+  SlidersHorizontalIcon,
   SignOutIcon,
   SparkleIcon,
   SpinnerIcon,

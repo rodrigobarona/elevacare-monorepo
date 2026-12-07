@@ -56,9 +56,9 @@
         "help": "Help center",
         "helpDescription": "Guides for members, experts and clinic teams.",
         "evidence": "Evidence-based care",
-        "evidenceDescription": "How Eleva talks about research-informed care on the platform.",
-        "featuredTitle": "Editorial, not anonymous blogs",
-        "featuredDescription": "Long-form trust content lives here and in our help center—not a product blog."
+        "evidenceDescription": "What evidence-based care means, and how experts on Eleva work.",
+        "featuredTitle": "Learn in plain words",
+        "featuredDescription": "Research explained plainly, in our newsletter, podcast and help center."
       }
     }
   },
@@ -88,10 +88,7 @@
       }
     },
     "people": {
-      "heading": "The people who answer",
-      "speaks": "Speaks",
-      "sessions": "Sessions",
-      "profile": "See profile"
+      "heading": "The people who answer"
     },
     "checked": {
       "heading": "Every expert here is registered with their professional body. We check that before a profile goes live.",
@@ -110,7 +107,7 @@
       "pick": {
         "label": "First",
         "title": "You pick a time",
-        "body": "You pay when you book."
+        "body": "You pay when you book, unless the session is free."
       },
       "meet": {
         "label": "Then",
@@ -194,125 +191,114 @@
   },
   "about": {
     "title": "About — Eleva.care",
-    "description": "Eleva Care connects women with independent, licensed women's health experts. Meet our mission, our beliefs and the team behind it.",
-    "eyebrow": "About us",
-    "heading": "Transforming women's health with compassion and ",
-    "headingAccent": "proven care",
-    "intro": "We're here to make it easier to find the right help, at the right moment. Eleva Care connects you with licensed care experts through a secure, trusted technology platform.",
-    "stats": {
-      "eyebrow": "Eleva at a glance",
-      "modes": {
-        "title": "ways to meet your expert",
-        "items": {
-          "online": "Video call",
-          "phone": "Phone",
-          "inPerson": "In person"
-        }
-      },
-      "languages": {
-        "title": "languages, written natively"
-      },
-      "specialities": {
-        "title": "care areas to start with"
-      }
-    },
-    "mission": {
-      "eyebrow": "Our mission",
-      "heading": "Care you can trust, at every step",
-      "p1": "We believe every woman deserves access to knowledgeable, compassionate care. Our platform helps you find independent, licensed experts you can trust, so you feel supported at every step.",
-      "p2": "We provide the technology that makes care simpler to access. Your chosen expert provides your care. Together, we help you move forward with confidence."
-    },
-    "vision": {
-      "eyebrow": "Our vision",
-      "heading": "Bridging science and care, so support feels ",
-      "headingAccent": "personal",
-      "lead": "We bring trusted expertise closer to you, making specialised care easier to access across every life stage."
-    },
-    "beliefs": {
-      "eyebrow": "Our beliefs",
-      "heading": "What we stand for",
-      "access": {
-        "title": "Quality care access",
-        "description": "Every woman deserves access to quality care, regardless of location or circumstances."
-      },
-      "knowledge": {
-        "title": "Knowledge is power",
-        "description": "Clear, evidence-based information helps you make confident health decisions."
-      },
-      "collaborative": {
-        "title": "Collaborative care",
-        "description": "Better outcomes happen when people work together with trusted professionals."
-      },
-      "lifelong": {
-        "title": "A lifelong journey",
-        "description": "Women's health is a lifelong journey with changing needs, and we meet you where you are."
-      }
+    "description": "Eleva connects women with registered, independent women's health experts. Meet the people behind it and the board that advises us.",
+    "letter": {
+      "quote": "There is strong evidence about women's health. Too little of it reaches women. That is why I started Eleva.",
+      "name": "Patrícia Mota",
+      "role": "Co-founder, physiotherapist and PhD in biomechanics",
+      "cta": "Read the full letter"
     },
     "team": {
-      "eyebrow": "Meet our team",
-      "heading": "Led by healthcare innovators and compassionate experts",
-      "p1": "Eleva Care grew from a simple idea: expert care should be easier to reach. Our founders and advisors saw the gaps women face, and built a better way to connect you with trusted professionals.",
-      "p2": "Today, Eleva Care operates a secure digital platform that connects women with independent, licensed care experts. We provide the technology; your chosen expert provides your care.",
-      "storyCta": "Read our story",
-      "leadershipHeading": "Our leadership",
+      "heading": "The people behind Eleva",
       "roles": {
         "patriciaMota": "Co-founder and Chief Executive Officer",
         "rodrigoBarona": "Co-founder and Chief Technology Officer"
       }
     },
     "advisors": {
-      "eyebrow": "Guided by leading experts",
-      "heading": "Board of advisors",
-      "lead": "Our advisory board brings together leaders in women's health, innovation and clinical research.",
+      "heading": "Our board of advisors",
+      "lead": "Researchers and clinicians in women's health. They advise us on how Eleva works; your care comes from the expert you choose.",
       "kariBo": {
         "role": "Board advisor, pelvic floor health",
-        "quote": "Evidence-based pelvic-floor muscle training not only prevents and treats dysfunction; it empowers women to live confidently and fully at every stage of life."
+        "work": "Researches pelvic floor muscle training for women at every stage of life."
       },
       "rubenBarakat": {
         "role": "Board advisor, exercise science",
-        "quote": "Evidence shows that personalised exercise during pregnancy can transform women's health outcomes."
+        "work": "Studies exercise during pregnancy."
       },
       "alexandreDelgado": {
         "role": "Board advisor, obstetric physical therapy",
-        "quote": "Evidence-based physical therapy transforms the pregnancy and birth experience, empowering women through every stage."
+        "work": "Works in physical therapy for pregnancy and birth."
       },
       "cristineHomsiJorge": {
         "role": "Board advisor, women's health",
-        "quote": "Clinical research and education empower women to make informed decisions about their health."
+        "work": "Leads clinical research and teaching in women's health."
       },
       "annelieGutke": {
         "role": "Board advisor, women's health",
-        "quote": "Understanding pain mechanisms transforms how we care for women during pregnancy and beyond."
+        "work": "Studies pain in pregnancy and after birth."
       },
       "joanaBarros": {
         "role": "Board advisor, women's lifecycle care",
-        "quote": "Seamless, team-based care across every life stage, from adolescence through pregnancy, childbirth and menopause, ensures women receive the personalised support they need to thrive."
+        "work": "Works on team-based care from adolescence to menopause."
       },
       "patriciaDriusso": {
         "role": "Board advisor, women's health",
-        "quote": "Clinical research advances rehabilitation while empowering women through evidence-based education."
+        "work": "Researches rehabilitation and health education for women."
       },
       "jennyBagwell": {
         "role": "Board advisor, biomechanics and perinatal health",
-        "quote": "Understanding movement patterns during and after pregnancy helps optimise care and improve long-term outcomes for women."
+        "work": "Studies how women move during and after pregnancy."
       }
     },
-    "join": {
-      "eyebrow": "Join our network",
-      "heading": "Transform women's health care with us",
-      "lead": "Join a community of independent professionals making quality care accessible to women everywhere. Set your own schedule, rates and policies; we provide the technology, you provide the care.",
-      "cta": "Become an expert",
-      "secondary": "Find an expert"
+    "roles": {
+      "heading": "We provide the technology. Your expert provides your care.",
+      "eleva": {
+        "heading": "What Eleva does",
+        "items": {
+          "profiles": "Checks each expert's professional registration before their profile goes live.",
+          "booking": "Shows prices and cancellation terms before you book, and handles payment and reminders.",
+          "call": "Hosts the video call, or sends you the address or phone details.",
+          "privacy": "Keeps what you share private, under EU data protection law."
+        }
+      },
+      "expert": {
+        "heading": "What your expert does",
+        "items": {
+          "listens": "Listens to you and asks about your health.",
+          "decides": "Explains your options and plans your care with you.",
+          "refers": "Tells you when you need to be seen in person or by another professional.",
+          "responsible": "Is responsible for the care you receive."
+        }
+      }
+    },
+    "values": {
+      "heading": "What we hold to",
+      "reach": {
+        "title": "Care within reach",
+        "body": "Meet an expert by video, by phone or in person, wherever you live."
+      },
+      "clear": {
+        "title": "Plain information",
+        "body": "You see who the expert is, what they do and what it costs before you book."
+      },
+      "together": {
+        "title": "Your decision",
+        "body": "Your expert explains; you choose what feels right for you."
+      },
+      "stages": {
+        "title": "Every stage of life",
+        "body": "From your first period to menopause and beyond, come back whenever you need to."
+      }
+    },
+    "close": {
+      "heading": "Find someone to talk to",
+      "lead": "Each profile says who the expert helps, how you meet and what it costs.",
+      "cta": "See the experts",
+      "pro": {
+        "heading": "Are you a health professional?",
+        "lead": "Set your own prices and hours, and meet members on your terms.",
+        "cta": "Become an expert"
+      }
     }
   },
   "experts": {
     "title": "Find an expert — Eleva.care",
     "categoryTitle": "{category} experts — Eleva.care",
     "description": "Browse independent women's health experts, their offers and upcoming availability in your language and country.",
-    "eyebrow": "Find your expert",
     "heading": "Find the right women's health expert for you",
     "categoryHeading": "{category}",
-    "intro": "Real people with real training. Pick someone whose work fits you, then meet by video, by phone or in person.",
+    "intro": "Registered women's health experts. Pick someone whose work fits you, then meet by video, by phone or in person.",
     "empty": "No experts match these filters yet.",
     "filterError": "Those filters are not valid. Reset and try again.",
     "resetFilters": "Reset filters",
@@ -333,9 +319,16 @@
     "nextPage": "Next page",
     "filters": {
       "language": "Language",
-      "anyLanguage": "Any language",
+      "anyLanguage": "Any",
       "sort": "Sort",
-      "apply": "Apply filters"
+      "mode": "How you meet",
+      "anyMode": "Any",
+      "open": "Filters",
+      "openCount": "Filters ({count})",
+      "title": "Filter experts",
+      "show": "{count, plural, =0 {No experts match} one {Show # expert} other {Show # experts}}",
+      "showUnknown": "Show experts",
+      "clear": "Clear all"
     },
     "languages": {
       "pt": "Portuguese",
@@ -350,7 +343,6 @@
     "categoriesLabel": "Areas of care",
     "allCategories": "All areas",
     "join": {
-      "eyebrow": "For experts",
       "heading": "Bring your practice to Eleva",
       "lead": "Set your own schedule, rates and policies. We provide the technology; you provide the care.",
       "cta": "Become an expert"
@@ -366,13 +358,30 @@
     "openingHelp": "How Eleva works",
     "openingExpert": "Are you an expert?",
     "seeAll": "See all experts",
-    "freeSession": "Free session available",
-    "speaksLanguage": "Speaks {language}",
-    "removeLanguageFilter": "Remove filter: speaks {language}",
     "sortedBy": "Sorted by: {sort}",
     "removeSort": "Remove sorting: {sort}",
     "checkedMark": "Registration checked by Eleva",
-    "orderedBy": "Sorted by: {sort}."
+    "orderedBy": "Sorted by: {sort}.",
+    "card": {
+      "speaks": "Speaks",
+      "sessions": "Sessions",
+      "profile": "See profile",
+      "none": "Not listed yet",
+      "freeOption": "Free option",
+      "length": "Length",
+      "minutes": "{minutes} min",
+      "minutesRange": "{min}–{max} min",
+      "meet": "Meets by",
+      "ways": {
+        "online": "Video",
+        "in_person": "In person",
+        "phone": "Phone"
+      }
+    },
+    "speaksShort": "Speaks {language}",
+    "meetsBy": "Meets by: {way}",
+    "removeFilter": "Remove filter: {filter}",
+    "emptyRemoveOne": "Remove one filter to see more experts:"
   },
   "profile": {
     "title": "{name} — Eleva.care",
@@ -435,8 +444,8 @@
       },
       "metaMixed": "{minutes} min · {modes}"
     },
-    "freeCancelHours": "Free cancellation up to {hours} hours before",
-    "freeCancelDays": "Free cancellation up to {days} days before",
+    "freeCancelHours": "Full refund if you cancel at least {hours} hours before",
+    "freeCancelDays": "Full refund if you cancel at least {days} days before",
     "modeChips": {
       "online": "Video call",
       "in_person": "In person",
@@ -455,7 +464,8 @@
       "metaFrom": "{minutes} min · from {price} total",
       "metaFree": "{minutes} min · Free",
       "metaFreeOption": "{minutes} min · free option available",
-      "loadFailed": "We couldn't load times just now."
+      "loadFailed": "We couldn't load times just now.",
+      "howToMeet": "How would you like to meet?"
     },
     "withEleva": {
       "heading": "Booking with Eleva",
@@ -486,7 +496,9 @@
       "others": "Experts you can book now",
       "browse": "See all experts",
       "bodyAny": "Bookings open once a service is added. Until then, you can book other experts on Eleva."
-    }
+    },
+    "nextFree": "Next free:",
+    "nextShort": "Next: {when}"
   },
   "booking": {
     "meta": {
@@ -518,7 +530,8 @@
       "provider": "Your session is with {name}, an independent expert. Eleva handles the booking and payment.",
       "changeTime": "Change time",
       "fullPolicy": "See the full policy",
-      "free": "Free"
+      "free": "Free",
+      "fromPrice": "From {price}"
     },
     "modes": {
       "online": {
@@ -546,7 +559,8 @@
         "country": "This way of meeting is not offered in your country.",
         "language": "This session is not offered in the language you chose.",
         "inactive": "This option is not available right now."
-      }
+      },
+      "chooseToContinue": "Choose how you'll meet"
     },
     "when": {
       "heading": "Pick a time",
@@ -745,218 +759,196 @@
       "newTab": "opens in a new tab"
     }
   },
-  "footer": {
-    "about": "About",
-    "rights": "© {year} Eleva.care. All rights reserved.",
-    "legal": "Legal",
-    "terms": "Terms",
-    "privacy": "Privacy",
-    "healthData": "Health data",
-    "aiProcessing": "AI processing",
-    "cookies": "Cookies",
-    "cookieSettings": "Cookie settings",
-    "payments": "Payments",
-    "expertAgreement": "Expert agreement",
-    "accessibility": "Accessibility",
-    "complaints": "Complaints",
-    "complaintsBook": "Electronic complaints book",
-    "trustHub": "Trust and security",
-    "evidenceBasedCare": "Evidence-based care",
-    "solutions": "Join Eleva",
-    "becomeExpert": "Become an expert",
-    "forClinics": "For clinics",
-    "community": "Community",
-    "newsletter": "Femme Focus newsletter",
-    "podcast": "Podcast",
-    "helpCenter": "Help center",
-    "instagram": "Instagram",
-    "linkedin": "LinkedIn",
-    "tagline": "Expert women's health care, close to you. Online, by phone or in person.",
-    "credits": "Photo credits",
-    "story": "Our story"
-  },
   "longform": {
     "lastUpdatedLabel": "Last updated {date}",
     "tocTitle": "On this page"
   },
   "becomeExpert": {
     "title": "Become an expert — Eleva.care",
-    "description": "Join Eleva.care as an independent, licensed professional on a digital health platform.",
-    "heading": "Practise on Eleva.care",
-    "body": "Eleva.care is a digital health platform for independent, licensed professionals. You keep full clinical autonomy. Eleva runs the scheduling, booking and payment technology, so members can book sessions with you online, by phone or in person.",
+    "description": "Run your practice on Eleva: members find you, book and pay online, and you keep your clinical independence.",
+    "heading": "Your practice, booked and paid in one place.",
+    "body": "Set your prices, hours and cancellation terms. Members find you, book and pay online, and meet you by video, by phone or in person.",
     "cta": "Create your account",
     "ctaSignedIn": "Set up your practice",
-    "stepsHeading": "How it works",
-    "steps": [
-      {
-        "title": "Create your account",
-        "body": "Sign up and open your expert practice from your account. You start on the standard plan: a 15% fee per booking, nothing else."
-      },
-      {
-        "title": "Set up your practice",
-        "body": "Add your profile, languages, locations and weekly availability. Connect your calendars so busy times are blocked automatically."
-      },
-      {
-        "title": "Publish your services",
-        "body": "Offer online, in-person or phone sessions with a price and a Flexible, Moderate or Strict cancellation policy for each service. Verify your identity and connect payouts with Stripe before you publish."
-      },
-      {
-        "title": "Get booked by members",
-        "body": "Members book and pay online. You and the member receive confirmations and reminders by email."
+    "hero": {
+      "sample": {
+        "label": "New booking",
+        "when": "Thursday, 10:30",
+        "session": "First visit · Video call · 50 min",
+        "open": "Open calendar"
       }
-    ],
-    "eyebrow": "For experts",
-    "benefitsHeading": "Why practise on Eleva",
-    "benefits": [
-      {
-        "icon": "shield",
-        "title": "Full clinical independence",
-        "body": "You remain an independent, licensed professional. Eleva provides scheduling, booking and payment technology—you decide how to care for each member."
+    },
+    "how": {
+      "heading": "Set up once. Members book you.",
+      "profile": {
+        "title": "Show who you are",
+        "body": "Add your training, languages and where you see members. We check your registration before your profile goes live."
       },
-      {
-        "icon": "currency",
-        "title": "Your rates and policies",
-        "body": "Set your prices and a Flexible, Moderate or Strict cancellation policy for each service. Eleva keeps 15% of each booking, with no other deductions. Your share reaches your Stripe account on the later of 7 days after payment or 24 hours after the session; Stripe then pays it to your bank."
+      "services": {
+        "title": "Set your services and terms",
+        "body": "A price, a length and a Flexible, Moderate or Strict cancellation policy for each service."
       },
-      {
-        "icon": "calendar",
-        "title": "Flexible scheduling",
-        "body": "Publish weekly availability, connect external calendars, and offer online, phone or in-person sessions from one practice."
+      "hours": {
+        "title": "Open your hours",
+        "body": "Publish your weekly hours and connect your calendars, so busy times stay blocked."
       },
-      {
-        "icon": "video",
-        "title": "Secure sessions",
-        "body": "Video rooms, reminders and join links are built in. Sessions are not recorded."
-      },
-      {
-        "icon": "users",
-        "title": "Members find you",
-        "body": "Members find you in the Eleva directory and on your own profile page, in their language."
-      },
-      {
-        "icon": "chart",
-        "title": "Your practice in one place",
-        "body": "Your booking page, services, cancellation policies, calendar and earnings, all in one place."
+      "sample": {
+        "name": "Your name",
+        "headline": "Pelvic health physiotherapist",
+        "checked": "Registration checked by Eleva",
+        "speaks": "Speaks Portuguese and English",
+        "first": "First visit",
+        "firstMeta": "50 min · Video call",
+        "followUp": "Follow-up",
+        "followUpMeta": "30 min · In person",
+        "policy": "Moderate cancellation",
+        "days": {
+          "mon": "Mon",
+          "tue": "Tue",
+          "wed": "Wed",
+          "thu": "Thu",
+          "fri": "Fri"
+        },
+        "busy": "Busy"
       }
-    ],
-    "requirementsHeading": "Who can join",
-    "requirements": [
-      {
-        "title": "Registered health professional",
-        "body": "You work in a regulated health profession with active registration in your professional body (in Portugal, your Ordem). We check your registration before your profile goes live."
-      },
-      {
-        "title": "Honest, evidence-based words",
-        "body": "Your profile and services promise no results, quote no unproven figures, and make clear that you, not Eleva, provide the care."
-      },
-      {
-        "title": "Languages you publish",
-        "body": "Write profile and service copy in the languages you actually offer (English, Portuguese or Spanish)."
-      },
-      {
-        "title": "Payouts through Stripe",
-        "body": "Stripe checks your identity and bank details before your paid services go live."
+    },
+    "fee": {
+      "heading": "One fee, only when you're booked.",
+      "body": "Eleva keeps {percent}% of each booking, VAT included where due. Nothing else is deducted.",
+      "example": {
+        "price": "A session at",
+        "fee": "Eleva's fee ({percent}%)",
+        "you": "You receive"
       }
-    ],
-    "finalHeading": "Ready to open your practice?",
-    "finalBody": "Create your account and start on the standard plan. Your terms are the Expert agreement you accept when you register. If we change it, we email you at least 15 days before, and you can leave before the change applies."
+    },
+    "faq": {
+      "heading": "Your questions",
+      "paid": {
+        "q": "When do I get paid?",
+        "a": "Your share reaches your Stripe account 7 days after the member pays, or 24 hours after the session if that comes later. Stripe then sends it to your bank."
+      },
+      "independent": {
+        "q": "Do I keep my clinical independence?",
+        "a": "Yes. You stay an independent, registered professional and decide how to care for each member. Eleva runs booking, payment and the video call."
+      },
+      "join": {
+        "q": "Can I join?",
+        "a": "Yes, if you work in a regulated health profession with active registration in your professional body (in Portugal, your Ordem). We check it before your profile goes live. Stripe checks your identity and bank details before your paid services go live."
+      },
+      "ways": {
+        "q": "Can I see members in person or by phone?",
+        "a": "Yes. Each service can be by video, by phone or in person, all from one practice."
+      },
+      "languages": {
+        "q": "Which languages can I write in?",
+        "a": "English, Portuguese and Spanish. Write your profile and services in the languages you actually offer."
+      },
+      "write": {
+        "q": "What can I say on my profile?",
+        "a": "Your training, what you help with and how you work. Promise no results, quote no unproven figures, and make clear that you provide the care."
+      },
+      "terms": {
+        "q": "What if my terms change?",
+        "a": "Your terms are the Expert agreement you accept when you register. If we change it, we email you at least 15 days before, and you can leave before the change applies."
+      }
+    },
+    "close": {
+      "heading": "Ready to open your practice?",
+      "lead": "Create your account and set up at your own pace. Your profile goes live once we've checked your registration.",
+      "clinic": {
+        "heading": "Running a clinic?",
+        "lead": "Bring your whole team onto one account.",
+        "cta": "For clinics"
+      }
+    }
   },
   "forClinics": {
     "title": "For clinics — Eleva.care",
-    "description": "Run a clinic Team on Eleva.care, a digital health platform for independent professionals.",
-    "heading": "Clinics and Teams",
-    "body": "Clinics use Eleva.care as a Team: several licensed experts under one organization, on the same digital health platform members already use to book. Eleva runs scheduling, booking and payout technology so your team can focus on care.",
-    "cta": "Create your account",
-    "eyebrow": "For clinics",
-    "stepsHeading": "How a Team clinic works",
-    "steps": [
-      {
-        "title": "Create your Team organization",
-        "body": "Register your clinic and invite licensed experts to join the same Team space with shared branding."
+    "description": "Bring your women's health clinic to Eleva: one clinic page, your experts' bookings in one place, and payment for clinic bookings to your clinic.",
+    "heading": "Your clinic and its experts, booked in one place.",
+    "body": "Bring your team to Eleva, and members can book any of your experts online.",
+    "cta": "Talk to us about your clinic",
+    "mailSubject": "Our clinic on Eleva",
+    "sample": {
+      "heading": "This week at your clinic",
+      "physio": {
+        "role": "Pelvic health physiotherapist",
+        "next": "Today, 14:00"
       },
-      {
-        "title": "Configure locations and services",
-        "body": "Set clinic locations, team calendars, and which services each expert publishes to members."
+      "midwife": {
+        "role": "Midwife",
+        "next": "Tomorrow, 09:30"
       },
-      {
-        "title": "Coordinate bookings and payouts",
-        "body": "Members book through Eleva, and payments for clinic bookings go to your clinic."
-      },
-      {
-        "title": "Review team performance",
-        "body": "Use dashboard views to monitor bookings and member feedback—without replacing each expert's clinical responsibility."
+      "psychologist": {
+        "role": "Psychologist",
+        "next": "Thursday, 11:00"
       }
-    ],
-    "benefitsHeading": "Why clinics choose Eleva",
-    "benefits": [
-      {
-        "icon": "buildings",
-        "title": "One clinic space",
-        "body": "Invite licensed experts under a clinic organization with shared branding and coordinated scheduling."
+    },
+    "gets": {
+      "heading": "What your clinic gets",
+      "page": {
+        "title": "One clinic page",
+        "body": "Your clinic and its experts appear together, under your clinic's name."
       },
-      {
-        "icon": "calendar",
-        "title": "Shared operations",
-        "body": "Locations, team calendars and published services stay aligned so members book the right expert and modality."
+      "places": {
+        "title": "Your locations and services",
+        "body": "Set where you see members and which services each expert offers."
       },
-      {
-        "icon": "currency",
-        "title": "Transparent payouts",
-        "body": "Payments for clinic bookings go straight to your clinic. We'll share seat pricing and the partnership terms with you before launch."
+      "payment": {
+        "title": "Bookings and payment together",
+        "body": "Members book through Eleva, and payment for clinic bookings goes to your clinic."
       },
-      {
-        "icon": "chart",
-        "title": "Clinic visibility",
-        "body": "Dashboard views help you monitor bookings and feedback across the team without replacing individual clinical responsibility."
+      "view": {
+        "title": "Your whole team in view",
+        "body": "See every expert's bookings and calendar in one place."
       },
-      {
-        "icon": "users",
-        "title": "Member-ready experience",
-        "body": "Members use the same Eleva booking flow they already trust for independent experts."
+      "own": {
+        "title": "Each expert's own practice",
+        "body": "Every expert keeps their own registration and is responsible for the care they give."
       },
-      {
-        "icon": "headset",
-        "title": "Partner onboarding",
-        "body": "Contact us when you need a walkthrough of Team setup, branding or expert invitations before go-live."
+      "fit": {
+        "title": "Made for women's health teams",
+        "body": "Physiotherapy, pelvic health, obstetric care and related areas, with several registered experts."
       }
-    ],
-    "requirementsHeading": "Good fit for",
-    "requirements": [
-      {
-        "title": "Women's health clinics and teams",
-        "body": "Physiotherapy, pelvic health, obstetric care and related specialties with several licensed experts."
+    },
+    "start": {
+      "heading": "How we start",
+      "talk": {
+        "title": "Tell us about your clinic",
+        "body": "Write to us about your team, your locations and what you offer."
       },
-      {
-        "title": "Licensed experts only",
-        "body": "Each clinician keeps their own licence, scope of practice and member relationship."
+      "setup": {
+        "title": "We set it up with you",
+        "body": "We walk you through your clinic page, locations and services."
       },
-      {
-        "title": "Operational owner",
-        "body": "A clinic admin coordinates invites, branding and which services are published to members."
-      },
-      {
-        "title": "Terms before launch",
-        "body": "We'll share the partnership terms and seat pricing with you before launch."
+      "invite": {
+        "title": "Invite your experts",
+        "body": "Each expert joins your clinic and publishes their services to members."
       }
-    ],
-    "finalHeading": "Start your clinic",
-    "finalBody": "Create your organization, invite experts, and configure locations and services. We will publish final clinic terms before launch.",
-    "finalCta": "Create your account"
+    },
+    "close": {
+      "heading": "Let's talk about your clinic",
+      "lead": "Write to us. We reply in English, Portuguese or Spanish.",
+      "solo": {
+        "heading": "Working on your own?",
+        "lead": "Open your own practice in a few steps.",
+        "cta": "Become an expert"
+      }
+    }
   },
   "pillars": {
     "newsletter": {
       "title": "Femme Focus — Eleva.care",
       "description": "Subscribe to Femme Focus, the Eleva newsletter on women's health.",
-      "eyebrow": "Newsletter",
       "heading": "Femme Focus by Eleva",
-      "body": "Essays, clinical context and community stories from the Eleva editorial team. Subscribe on Beehiiv—no Eleva account required.",
-      "cta": "Subscribe on Beehiiv",
-      "embedTitle": "Subscribe"
+      "body": "Essays on women's health, the research behind them and stories from our community, by email from the Eleva editorial team.",
+      "cta": "Subscribe",
+      "embedTitle": "Subscribe",
+      "note": "Femme Focus is sent with Beehiiv. You don't need an Eleva account."
     },
     "podcast": {
       "title": "Just Between Us… and Science — Eleva.care",
       "description": "Podcast conversations on women's health research and practice.",
-      "eyebrow": "Podcast",
       "heading": "Just Between Us… and Science",
       "body": "Hosted conversations with researchers and clinicians. Listen on your favourite platform; new episodes announced in Femme Focus.",
       "spotify": "Spotify",
@@ -967,7 +959,6 @@
     "community": {
       "title": "Community — Eleva.care",
       "description": "Join the Femme Focus community on Beehiiv.",
-      "eyebrow": "Community",
       "heading": "Femme Focus community",
       "body": "Discuss episodes and newsletter topics with other members. The community lives on Beehiiv today; Eleva accounts are optional.",
       "cta": "Open community"
@@ -976,7 +967,6 @@
   "contact": {
     "title": "Contact — Eleva.care",
     "description": "Write to the Eleva.care team about a booking, your account, your privacy, a partnership or a security issue.",
-    "eyebrow": "Contact",
     "heading": "We're here to help",
     "body": "Write to the team that can help you best. We read every message and reply in English, Portuguese or Spanish.",
     "channelsHeading": "Who to write to",
@@ -987,9 +977,9 @@
       },
       "privacy": {
         "title": "Privacy and your data",
-        "body": "Your health data, cookies, or exercising your rights under the GDPR."
+        "body": "Your health data, cookies, or seeing, correcting or deleting your data."
       },
-      "legal": {
+      "partners": {
         "title": "Terms and partnerships",
         "body": "Our terms and agreements, and partnerships with clinics."
       },
@@ -1000,13 +990,12 @@
     },
     "helpHeading": "Looking for a quick answer?",
     "helpBody": "The help center explains booking, payments, joining a session and how we look after your data.",
-    "helpCta": "Open the help center"
+    "helpCta": "Find an answer"
   },
   "trust": {
     "index": {
       "title": "Trust and security — Eleva.care",
       "description": "Every document that explains how Eleva looks after your information, with the date each one last changed.",
-      "eyebrow": "Trust",
       "heading": "Trust and security",
       "lead": "Everything that explains how we look after your information, in one place. Each document shows the date it last changed.",
       "trustGroup": "How we protect your data",
@@ -1029,15 +1018,14 @@
     }
   },
   "notFound": {
-    "title": "We could not find that page",
-    "description": "The link may be old or the profile may no longer be listed. Browse verified experts or go back to the home page.",
+    "title": "We couldn't find that page",
+    "description": "The link may be old, or the page may have moved. These questions are a good place to start again.",
     "findExpert": "Find an expert",
     "home": "Go to home"
   },
   "credits": {
     "title": "Photo credits",
     "description": "The photographers whose work appears on Eleva.care.",
-    "eyebrow": "Thank you",
     "lead": "Some of the photos on Eleva.care come from Pexels. These are the photographers behind them.",
     "viewOnPexels": "View on Pexels",
     "pexels": "Pexels",
@@ -1046,29 +1034,27 @@
   "history": {
     "title": "Our story — Eleva.care",
     "description": "A letter from our founder, Patrícia Mota, about why Eleva Care exists.",
-    "eyebrow": "A letter from our founder",
-    "heading": "The story behind ",
-    "headingAccent": "Eleva Care",
-    "lead": "How a physiotherapist became a pioneer in evidence-based women's health.",
+    "heading": "Why I started Eleva",
+    "lead": "A letter from Patrícia Mota, physiotherapist and co-founder.",
     "author": "Patrícia Mota",
     "authorRole": "Founder, physiotherapist and PhD in biomechanics",
     "sections": [
       {
-        "title": "Hello!",
+        "title": "Where I started",
         "paragraphs": [
           "Hi! I'm Patrícia Mota, a physiotherapist, and I'd like to share with you how Eleva Care was born.",
           "Movement has been part of my life since I was a child: first through rhythmic gymnastics, then through synchronised swimming. When I became a physiotherapist, I worked mainly with musculoskeletal and orthopaedic conditions. That's when I faced a challenge: when my patients became pregnant, I didn't feel prepared to answer their questions. I'll admit it bothered me not to have clear answers for people who trusted me."
         ]
       },
       {
-        "title": "The academic journey",
+        "title": "What research taught me",
         "paragraphs": [
           "This feeling led me to pursue a PhD in Biomechanics with Professor Kari Bø, studying how abdominal muscles adapt during pregnancy and after childbirth. Meanwhile, I became a mother of three and personally experienced many of the issues I was researching.",
           "I realised something important: <b>although strong scientific evidence exists, there's a huge gap between the knowledge being produced and what actually reaches people</b>."
         ]
       },
       {
-        "title": "The problem I discovered",
+        "title": "The gap I kept seeing",
         "paragraphs": [
           "On one hand, we already have a lot of evidence about effective strategies for women's health, but this knowledge often remains trapped in scientific articles that are hard to access and understand for those outside the field. It takes time for information to be translated into clinical practice, and even longer to reach the general public.",
           "At the same time, we see countless promises on social media of quick fixes for complex women's health issues, from getting your pre-pregnancy body back in record time to miracle exercises for urinary incontinence. Too often these so-called solutions are clever marketing with no scientific foundation.",
@@ -1076,23 +1062,23 @@
         ]
       },
       {
-        "title": "The moment of inspiration",
+        "title": "Far from home",
         "paragraphs": [
           "While working on a research project in California with Jenny Bagwell, I missed my patients deeply. That distance made me think: why not create a way to deliver high-quality information and specialised care to women everywhere, regardless of where they live?",
-          "That's when Rodrigo, my husband, brought all these pieces together and created the Eleva Care platform. Maybe we're reinventing the wheel a little, after all."
+          "That's when Rodrigo, my husband, brought all these pieces together and built Eleva Care."
         ]
       },
       {
-        "title": "Our mission",
+        "title": "What we are building",
         "paragraphs": [
-          "We want to build a bridge between cutting-edge science and the people who need it, in a truly accessible way: world-class women's health care, available whenever and wherever it's needed.",
+          "We want to bring what science knows to the women who need it, in plain words: specialised women's health care, whenever and wherever you need it.",
           "Our vision is simple: a secure digital platform that connects any woman with independent, licensed women's health specialists, adapting to her time and location, not the other way around."
         ]
       },
       {
-        "title": "The team I'm proud of",
+        "title": "The people with us",
         "paragraphs": [
-          "When I shared this idea with colleagues I admire, the response was warm and immediate. Today we have a group of advisors who fill me with pride and gratitude. They are extraordinarily experienced professionals, true leaders in their fields.",
+          "When I shared this idea with colleagues I admire, the response was warm and immediate. Today we have a group of advisors who fill me with pride and gratitude, each a leader in their field.",
           "More than that, they're people I deeply care for, who have already contributed so much to what Eleva Care is today. Their generosity in sharing knowledge, experience and vision has been essential to our growth.",
           "At the same time, we're growing a network of independent professionals I trust completely: people who share the same values and the same passion for evidence-based care.",
           "Eleva Care is taking its first steps. We're learning and growing every day. If you connect with this vision, whether as a professional who wants to collaborate or as someone seeking evidence-based care, our door is open. We want every woman who reaches out to know she'll receive guidance grounded in the best available evidence and in the clinical experience of specialised professionals.",
@@ -1103,7 +1089,6 @@
     "signOff": "With dedication to science and genuine care,",
     "photoCaption": "Patrícia Mota and Rodrigo Barona, founders of Eleva Care",
     "cta": {
-      "eyebrow": "Ready for evidence-based care?",
       "heading": "Find an expert who understands your health journey",
       "action": "Find an expert"
     }

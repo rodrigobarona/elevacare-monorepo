@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { Radio, RadioGroup } from "react-aria-components"
 import {
+  CheckCircleIcon,
   MapPinIcon,
   MonitorIcon,
   PhoneIcon,
@@ -66,7 +67,7 @@ export function ModeCards({
           className={cn(
             "group/mode relative flex cursor-pointer flex-col gap-4 rounded-4xl bg-card p-5 text-left shadow-md ring-1 ring-foreground/5 transition-shadow",
             "data-focus-visible:ring-3 data-focus-visible:ring-ring/30",
-            "data-selected:ring-2 data-selected:ring-primary",
+            "data-selected:bg-primary/5 data-selected:ring-2 data-selected:ring-primary",
             "data-disabled:cursor-not-allowed data-disabled:opacity-60"
           )}
         >
@@ -74,7 +75,15 @@ export function ModeCards({
             <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <ModeIcon kind={mode.kind} />
             </span>
-            <PriceTag cents={mode.priceCents} locale={locale} />
+            <span className="flex items-center gap-2">
+              <PriceTag cents={mode.priceCents} locale={locale} />
+              {/* The chosen card says so by shape, not only by colour. */}
+              <CheckCircleIcon
+                aria-hidden
+                weight="fill"
+                className="hidden size-6 text-primary group-data-selected/mode:block"
+              />
+            </span>
           </div>
           <div className="space-y-1">
             <p className="font-heading text-base font-medium">{mode.title}</p>

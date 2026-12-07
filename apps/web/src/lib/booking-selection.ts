@@ -6,9 +6,14 @@ export type BookingSelectionQuery = {
   start?: string | string[]
 }
 
+/**
+ * What the profile already answered, carried into the booking funnel: the
+ * way to meet, and the time when one was picked ("See times" carries only
+ * the way to meet).
+ */
 export type BookingSelection = {
   modeId: string
-  start: string
+  start: string | null
 }
 
 function firstString(value: string | string[] | undefined): string {
@@ -23,14 +28,17 @@ export function sameSlotInstant(left: string, right: string): boolean {
   return Number.isFinite(leftMs) && leftMs === rightMs
 }
 
+/**
+ * The selection in a booking URL. Without a valid way to meet there is
+ * nothing to carry; an unreadable time is dropped, keeping the way to meet.
+ */
 export function parseBookingSelection(
   query: BookingSelectionQuery
 ): BookingSelection | null {
   const modeId = firstString(query.mode)
   const start = firstString(query.start)
   if (!MODE_ID_RE.test(modeId)) return null
-  if (!Number.isFinite(Date.parse(start))) return null
-  return { modeId, start }
+  return { modeId, start: Number.isFinite(Date.parse(start)) ? start : null }
 }
 
 export function bookingSelectionHref(
@@ -38,9 +46,7 @@ export function bookingSelectionHref(
   eventSlug: string,
   selection: BookingSelection
 ): string {
-  const params = new URLSearchParams({
-    mode: selection.modeId,
-    start: selection.start,
-  })
+  const params = new URLSearchParams({ mode: selection.modeId })
+  if (selection.start) params.set("start", selection.start)
   return `/${username}/${eventSlug}?${params.toString()}`
 }

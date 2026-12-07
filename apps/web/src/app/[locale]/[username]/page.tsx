@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react"
+import { cache, Suspense, type ReactNode } from "react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
@@ -32,12 +32,6 @@ import {
 } from "@eleva/ui/blocks/expert-portrait"
 import { Container, Section } from "@eleva/ui/blocks/section"
 import { zoneCity } from "@eleva/ui/lib/booking/slot-groups"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@eleva/ui/components/accordion"
 import { InfoPopover } from "@eleva/ui/components/info-popover"
 import { buttonVariants } from "@eleva/ui/components/button-variants"
 import { Heading } from "@eleva/ui/components/typography"
@@ -49,7 +43,9 @@ import {
 import {
   BookingCard,
   type BookingCardService,
+  type BookingCardWay,
 } from "@/components/profile/booking-card"
+import { MemberClose, RuledQuestions } from "@/components/marketing/parts"
 import { BioReveal } from "@/components/profile/bio-reveal"
 import { MobileBookBar } from "@/components/profile/mobile-book-bar"
 import { SharePageButton } from "@/components/profile/share-page-button"
@@ -73,7 +69,10 @@ import {
   getPublicExpert,
 } from "@/lib/public-api-server"
 import {
+  carriedModeId,
+  nextOpenSlot,
   pickServiceSlots,
+  serviceWays,
   type SessionMode,
   type UpcomingModeSlots,
 } from "@/lib/upcoming-slots"
@@ -155,18 +154,15 @@ export default async function ExpertProfilePage({ params }: Props) {
   const categories = expert.categorySlugs.filter(isMarketplaceCategory)
   const facts = profileFacts(expert, bookable, locale, t)
   const bio = pickBio(expert, locale)
-  const minPrice = lowestPrice(bookable)
-  const allFree = bookable.every((eventType) => {
-    const price = servicePrice(eventType)
-    return price.min === 0 && !price.varies
-  })
+  const barPrice = barPriceLabel(bookable, locale, t)
   const pageUrl = new URL(
     localePath(locale, `/${expert.username}`),
     resolveGatewayUrl()
   ).toString()
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // Room at the bottom for the phone's sticky booking bar.
+    <div className="flex min-h-dvh flex-col pb-28 lg:pb-0">
       <SiteHeader />
       <script
         type="application/ld+json"
@@ -178,20 +174,17 @@ export default async function ExpertProfilePage({ params }: Props) {
           ),
         }}
       />
-      <main className="flex-1 pb-28 lg:pb-0">
+      <main className="flex-1">
         {/* Hero: the expert's own front door, led by her portrait (Mindvalley,
             Future Pro, Insight Timer). On phones the portrait runs edge to
             edge with her name on its foot; without a photo the same frame
             holds a branded field and her initials (PROF-03). */}
-        <Section
-          spacing="compact"
-          className="bg-linear-to-b from-sand-50 to-background pt-0 max-sm:px-0 sm:pt-14 dark:from-teal-950/40"
-        >
+        <Section spacing="compact" className="pt-0 max-sm:px-0 sm:pt-14">
           <Container className="grid gap-6 sm:gap-10 lg:grid-cols-[minmax(0,500px)_minmax(0,1fr)] lg:items-center lg:gap-16 xl:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
             {/* Phones: the photo is capped (6:7, at most 64svh) but the
                 name and headline sit in flow, so a long headline grows the
                 frame instead of being clipped. */}
-            <div className="relative flex w-full flex-col justify-end overflow-hidden bg-muted max-sm:min-h-[min(116.667vw,64svh)] sm:mx-auto sm:aspect-[4/5] sm:max-w-md sm:rounded-4xl sm:shadow-2 lg:max-w-none">
+            <div className="relative flex w-full flex-col justify-end overflow-hidden bg-coral-100 max-sm:min-h-[min(116.667vw,64svh)] sm:mx-auto sm:aspect-[4/5] sm:max-w-md sm:rounded-3xl lg:max-w-none [&_img]:object-top">
               <div className="absolute inset-0">
                 {expert.avatarUrl ? (
                   <ExpertPortrait
@@ -234,7 +227,7 @@ export default async function ExpertProfilePage({ params }: Props) {
               <div className="flex flex-col gap-3">
                 <h1
                   data-testid="expert-profile-heading"
-                  className="font-display text-4xl leading-[1.05] font-medium tracking-tight text-balance max-sm:sr-only sm:text-6xl"
+                  className="font-display text-4xl leading-[1.05] font-medium tracking-tight text-balance max-sm:sr-only sm:text-5xl"
                 >
                   {name}
                 </h1>
@@ -244,6 +237,20 @@ export default async function ExpertProfilePage({ params }: Props) {
                   </p>
                 ) : null}
               </div>
+              {/* Desktop: when she is next free and the booking action sit
+                  beside her name, on the first screen (PROF-01). Phones get
+                  the same in the sticky bar. */}
+              {bookable.length > 0 ? (
+                <Suspense fallback={null}>
+                  <HeroNextFree
+                    locale={locale}
+                    username={expert.username}
+                    eventTypes={bookable}
+                    timeZone={geo.timeZone}
+                    t={t}
+                  />
+                </Suspense>
+              ) : null}
               {/* Proof sits right under who she is (PROF-01). */}
               <RegistrationProof
                 registration={expert.registration}
@@ -452,38 +459,42 @@ export default async function ExpertProfilePage({ params }: Props) {
                   <Heading id="with-eleva-heading" as="h2" size="title">
                     {t("withEleva.heading")}
                   </Heading>
-                  <Accordion allowsMultipleExpanded className="bg-card">
-                    {WITH_ELEVA_ITEMS.map((item) => (
-                      <AccordionItem key={item} id={item}>
-                        <AccordionTrigger className="min-h-11 text-base">
-                          {t(`withEleva.${item}.q`, { name })}
-                        </AccordionTrigger>
-                        <AccordionContent className="text-base text-pretty text-muted-foreground">
-                          {t(`withEleva.${item}.a`, { name })}
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
+                  <RuledQuestions
+                    size="compact"
+                    items={WITH_ELEVA_ITEMS.map((item) => ({
+                      id: item,
+                      q: t(`withEleva.${item}.q`, { name }),
+                      a: <p>{t(`withEleva.${item}.a`, { name })}</p>,
+                    }))}
+                  />
                 </section>
               ) : null}
             </div>
           </Container>
         </Section>
+        <MemberClose />
       </main>
       {bookable.length > 0 ? (
-        <MobileBookBar
-          priceLabel={
-            minPrice == null
-              ? null
-              : minPrice === 0
-                ? allFree
-                  ? t("free")
-                  : t("freeOption")
-                : t("fromPrice", { price: formatEur(minPrice, locale) })
+        // The bar shows at once; the next open time joins it when loaded.
+        <Suspense
+          fallback={
+            <MobileBookBar
+              priceLabel={barPrice}
+              nextLabel={null}
+              actionLabel={t("seeTimes")}
+              targetId="book"
+            />
           }
-          actionLabel={t("seeTimes")}
-          targetId="book"
-        />
+        >
+          <ProfileMobileBar
+            locale={locale}
+            username={expert.username}
+            eventTypes={bookable}
+            timeZone={geo.timeZone}
+            priceLabel={barPrice}
+            t={t}
+          />
+        </Suspense>
       ) : null}
       <SiteFooter />
     </div>
@@ -550,7 +561,7 @@ function ServiceCard({
   return (
     <li
       id={eventType.slug}
-      className="flex scroll-mt-24 flex-col gap-4 rounded-4xl border bg-card p-6 shadow-1 sm:p-7"
+      className="flex scroll-mt-24 flex-col gap-4 rounded-3xl border bg-card p-6 sm:p-7"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
@@ -611,29 +622,26 @@ function ServiceCard({
         </ul>
       ) : null}
       {moreIncluded.length > 0 || expect.length > 0 || questions.length > 0 ? (
-        <Accordion allowsMultipleExpanded className="rounded-2xl">
-          {moreIncluded.length > 0 ? (
-            <ServiceDetail
-              id="included"
-              label={t("services.seeAllIncluded", { count: included.length })}
-              items={moreIncluded}
-            />
-          ) : null}
-          {expect.length > 0 ? (
-            <ServiceDetail
-              id="expect"
-              label={t("services.whatToExpect")}
-              items={expect}
-            />
-          ) : null}
-          {questions.length > 0 ? (
-            <ServiceDetail
-              id="questions"
-              label={t("services.questions")}
-              items={questions}
-            />
-          ) : null}
-        </Accordion>
+        <RuledQuestions
+          size="inline"
+          items={[
+            ...(moreIncluded.length > 0
+              ? [
+                  serviceDetail(
+                    "included",
+                    t("services.seeAllIncluded", { count: included.length }),
+                    moreIncluded
+                  ),
+                ]
+              : []),
+            ...(expect.length > 0
+              ? [serviceDetail("expect", t("services.whatToExpect"), expect)]
+              : []),
+            ...(questions.length > 0
+              ? [serviceDetail("questions", t("services.questions"), questions)]
+              : []),
+          ]}
+        />
       ) : null}
       <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -658,32 +666,24 @@ function ServiceCard({
   )
 }
 
-function ServiceDetail({
-  id,
-  label,
-  items,
-}: {
-  id: string
-  label: string
-  items: string[]
-}) {
-  return (
-    <AccordionItem id={id}>
-      <AccordionTrigger className="min-h-11">{label}</AccordionTrigger>
-      <AccordionContent>
-        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
-          {items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </AccordionContent>
-    </AccordionItem>
-  )
+/** A disclosure in a service card: its label and a bulleted list. */
+function serviceDetail(id: string, label: string, items: string[]) {
+  return {
+    id,
+    q: label,
+    a: (
+      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    ),
+  }
 }
 
 function BookingCardSkeleton() {
   return (
-    <div className="flex flex-col gap-3 rounded-4xl border bg-card p-6">
+    <div className="flex flex-col gap-3 rounded-3xl border bg-card p-6">
       <div className="h-7 w-40 animate-pulse rounded-full bg-muted" />
       {[0, 1, 2].map((row) => (
         <div key={row} className="h-11 animate-pulse rounded-2xl bg-muted" />
@@ -692,26 +692,23 @@ function BookingCardSkeleton() {
   )
 }
 
-async function ProfileBookingCard({
-  locale,
-  username,
-  eventTypes,
-  timeZone,
-  t,
-}: {
-  locale: Locale
-  username: string
-  eventTypes: PublicEventType[]
-  timeZone: string
-  t: ProfileT
-}) {
-  // Hour-aligned so the API's calendar busy cache key repeats across renders.
-  const from = new Date()
-  from.setUTCMinutes(0, 0, 0)
-  const to = new Date(from.getTime() + 14 * DAY_MS)
-  const api = await createServerPublicApiClient()
-  const modeSlots: (UpcomingModeSlots & { failed: boolean })[] =
-    await Promise.all(
+/**
+ * Open times for the next two weeks, per service and way to meet. Cached
+ * for the render: the booking card, the hero line and the phone bar share
+ * one set of requests.
+ */
+const loadModeSlots = cache(
+  async (
+    username: string,
+    eventTypes: PublicEventType[],
+    timeZone: string
+  ): Promise<(UpcomingModeSlots & { failed: boolean })[]> => {
+    // Hour-aligned so the API's calendar busy cache key repeats across renders.
+    const from = new Date()
+    from.setUTCMinutes(0, 0, 0)
+    const to = new Date(from.getTime() + 14 * DAY_MS)
+    const api = await createServerPublicApiClient()
+    return Promise.all(
       eventTypes.flatMap((eventType) =>
         eventType.modes.map(async (mode) => {
           const query = {
@@ -738,6 +735,99 @@ async function ProfileBookingCard({
         })
       )
     )
+  }
+)
+
+/** "Tue, 17 Nov, 14:00" in the member's zone. */
+function nextTimeLabel(start: string, locale: Locale, timeZone: string) {
+  return new Intl.DateTimeFormat(intlLocales[locale], {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(start))
+}
+
+type SlotsProps = {
+  locale: Locale
+  username: string
+  eventTypes: PublicEventType[]
+  timeZone: string
+  t: ProfileT
+}
+
+/** Desktop hero: when she is next free, and the way to the times. */
+async function HeroNextFree({
+  locale,
+  username,
+  eventTypes,
+  timeZone,
+  t,
+}: SlotsProps) {
+  const next = nextOpenSlot(await loadModeSlots(username, eventTypes, timeZone))
+  return (
+    <div
+      data-testid="profile-next-free"
+      className="hidden flex-wrap items-center gap-x-5 gap-y-3 lg:flex"
+    >
+      <a
+        href="#book"
+        className={cn(
+          buttonVariants({ size: "lg" }),
+          "min-h-11 rounded-full px-6"
+        )}
+      >
+        {t("seeTimes")}
+      </a>
+      {next ? (
+        <p className="text-[0.9375rem]">
+          <span className="text-muted-foreground">{t("nextFree")} </span>
+          <span className="font-medium">
+            {nextTimeLabel(next.start, locale, timeZone)}
+          </span>
+          <span className="text-muted-foreground">
+            {" · "}
+            {t(`modeChips.${next.mode}`)}
+          </span>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** Phone bar: price, the next open time and "See times". */
+async function ProfileMobileBar({
+  priceLabel,
+  ...props
+}: SlotsProps & { priceLabel: string | null }) {
+  const { locale, username, eventTypes, timeZone, t } = props
+  const next = nextOpenSlot(await loadModeSlots(username, eventTypes, timeZone))
+  return (
+    <MobileBookBar
+      priceLabel={priceLabel}
+      nextLabel={
+        next
+          ? t("nextShort", {
+              when: nextTimeLabel(next.start, locale, timeZone),
+            })
+          : null
+      }
+      actionLabel={t("seeTimes")}
+      targetId="book"
+    />
+  )
+}
+
+async function ProfileBookingCard({
+  locale,
+  username,
+  eventTypes,
+  timeZone,
+  t,
+}: SlotsProps) {
+  const modeSlots = await loadModeSlots(username, eventTypes, timeZone)
 
   // A service is incomplete when any way to meet failed to load. The card
   // still lists the times that did load; with none, it says loading failed
@@ -779,7 +869,6 @@ async function ProfileBookingCard({
   const services: BookingCardService[] = eventTypes.map((eventType) => {
     const title = pickLocalizedText(eventType.title, locale)
     const price = servicePrice(eventType)
-    const slots = pickServiceSlots(modeSlots, eventType.slug)
     // Two places can offer the same time: name the place on each time so
     // the buttons are told apart by sight, not only by screen readers.
     const places = eventType.modes.flatMap((mode) =>
@@ -788,34 +877,52 @@ async function ProfileBookingCard({
         : []
     )
     const placeByMode = places.length > 1 ? new Map(places) : null
-    const days = new Map<string, BookingCardService["days"][number]>()
-    for (const slot of slots) {
-      const date = new Date(slot.start)
-      const key = dayKey.format(date)
-      const time = timeLabel.format(date)
-      const mode = t(`modeChips.${slot.mode}`)
-      const day = days.get(key) ?? {
-        key,
-        label: dayLabel.format(date),
-        slots: [],
-      }
-      day.slots.push({
-        href: bookingSelectionHref(username, eventType.slug, {
-          modeId: slot.modeId,
+    const seeAllHref = `/${username}/${eventType.slug}`
+    const ways = serviceWays(eventType.modes).map((way) => {
+      const days = new Map<string, BookingCardWay["days"][number]>()
+      for (const slot of pickServiceSlots(modeSlots, eventType.slug, way)) {
+        const date = new Date(slot.start)
+        const key = dayKey.format(date)
+        const time = timeLabel.format(date)
+        const modeName = t(`modeChips.${slot.mode}`)
+        const day = days.get(key) ?? {
+          key,
+          label: dayLabel.format(date),
+          slots: [],
+        }
+        day.slots.push({
+          href: bookingSelectionHref(username, eventType.slug, {
+            modeId: slot.modeId,
+            start: slot.start,
+          }),
+          time,
+          place: placeByMode?.get(slot.modeId) ?? null,
           start: slot.start,
-        }),
-        time,
-        mode: slot.mode,
-        place: placeByMode?.get(slot.modeId) ?? null,
-        start: slot.start,
-        ariaLabel: t("bookSlot", {
-          offer: title,
-          when: `${longDay.format(date)}, ${time}`,
-          mode: slot.locationLabel ? `${mode}, ${slot.locationLabel}` : mode,
-        }),
-      })
-      days.set(key, day)
-    }
+          ariaLabel: t("bookSlot", {
+            offer: title,
+            when: `${longDay.format(date)}, ${time}`,
+            mode: slot.locationLabel
+              ? `${modeName}, ${slot.locationLabel}`
+              : modeName,
+          }),
+        })
+        days.set(key, day)
+      }
+      // "See all times" opens the booking on this way to meet, so it is
+      // not asked again.
+      const modeId = carriedModeId(eventType.modes, way)
+      return {
+        mode: way,
+        label: t(`modeChips.${way}`),
+        days: [...days.values()],
+        seeAllHref: modeId
+          ? bookingSelectionHref(username, eventType.slug, {
+              modeId,
+              start: null,
+            })
+          : seeAllHref,
+      }
+    })
     return {
       slug: eventType.slug,
       title,
@@ -833,9 +940,8 @@ async function ProfileBookingCard({
           ? null
           : freeCancellationLine(eventType.cancellationPolicy, t),
       loadFailed: serviceFailed.get(eventType.slug) === true,
-      seeAllHref: `/${username}/${eventType.slug}`,
-      days: [...days.values()],
-      showModes: new Set(eventType.modes.map((mode) => mode.mode)).size > 1,
+      seeAllHref,
+      ways,
     }
   })
 
@@ -845,6 +951,7 @@ async function ProfileBookingCard({
       labels={{
         heading: t("card.heading"),
         chooseService: t("card.chooseService"),
+        howToMeet: t("card.howToMeet"),
         timesIn: t("card.timesIn", { city: zoneName }),
         full: t("card.full"),
         loadFailed: t("card.loadFailed"),
@@ -902,9 +1009,23 @@ function servicePrice(eventType: PublicEventType): {
   return { min, varies: prices.some((price) => price !== min) }
 }
 
-function lowestPrice(eventTypes: PublicEventType[]): number | null {
-  const prices = eventTypes.map((eventType) => servicePrice(eventType).min)
-  return prices.length > 0 ? Math.min(...prices) : null
+/**
+ * The phone bar's price: the lowest paid price ("From €60"), so a free
+ * intro call does not hide what a session costs; "Free" when nothing is
+ * paid.
+ */
+function barPriceLabel(
+  eventTypes: PublicEventType[],
+  locale: Locale,
+  t: ProfileT
+): string | null {
+  const prices = eventTypes.flatMap((eventType) =>
+    eventType.modes.map((mode) => mode.priceCents)
+  )
+  if (prices.length === 0) return null
+  const paid = prices.filter((price) => price > 0)
+  if (paid.length === 0) return t("free")
+  return t("fromPrice", { price: formatEur(Math.min(...paid), locale) })
 }
 
 /**
@@ -1221,7 +1342,7 @@ async function NotBookableYet({
   return (
     <section
       aria-labelledby="not-bookable-heading"
-      className="flex max-w-4xl flex-col gap-5 rounded-4xl bg-muted/50 p-6 sm:p-8"
+      className="flex max-w-4xl flex-col gap-5 rounded-3xl bg-muted/50 p-6 sm:p-8"
       data-testid="not-bookable"
     >
       <div className="flex flex-col gap-2">
@@ -1240,9 +1361,9 @@ async function NotBookableYet({
               <li key={other.username}>
                 <Link
                   href={`/${other.username}`}
-                  className="group flex items-center gap-3 rounded-3xl bg-card p-3 shadow-1 transition-shadow hover:shadow-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none sm:flex-col sm:items-start"
+                  className="group flex items-center gap-3 rounded-3xl border bg-card p-3 transition-colors hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none sm:flex-col sm:items-start"
                 >
-                  <span className="relative block size-16 shrink-0 overflow-hidden rounded-2xl bg-muted sm:aspect-[4/5] sm:h-auto sm:w-full">
+                  <span className="relative block size-16 shrink-0 overflow-hidden rounded-xl bg-coral-100 sm:aspect-[18/19] sm:h-auto sm:w-full [&_img]:object-top">
                     <ExpertPortrait
                       displayName={other.displayName}
                       avatarUrl={other.avatarUrl}

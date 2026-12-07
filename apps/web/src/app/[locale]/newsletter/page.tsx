@@ -30,7 +30,6 @@ export default async function NewsletterPage({ params }: Props) {
 
   return (
     <PillarPage
-      eyebrow={t("eyebrow")}
       heading={t("heading")}
       body={t("body")}
       primaryCta={{
@@ -38,6 +37,7 @@ export default async function NewsletterPage({ params }: Props) {
         label: t("cta"),
         external: true,
       }}
+      note={t("note")}
       embed={
         embedUrl
           ? { title: t("embedTitle"), src: embedUrl, provider: "Beehiiv" }

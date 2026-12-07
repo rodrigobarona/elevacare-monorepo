@@ -70,7 +70,7 @@ export default async function TrustPage({ params }: Props) {
       return (
         <div className="flex min-h-dvh flex-col">
           <SiteHeader />
-          <main className="flex-1 px-6 py-16">
+          <main className="flex-1 px-4 py-16 sm:px-6">
             <LongformLayout
               title={doc.frontmatter.title}
               description={
@@ -93,7 +93,7 @@ export default async function TrustPage({ params }: Props) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1 px-6 py-16">
+      <main className="flex-1 px-4 py-16 sm:px-6">
         <article className="mx-auto max-w-3xl">
           <h1 className="text-3xl font-bold tracking-tight">
             {t(`pages.${slug}.heading`)}

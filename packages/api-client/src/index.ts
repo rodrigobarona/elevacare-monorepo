@@ -2715,6 +2715,8 @@ export const ListPublicExpertsQuerySchema = z
       .optional(),
     minPrice: z.coerce.number().int().min(0).max(100_000_000).optional(),
     maxPrice: z.coerce.number().int().min(0).max(100_000_000).optional(),
+    /** Only experts with a bookable service offered this way. */
+    mode: z.enum(["online", "in_person", "phone"]).optional(),
     sort: z.enum(["relevance", "price", "rating"]).optional(),
     cursor: z.string().min(1).max(200).optional(),
   })
@@ -2738,6 +2740,11 @@ export const PublicExpertCardSchema = z.object({
   serviceCountries: z.array(z.string()),
   categorySlugs: z.array(z.string()),
   minPriceCents: z.number().int().nullable(),
+  /** Ways to meet across bookable services, video first. */
+  modes: z.array(z.enum(["online", "in_person", "phone"])),
+  /** Shortest and longest bookable session, in minutes. */
+  minDurationMinutes: z.number().int().positive().nullable(),
+  maxDurationMinutes: z.number().int().positive().nullable(),
   topExpertActive: z.boolean(),
 })
 
@@ -4098,6 +4105,7 @@ export function createApiClient(options: ApiClientOptions) {
         const params = new URLSearchParams()
         if (query.category) params.set("category", query.category)
         if (query.language) params.set("language", query.language)
+        if (query.mode) params.set("mode", query.mode)
         if (query.minPrice != null)
           params.set("minPrice", String(query.minPrice))
         if (query.maxPrice != null)

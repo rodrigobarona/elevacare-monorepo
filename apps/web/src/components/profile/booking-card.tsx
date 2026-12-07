@@ -8,6 +8,7 @@ import {
   VideoCameraIcon,
 } from "@eleva/icons"
 import { ChoiceRows } from "@eleva/ui/components/booking/choice-rows"
+import { SegmentedControl } from "@eleva/ui/components/segmented-control"
 import { cn } from "@eleva/ui/lib/utils"
 import { Link } from "@/i18n/navigation"
 import type { SessionMode } from "@/lib/upcoming-slots"
@@ -23,10 +24,19 @@ export type BookingCardSlot = {
   time: string
   /** "Book First visit on Monday 9 November at 09:00, video call". */
   ariaLabel: string
-  mode: SessionMode
   /** Place name, set only when the service is offered in several places. */
   place: string | null
   start: string
+}
+
+/** One way to meet for a service, with its own open times. */
+export type BookingCardWay = {
+  mode: SessionMode
+  label: string
+  /** Slots grouped by local day, soonest first; each time once. */
+  days: { key: string; label: string; slots: BookingCardSlot[] }[]
+  /** The full calendar, opened on this way to meet when it is one option. */
+  seeAllHref: string
 }
 
 export type BookingCardService = {
@@ -35,11 +45,10 @@ export type BookingCardService = {
   /** "60 min · €60 total". */
   meta: string
   policy: string | null
+  /** The full calendar when no way to meet is chosen yet. */
   seeAllHref: string
-  /** Slots grouped by local day, soonest first. */
-  days: { key: string; label: string; slots: BookingCardSlot[] }[]
-  /** Several ways to meet: each time shows its mode icon. */
-  showModes: boolean
+  /** Ways to meet, in the order the card offers them. */
+  ways: BookingCardWay[]
   /**
    * Some times could not be loaded. With no times shown, the card says so
    * instead of saying the calendar is full.
@@ -49,7 +58,8 @@ export type BookingCardService = {
 
 /**
  * The profile's booking card. Every service's times are rendered on the
- * server; picking a service only swaps which list is shown.
+ * server. The member picks the service, then how to meet, then a time: each
+ * time shows once, and the choice travels into the booking.
  */
 export function BookingCard({
   services,
@@ -59,6 +69,7 @@ export function BookingCard({
   labels: {
     heading: string
     chooseService: string
+    howToMeet: string
     timesIn: string
     full: string
     loadFailed: string
@@ -68,16 +79,23 @@ export function BookingCard({
   }
 }) {
   const [selected, setSelected] = useState(services[0]?.slug ?? "")
+  const [modeBySlug, setModeBySlug] = useState<Record<string, string>>({})
   const headingId = useId()
   const serviceLabelId = useId()
+  const modeLabelId = useId()
   const service = services.find((item) => item.slug === selected) ?? services[0]
   if (!service) return null
-  const hasSlots = service.days.length > 0
+  const way =
+    service.ways.find((item) => item.mode === modeBySlug[service.slug]) ??
+    service.ways[0]
+  const days = way?.days ?? []
+  const hasSlots = days.length > 0
+  const seeAllHref = way?.seeAllHref ?? service.seeAllHref
 
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-5 rounded-4xl border bg-card p-6 shadow-2"
+      className="flex flex-col gap-5 rounded-3xl border bg-card p-6"
     >
       <h2
         id={headingId}
@@ -110,45 +128,67 @@ export function BookingCard({
         </div>
       )}
 
+      {/* How to meet comes before the time (PROF-05): one segment per way,
+          then each time once. */}
+      {service.ways.length > 1 && way ? (
+        <div className="flex flex-col gap-2">
+          <p id={modeLabelId} className="text-sm text-muted-foreground">
+            {labels.howToMeet}
+          </p>
+          <SegmentedControl
+            labelledBy={modeLabelId}
+            selectedKey={way.mode}
+            onSelectionChange={(mode) =>
+              setModeBySlug((current) => ({ ...current, [service.slug]: mode }))
+            }
+            items={service.ways.map((item) => {
+              const Icon = MODE_ICONS[item.mode]
+              return {
+                id: item.mode,
+                textValue: item.label,
+                label: (
+                  <>
+                    <Icon aria-hidden className="size-4 shrink-0" />
+                    {item.label}
+                  </>
+                ),
+              }
+            })}
+          />
+        </div>
+      ) : null}
+
       {hasSlots ? (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">{labels.timesIn}</p>
-          {service.days.map((day) => (
+          {days.map((day) => (
             <div key={day.key} className="flex flex-col gap-2">
               <p className="text-sm font-medium">{day.label}</p>
               <ul className="grid grid-cols-3 gap-2">
-                {day.slots.map((slot) => {
-                  const Icon = MODE_ICONS[slot.mode]
-                  return (
-                    <li key={slot.href}>
-                      <Link
-                        href={slot.href}
-                        data-testid="profile-upcoming-slot"
-                        data-event-slug={service.slug}
-                        aria-label={slot.ariaLabel}
-                        className={cn(
-                          "flex min-h-11 flex-col items-center justify-center border border-input-border bg-background px-2 text-sm font-medium tabular-nums transition-colors hover:border-primary hover:bg-teal-50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:hover:bg-teal-950",
-                          slot.place ? "rounded-2xl py-1" : "rounded-full"
-                        )}
-                      >
-                        <span className="flex items-center gap-1.5">
-                          {service.showModes ? (
-                            <Icon aria-hidden className="size-3.5 shrink-0" />
-                          ) : null}
-                          {slot.time}
+                {day.slots.map((slot) => (
+                  <li key={slot.href}>
+                    <Link
+                      href={slot.href}
+                      data-testid="profile-upcoming-slot"
+                      data-event-slug={service.slug}
+                      aria-label={slot.ariaLabel}
+                      className={cn(
+                        "flex min-h-11 flex-col items-center justify-center border border-input-border bg-background px-2 text-sm font-medium tabular-nums transition-colors hover:border-primary hover:bg-teal-50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:hover:bg-teal-950",
+                        slot.place ? "rounded-2xl py-1" : "rounded-full"
+                      )}
+                    >
+                      {slot.time}
+                      {slot.place ? (
+                        <span
+                          aria-hidden
+                          className="max-w-full truncate text-xs font-normal text-muted-foreground"
+                        >
+                          {slot.place}
                         </span>
-                        {slot.place ? (
-                          <span
-                            aria-hidden
-                            className="max-w-full truncate text-xs font-normal text-muted-foreground"
-                          >
-                            {slot.place}
-                          </span>
-                        ) : null}
-                      </Link>
-                    </li>
-                  )
-                })}
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
           ))}
@@ -160,7 +200,8 @@ export function BookingCard({
       )}
 
       <Link
-        href={service.seeAllHref}
+        href={seeAllHref}
+        data-testid="profile-see-all-times"
         className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary underline underline-offset-4"
       >
         {hasSlots || service.loadFailed ? labels.seeAll : labels.laterDates}

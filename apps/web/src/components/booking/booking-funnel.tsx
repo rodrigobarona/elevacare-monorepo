@@ -293,13 +293,13 @@ export function BookingFunnel({
   const skipMeet =
     Boolean(pinnedModeId) ||
     shouldSkipMeetStep(modes, { memberCountry: country, language }) != null
-  const skipToDetails = Boolean(initialSlot && (pinnedModeId ?? initialModeId))
   const backInput = { pinnedModeId, skipToWhen: skipMeet }
   const [step, setStep] = useState<FunnelStep>(() =>
     initialFunnelStep({
       pinnedModeId,
-      skipToWhen: skipMeet || Boolean(initialModeId),
-      skipToDetails,
+      skipToWhen: skipMeet,
+      carriedModeId: initialModeId,
+      hasCarriedSlot: initialSlot != null,
     })
   )
   const { setLanguageLocked } = useBookingChrome()
@@ -634,8 +634,17 @@ export function BookingFunnel({
     holdActive &&
     !paymentInFlight &&
     new Date(reservation.expiresAt).getTime() - nowMs <= HOLD_WARNING_MS
+  // Before a way to meet is chosen, the summary shows the lowest price,
+  // as "from" when the ways cost differently.
+  const modePrices = modes.map((mode) => mode.priceCents)
+  const priceFrom =
+    specialPriceCents == null &&
+    selectedMode == null &&
+    new Set(modePrices).size > 1
   const priceCents =
-    specialPriceCents ?? selectedMode?.priceCents ?? modes[0]?.priceCents ?? 0
+    specialPriceCents ??
+    selectedMode?.priceCents ??
+    (modePrices.length > 0 ? Math.min(...modePrices) : 0)
   const extraCountries = useMemo(
     () => modes.flatMap((mode) => mode.countryScopeCodes),
     [modes]
@@ -675,11 +684,7 @@ export function BookingFunnel({
     : ""
 
   const policyCopy = describeCancellationPolicy(cancellationPolicy, locale)
-  const isFree =
-    (specialPriceCents ??
-      selectedMode?.priceCents ??
-      modes[0]?.priceCents ??
-      0) === 0
+  const isFree = !priceFrom && priceCents === 0
   const deadlineFormat = new Intl.DateTimeFormat(
     dateLocale,
     shortDateTime(timeZone)
@@ -890,7 +895,7 @@ export function BookingFunnel({
     ...(skipMeet ? [] : (["meet"] as const)),
     "when",
     "details",
-    ...(priceCents > 0 ? (["pay"] as const) : []),
+    ...(priceFrom || priceCents > 0 ? (["pay"] as const) : []),
   ]
   const stepIndex = flowSteps.indexOf(step)
   const expertMedia = (
@@ -1087,6 +1092,9 @@ export function BookingFunnel({
         specialPrice={specialPriceCents != null}
         specialPriceLabel={t("link.specialPrice")}
         freeLabel={t("summary.free")}
+        priceFromLabel={
+          priceFrom ? (price) => t("summary.fromPrice", { price }) : undefined
+        }
         whenAction={
           onDetails && slot ? (
             <button
@@ -1121,7 +1129,9 @@ export function BookingFunnel({
             : undefined
         }
         media={expertMedia}
-        footerOnPhones={onPay}
+        // Phones keep the cancellation line in view on the first step and
+        // when paying (CHK-01).
+        footerOnPhones={onPay || step === "meet"}
         compactOnPhones={step === "when"}
         footer={
           onPay && !holdExpired ? (
@@ -1149,7 +1159,8 @@ export function BookingFunnel({
             // nothing to refund.
             t("policy.free")
           ) : (
-            policyCopy.lines[0]
+            // Dated once a time is known.
+            (policyDeadlines?.[0] ?? policyCopy.lines[0])
           )
         }
       />
@@ -1173,7 +1184,7 @@ export function BookingFunnel({
         ) : null}
 
         {step === "meet" ? (
-          <div className="mt-8 space-y-8">
+          <div className="mt-8 space-y-8 max-sm:pb-24">
             <StepHeader
               title={t("meet.heading")}
               sub={t("meet.sub")}
@@ -1225,13 +1236,23 @@ export function BookingFunnel({
               alternativeHint={t("meet.alternativeHint")}
               durationLabel={(minutes) => t("meet.duration", { minutes })}
             />
-            <Button
-              data-testid="booking-continue-meet"
-              isDisabled={!selectedMode}
-              onPress={() => setStep("when")}
+            {/* Phones: the step's one action stays in reach, fixed to the
+                bottom; until a way is chosen it says what is missing. */}
+            <div
+              data-testid="booking-meet-bar"
+              className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-40 max-sm:border-t max-sm:bg-background max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:shadow-3 max-sm:[&>*]:w-full"
             >
-              {t("meet.continue")}
-            </Button>
+              <Button
+                data-testid="booking-continue-meet"
+                size="lg"
+                // Disabled reads as an instruction, so it stays legible.
+                className="h-auto min-h-12 rounded-full px-6 py-2.5 text-base font-semibold whitespace-normal disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 data-disabled:bg-muted data-disabled:text-muted-foreground data-disabled:opacity-100"
+                isDisabled={!selectedMode}
+                onPress={() => setStep("when")}
+              >
+                {selectedMode ? t("meet.continue") : t("meet.chooseToContinue")}
+              </Button>
+            </div>
           </div>
         ) : null}
 
