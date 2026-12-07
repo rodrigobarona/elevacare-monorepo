@@ -135,7 +135,7 @@ export default async function BecomeExpertPage({ params }: Props) {
                   className={cn(
                     "grid min-h-11 place-content-center rounded-xl text-sm font-medium",
                     day === "wed"
-                      ? "bg-neutral-950/10 text-neutral-600"
+                      ? "bg-neutral-950/10 text-neutral-800"
                       : "bg-white text-neutral-950"
                   )}
                 >
