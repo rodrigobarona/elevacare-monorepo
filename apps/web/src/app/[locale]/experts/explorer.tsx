@@ -4,47 +4,40 @@ import {
   ApiClientError,
   type ListPublicExpertsResponse,
 } from "@eleva/api-client"
-import {
-  ArrowRightIcon,
-  CaretDownIcon,
-  ShieldCheckIcon,
-  XIcon,
-} from "@eleva/icons"
+import { ArrowRightIcon, ShieldCheckIcon, XIcon } from "@eleva/icons"
 import { CtaBand } from "@eleva/ui/blocks/cta-band"
-import { ExpertCard } from "@eleva/ui/blocks/expert-card"
 import { Container, Section, SectionHeader } from "@eleva/ui/blocks/section"
 import { buttonVariants } from "@eleva/ui/components/button-variants"
 import { EmptyState } from "@eleva/ui/components/empty-state"
 import { cn } from "@eleva/ui/lib/utils"
-import { ExpertPortrait } from "@eleva/ui/blocks/expert-portrait"
+import { DirectoryExpertCard } from "@/components/directory-expert-card"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { Link } from "@/i18n/navigation"
-import { formatEur } from "@/lib/format-eur"
-import { localePath } from "@/lib/hreflang"
 import {
-  isMarketplaceCategory,
-  MARKETPLACE_CATEGORY_SLUGS,
-} from "@/lib/marketplace-categories"
+  DIRECTORY_LANGUAGES,
+  DIRECTORY_MODES,
+  DIRECTORY_SORTS,
+  directoryHref,
+  parseDirectoryFilters,
+} from "@/lib/directory-filters"
+import { MARKETPLACE_CATEGORY_SLUGS } from "@/lib/marketplace-categories"
 import { createServerPublicApiClient } from "@/lib/public-api-server"
+import { DirectoryFilters } from "./directory-filters"
 
 export type ExplorerSearch = {
   language?: string
+  mode?: string
   sort?: string
   cursor?: string
 }
 
-const LANGUAGES = ["pt", "en", "es"] as const
-const SORTS = ["relevance", "price", "rating"] as const
-
 /**
  * Below this many listed experts the directory is a short, curated list:
- * no language or sort controls (spec rev 2.2 §1). Deep links keep working.
+ * language and how-you-meet filters, but no sort control (spec rev 2.2 §1).
+ * Deep links keep working.
  */
-const DIRECTORY_FILTERS_MIN_EXPERTS = 12
-
-const SELECT_CLASS =
-  "h-10 w-full appearance-none rounded-full border border-input-border bg-background py-2 pr-9 pl-4 text-sm shadow-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+const DIRECTORY_SORT_MIN_EXPERTS = 12
 
 export async function Explorer({
   locale,
@@ -56,12 +49,11 @@ export async function Explorer({
   search: ExplorerSearch
 }) {
   const t = await getTranslations("experts")
-  const language = LANGUAGES.find((item) => item === search.language)
-  const sort = SORTS.find((item) => item === search.sort)
+  const { language, mode, sort } = parseDirectoryFilters(search)
   // Server render: forward the visitor IP so each visitor gets their own
   // rate-limit bucket instead of sharing the server egress IP.
   const api = await createServerPublicApiClient()
-  const isNarrowed = Boolean(category || language || search.cursor)
+  const isNarrowed = Boolean(category || language || mode || search.cursor)
 
   let experts: ListPublicExpertsResponse["experts"] = []
   let nextCursor: string | null = null
@@ -78,6 +70,7 @@ export async function Explorer({
       api.public.listExperts({
         ...(category ? { category } : {}),
         ...(language ? { language } : {}),
+        ...(mode ? { mode } : {}),
         ...(sort ? { sort } : {}),
         ...(search.cursor ? { cursor: search.cursor } : {}),
       }),
@@ -95,20 +88,9 @@ export async function Explorer({
     }
   }
 
-  const list = new Intl.ListFormat(locale, { type: "conjunction" })
   const basePath = category ? `/experts/${category}` : "/experts"
-  const filterHref = (next: ExplorerSearch) => {
-    const params = new URLSearchParams()
-    const nextLanguage = next.language ?? language
-    const nextSort = next.sort ?? sort
-    if (nextLanguage) params.set("language", nextLanguage)
-    if (nextSort) params.set("sort", nextSort)
-    if (next.cursor) params.set("cursor", next.cursor)
-    const qs = params.toString()
-    return qs ? `${basePath}?${qs}` : basePath
-  }
-  const categoryLabel = (slug: string) =>
-    isMarketplaceCategory(slug) ? t(`categories.${slug}`) : null
+  const filters = { language, mode, sort }
+  const hasFilter = Boolean(language || mode)
 
   // A directory that spans several pages (or could not be loaded) is not a
   // short curated list: every control and every area chip is offered, since
@@ -118,8 +100,52 @@ export async function Explorer({
     !filterError &&
     (directory == null ||
       directory.nextCursor != null ||
-      directory.experts.length >= DIRECTORY_FILTERS_MIN_EXPERTS)
-  const showFilters = isLargeOrUnknown
+      directory.experts.length >= DIRECTORY_SORT_MIN_EXPERTS)
+  const showSort = isLargeOrUnknown
+  // Language and how you meet are offered once there is a choice to make.
+  const showFilters =
+    !loadError &&
+    !filterError &&
+    (hasFilter || directory == null || directory.experts.length > 1)
+  // The sheet counts matches itself when the whole directory is known.
+  const facets =
+    directory && directory.nextCursor == null
+      ? directory.experts.map((expert) => ({
+          languages: expert.languages,
+          modes: expert.modes,
+          categorySlugs: expert.categorySlugs,
+        }))
+      : null
+  // Each active filter, with the link that removes only it.
+  const activeFilters = [
+    ...(category
+      ? [
+          {
+            id: "category",
+            label: t(`categories.${category}`),
+            href: directoryHref("/experts", filters),
+          },
+        ]
+      : []),
+    ...(language
+      ? [
+          {
+            id: "language",
+            label: t("speaksShort", { language: t(`languages.${language}`) }),
+            href: directoryHref(basePath, { ...filters, language: undefined }),
+          },
+        ]
+      : []),
+    ...(mode
+      ? [
+          {
+            id: "mode",
+            label: t("meetsBy", { way: t(`card.ways.${mode}`) }),
+            href: directoryHref(basePath, { ...filters, mode: undefined }),
+          },
+        ]
+      : []),
+  ]
   const listedAreas = new Set(
     (directory?.experts ?? []).flatMap((expert) => expert.categorySlugs)
   )
@@ -151,14 +177,17 @@ export async function Explorer({
               <nav aria-label={t("categoriesLabel")}>
                 <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
                   <li>
-                    <CategoryChip href="/experts" isActive={!category}>
+                    <CategoryChip
+                      href={directoryHref("/experts", filters)}
+                      isActive={!category}
+                    >
                       {t("allCategories")}
                     </CategoryChip>
                   </li>
                   {areaSlugs.map((slug) => (
                     <li key={slug}>
                       <CategoryChip
-                        href={`/experts/${slug}`}
+                        href={directoryHref(`/experts/${slug}`, filters)}
                         isActive={category === slug}
                       >
                         {t(`categories.${slug}`)}
@@ -170,75 +199,49 @@ export async function Explorer({
             ) : null}
 
             {showFilters ? (
-              <form
-                className="flex flex-wrap items-end gap-3 rounded-3xl border bg-muted/50 p-4"
-                action={localePath(locale, basePath)}
-              >
-                <FilterSelect
-                  label={t("filters.language")}
-                  name="language"
-                  defaultValue={language ?? ""}
-                >
-                  <option value="">{t("filters.anyLanguage")}</option>
-                  {LANGUAGES.map((item) => (
-                    <option key={item} value={item}>
-                      {t(`languages.${item}`)}
-                    </option>
-                  ))}
-                </FilterSelect>
-                <FilterSelect
-                  label={t("filters.sort")}
-                  name="sort"
-                  defaultValue={sort ?? "relevance"}
-                >
-                  {SORTS.map((item) => (
-                    <option key={item} value={item}>
-                      {t(`sort.${item}`)}
-                    </option>
-                  ))}
-                </FilterSelect>
-                <button
-                  type="submit"
-                  className={buttonVariants({ className: "rounded-full" })}
-                >
-                  {t("filters.apply")}
-                </button>
-                {language || sort ? (
-                  <Link
-                    href={basePath}
-                    className={buttonVariants({
-                      variant: "ghost",
-                      className: "rounded-full",
-                    })}
-                  >
-                    {t("resetFilters")}
-                  </Link>
-                ) : null}
-              </form>
-            ) : language || sortLabel ? (
-              // Short list: a deep link's filter or sort shows as a chip
-              // that removes only itself.
+              <DirectoryFilters
+                basePath={basePath}
+                category={category}
+                filters={filters}
+                showSort={showSort}
+                facets={facets}
+                labels={{
+                  language: t("filters.language"),
+                  anyLanguage: t("filters.anyLanguage"),
+                  mode: t("filters.mode"),
+                  anyMode: t("filters.anyMode"),
+                  sort: t("filters.sort"),
+                  open: t("filters.open"),
+                  openCount: (count) => t("filters.openCount", { count }),
+                  title: t("filters.title"),
+                  show: (count) => t("filters.show", { count }),
+                  showUnknown: t("filters.showUnknown"),
+                  clear: t("filters.clear"),
+                  languages: Object.fromEntries(
+                    DIRECTORY_LANGUAGES.map((id) => [id, t(`languages.${id}`)])
+                  ) as Record<(typeof DIRECTORY_LANGUAGES)[number], string>,
+                  modes: Object.fromEntries(
+                    DIRECTORY_MODES.map((id) => [id, t(`card.ways.${id}`)])
+                  ) as Record<(typeof DIRECTORY_MODES)[number], string>,
+                  sorts: Object.fromEntries(
+                    DIRECTORY_SORTS.map((id) => [id, t(`sort.${id}`)])
+                  ) as Record<(typeof DIRECTORY_SORTS)[number], string>,
+                }}
+              />
+            ) : null}
+            {!showSort && sortLabel ? (
+              // Short list: a deep link's sort shows as a chip that removes
+              // only itself.
               <div className="flex flex-wrap gap-2">
-                {language ? (
-                  <RemovableChip
-                    href={filterHref({ language: "" })}
-                    label={t("removeLanguageFilter", {
-                      language: t(`languages.${language}`),
-                    })}
-                  >
-                    {t("speaksLanguage", {
-                      language: t(`languages.${language}`),
-                    })}
-                  </RemovableChip>
-                ) : null}
-                {sortLabel ? (
-                  <RemovableChip
-                    href={filterHref({ sort: "" })}
-                    label={t("removeSort", { sort: sortLabel })}
-                  >
-                    {t("sortedBy", { sort: sortLabel })}
-                  </RemovableChip>
-                ) : null}
+                <RemovableChip
+                  href={directoryHref(basePath, {
+                    ...filters,
+                    sort: undefined,
+                  })}
+                  label={t("removeSort", { sort: sortLabel })}
+                >
+                  {t("sortedBy", { sort: sortLabel })}
+                </RemovableChip>
               </div>
             ) : null}
           </Container>
@@ -272,7 +275,7 @@ export async function Explorer({
             !filterError &&
             experts.length === 0 &&
             !category &&
-            !language &&
+            !hasFilter &&
             !sort ? (
               // Nothing filtered and nobody listed yet: say what is
               // happening and offer next steps, not a dead end.
@@ -314,20 +317,41 @@ export async function Explorer({
             {!loadError &&
             !filterError &&
             experts.length === 0 &&
-            (category || language || sort) ? (
+            (category || hasFilter || sort) ? (
+              // Nobody matches: remove one filter at a time, or see
+              // everyone (DISC-08).
               <EmptyState
                 variant="no-results"
-                title={category && !language ? t("emptyCategory") : t("empty")}
+                title={category && !hasFilter ? t("emptyCategory") : t("empty")}
+                description={
+                  activeFilters.length > 1 ? t("emptyRemoveOne") : undefined
+                }
                 action={
-                  <Link
-                    href="/experts"
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
+                  <div
+                    className="flex flex-wrap justify-center gap-2"
+                    data-testid="experts-remove-filters"
                   >
-                    {t("seeAll")}
-                  </Link>
+                    {activeFilters.length > 1
+                      ? activeFilters.map((filter) => (
+                          <RemovableChip
+                            key={filter.id}
+                            href={filter.href}
+                            label={t("removeFilter", { filter: filter.label })}
+                          >
+                            {filter.label}
+                          </RemovableChip>
+                        ))
+                      : null}
+                    <Link
+                      href="/experts"
+                      className={buttonVariants({
+                        variant: "outline",
+                        className: "min-h-11 rounded-full",
+                      })}
+                    >
+                      {t("seeAll")}
+                    </Link>
+                  </div>
                 }
               />
             ) : null}
@@ -350,12 +374,12 @@ export async function Explorer({
                 <p className="lg:max-w-md">
                   {/* The sort chip above already says the sort on a short
                       deep-linked list. */}
-                  {!showFilters && sortLabel
+                  {!showSort && sortLabel
                     ? null
                     : `${t("orderedBy", {
                         sort: sortLabel ?? t("sort.relevance"),
                       })} `}
-                  {showFilters ? `${t("rankingNote")} ` : null}
+                  {showSort ? `${t("rankingNote")} ` : null}
                   <Link
                     href={`/legal/terms#${t("rankingAnchor")}`}
                     className="underline underline-offset-4 hover:text-foreground"
@@ -368,73 +392,25 @@ export async function Explorer({
 
             {experts.length > 0 ? (
               <ul className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-                {experts.map((expert) => {
-                  const areas = expert.categorySlugs
-                    .map(categoryLabel)
-                    .filter((label) => label !== null)
-                    .slice(0, 2)
-                  const spoken = expert.languages
-                    .filter((code) => LANGUAGES.some((item) => item === code))
-                    .map((code) => t(`languages.${code}`))
-                  return (
-                    <li key={expert.username}>
-                      <ExpertCard
-                        data-testid="expert-card"
-                        data-username={expert.username}
-                        href={`/${expert.username}`}
-                        linkAs={Link}
-                        media={
-                          <ExpertPortrait
-                            displayName={expert.displayName}
-                            avatarUrl={expert.avatarUrl}
-                          />
-                        }
-                        name={expert.displayName}
-                        headline={expert.headline}
-                        badge={
-                          expert.topExpertActive ? t("topExpert") : undefined
-                        }
-                        // Every listed expert passed the registration check.
-                        checkedLabel={t("checkedMark")}
-                        meta={areas.length > 0 ? areas.join(" · ") : undefined}
-                        facts={[
-                          ...(spoken.length > 0
-                            ? [
-                                {
-                                  label: t("card.speaks"),
-                                  value: list.format(spoken),
-                                },
-                              ]
-                            : []),
-                          ...(expert.minPriceCents == null
-                            ? []
-                            : [
-                                {
-                                  label: t("card.sessions"),
-                                  value:
-                                    expert.minPriceCents === 0
-                                      ? t("freeSession")
-                                      : t("fromPrice", {
-                                          price: formatEur(
-                                            expert.minPriceCents,
-                                            locale
-                                          ),
-                                        }),
-                                },
-                              ]),
-                        ]}
-                        action={t("card.profile")}
-                      />
-                    </li>
-                  )
-                })}
+                {experts.map((expert) => (
+                  <li key={expert.username}>
+                    <DirectoryExpertCard
+                      expert={expert}
+                      locale={locale}
+                      testId="expert-card"
+                    />
+                  </li>
+                ))}
               </ul>
             ) : null}
 
             {nextCursor ? (
               <div className="mt-10 flex justify-center">
                 <Link
-                  href={filterHref({ cursor: nextCursor })}
+                  href={directoryHref(basePath, {
+                    ...filters,
+                    cursor: nextCursor,
+                  })}
                   className={buttonVariants({
                     variant: "outline",
                     className: "rounded-full",
@@ -511,36 +487,5 @@ function RemovableChip({
       {children}
       <XIcon aria-hidden className="size-4" />
     </Link>
-  )
-}
-
-function FilterSelect({
-  label,
-  name,
-  defaultValue,
-  children,
-}: {
-  label: string
-  name: string
-  defaultValue: string
-  children: ReactNode
-}) {
-  return (
-    <label className="flex min-w-44 flex-col gap-1.5 text-sm">
-      <span className="px-1 text-muted-foreground">{label}</span>
-      <span className="relative">
-        <select
-          name={name}
-          defaultValue={defaultValue}
-          className={SELECT_CLASS}
-        >
-          {children}
-        </select>
-        <CaretDownIcon
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-      </span>
-    </label>
   )
 }

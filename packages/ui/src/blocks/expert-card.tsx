@@ -50,7 +50,10 @@ function ExpertCard({
   checkedLabel?: React.ReactNode
   /** One quiet line under the name, e.g. areas of care. */
   meta?: React.ReactNode
-  /** Up to two labelled facts, e.g. languages and price. */
+  /**
+   * Labelled facts in a two-column grid, e.g. price, length, how you meet
+   * and languages. Keep values short: they do not wrap.
+   */
   facts?: readonly ExpertCardFact[]
   /** What the card opens, in words, e.g. "See profile". */
   action?: React.ReactNode
@@ -119,11 +122,11 @@ function ExpertCard({
       ) : null}
       <div className="col-span-2 mt-4 flex flex-col sm:order-3 sm:mx-2.5 sm:mt-auto sm:pt-5">
         {facts.length > 0 ? (
-          <dl className="grid grid-cols-2 gap-4 border-t py-3.5 text-base">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t py-3.5 text-base">
             {facts.map((fact, index) => (
               <div key={index}>
                 <dt className="text-muted-foreground">{fact.label}</dt>
-                <dd className="font-medium">{fact.value}</dd>
+                <dd className="truncate font-medium">{fact.value}</dd>
               </div>
             ))}
           </dl>

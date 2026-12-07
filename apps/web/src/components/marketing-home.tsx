@@ -4,11 +4,11 @@ import type { ListPublicExpertsResponse } from "@eleva/api-client"
 import { ArrowRightIcon, ShieldCheckIcon } from "@eleva/icons"
 import { defaultLocale, isLocale, type Locale } from "@eleva/config/i18n"
 import { ElevaImage } from "@eleva/media/image"
-import { ExpertCard, expertPortraitFrame } from "@eleva/ui/blocks/expert-card"
-import { ExpertPortrait } from "@eleva/ui/blocks/expert-portrait"
+import { expertPortraitFrame } from "@eleva/ui/blocks/expert-card"
 import { Container } from "@eleva/ui/blocks/section"
 import { buttonVariants } from "@eleva/ui/components/button-variants"
 import { cn } from "@eleva/ui/lib/utils"
+import { DirectoryExpertCard } from "@/components/directory-expert-card"
 import { HomeHero } from "@/components/home/home-hero"
 import {
   H2,
@@ -21,12 +21,8 @@ import {
 } from "@/components/marketing/parts"
 import { Link } from "@/i18n/navigation"
 import { ADVISORS } from "@/lib/advisors"
-import { formatEur } from "@/lib/format-eur"
 import { HERO_FILM_QUESTIONS, HOME_QUESTIONS } from "@/lib/home-questions"
-import {
-  isMarketplaceCategory,
-  MARKETPLACE_CATEGORY_SLUGS,
-} from "@/lib/marketplace-categories"
+import { MARKETPLACE_CATEGORY_SLUGS } from "@/lib/marketplace-categories"
 import { getPublicDirectory } from "@/lib/public-api-server"
 
 const FEATURED_ADVISOR_IDS: readonly string[] = [
@@ -208,8 +204,6 @@ async function People({
   // No experts to show, or the directory is unreachable: the page goes
   // straight from the questions to how experts are checked.
   if (people.length === 0) return null
-  const list = new Intl.ListFormat(locale, { type: "conjunction" })
-
   return (
     <section id="experts" className="px-4 pt-16 sm:px-6 sm:pt-24">
       <Container>
@@ -233,59 +227,15 @@ async function People({
         </div>
 
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-          {people.map((expert) => {
-            const areas = expert.categorySlugs
-              .filter(isMarketplaceCategory)
-              .slice(0, 2)
-              .map((slug) => tExperts(`categories.${slug}`))
-            const languages = expert.languages
-              .filter((code) => code === "en" || code === "pt" || code === "es")
-              .map((code) => tExperts(`languages.${code}`))
-            const price =
-              expert.minPriceCents == null
-                ? null
-                : expert.minPriceCents === 0
-                  ? tExperts("freeSession")
-                  : tExperts("fromPrice", {
-                      price: formatEur(expert.minPriceCents, locale),
-                    })
-            return (
-              <li key={expert.username}>
-                <ExpertCard
-                  data-testid="home-expert-card"
-                  href={`/${expert.username}`}
-                  linkAs={Link}
-                  media={
-                    <ExpertPortrait
-                      displayName={expert.displayName}
-                      avatarUrl={expert.avatarUrl}
-                    />
-                  }
-                  name={expert.displayName}
-                  headline={expert.headline}
-                  badge={
-                    expert.topExpertActive ? tExperts("topExpert") : undefined
-                  }
-                  checkedLabel={tExperts("checkedMark")}
-                  meta={areas.length > 0 ? areas.join(" · ") : undefined}
-                  facts={[
-                    ...(languages.length > 0
-                      ? [
-                          {
-                            label: tExperts("card.speaks"),
-                            value: list.format(languages),
-                          },
-                        ]
-                      : []),
-                    ...(price
-                      ? [{ label: tExperts("card.sessions"), value: price }]
-                      : []),
-                  ]}
-                  action={tExperts("card.profile")}
-                />
-              </li>
-            )
-          })}
+          {people.map((expert) => (
+            <li key={expert.username}>
+              <DirectoryExpertCard
+                expert={expert}
+                locale={locale}
+                testId="home-expert-card"
+              />
+            </li>
+          ))}
         </ul>
       </Container>
     </section>

@@ -319,9 +319,16 @@
     "nextPage": "Next page",
     "filters": {
       "language": "Language",
-      "anyLanguage": "Any language",
+      "anyLanguage": "Any",
       "sort": "Sort",
-      "apply": "Apply filters"
+      "mode": "How you meet",
+      "anyMode": "Any way",
+      "open": "Filters",
+      "openCount": "Filters ({count})",
+      "title": "Filter experts",
+      "show": "{count, plural, =0 {No experts match} one {Show # expert} other {Show # experts}}",
+      "showUnknown": "Show experts",
+      "clear": "Clear all"
     },
     "languages": {
       "pt": "Portuguese",
@@ -351,9 +358,6 @@
     "openingHelp": "How Eleva works",
     "openingExpert": "Are you an expert?",
     "seeAll": "See all experts",
-    "freeSession": "Free session available",
-    "speaksLanguage": "Speaks {language}",
-    "removeLanguageFilter": "Remove filter: speaks {language}",
     "sortedBy": "Sorted by: {sort}",
     "removeSort": "Remove sorting: {sort}",
     "checkedMark": "Registration checked by Eleva",
@@ -361,8 +365,23 @@
     "card": {
       "speaks": "Speaks",
       "sessions": "Sessions",
-      "profile": "See profile"
-    }
+      "profile": "See profile",
+      "none": "Not listed yet",
+      "freeOption": "Free option",
+      "length": "Length",
+      "minutes": "{minutes} min",
+      "minutesRange": "{min}–{max} min",
+      "meet": "Meets by",
+      "ways": {
+        "online": "Video",
+        "in_person": "In person",
+        "phone": "Phone"
+      }
+    },
+    "speaksShort": "Speaks {language}",
+    "meetsBy": "Meets by {way}",
+    "removeFilter": "Remove filter: {filter}",
+    "emptyRemoveOne": "Remove one filter to see more experts:"
   },
   "profile": {
     "title": "{name} — Eleva.care",
