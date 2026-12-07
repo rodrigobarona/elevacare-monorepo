@@ -32,6 +32,34 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-07: No paid security or legal review before launch; Eleva's own gold standard (active)
+
+- Owner: founder. "We are a small application in development and beta
+  testing ... I do not need to pay anyone anything for now."
+- **Replaces F-14's shortlist** of penetration testers and DPO services
+  (#489), which is removed.
+- **`docs/eleva-v3/standards/`** is the bar instead, built only from free,
+  public sources: `security.md` (122 controls on OWASP ASVS 5.0, the API
+  Security Top 10 2023 and the Top 10:2025, each with a free check and a
+  CI / before launch / quarterly self-test plan) and `law-and-privacy.md`
+  (about 60 obligations from the GDPR, Lei 58/2019, Lei 41/2004, EDPB and
+  CNPD guidance, the EU AI Act, ERS rules, consumer and platform law,
+  payments and tax, accessibility and NIS2, each with a self-check). It is
+  not legal advice; `[Lawyer]` and `[Unverified]` items stay listed.
+- **A council reviews against it**: five seats (security, privacy, health
+  sector, consumer and platform, accessibility and copy), each item scored
+  2/1/0, a seat passing at 8.5 of 10 with no `Must` item at 0, before launch
+  and then quarterly. Nobody is paid.
+- **Phase 13 and Phase 15** gate on the free self-test against
+  `standards/security.md` instead of a paid penetration test.
+- **DPO:** likely required once health data is a core activity; it may be
+  someone inside the company at no cost, but not the founder (WP243). The
+  choice is the founder's; `legal/dpo-appointment.md` is updated then.
+- **Found, to verify:** NIS2 does not apply below medium size; the EU AI
+  Act's transparency duties for AI-generated text apply before the AI
+  session summary is switched on (off today).
+- Related: `standards/README.md`, `execution-plan/remaining-roadmap.md` F-14.
+
 ### 2026-12-07: Founder answers F-03; F-02 and F-14 move (active)
 
 - Owner: founder.

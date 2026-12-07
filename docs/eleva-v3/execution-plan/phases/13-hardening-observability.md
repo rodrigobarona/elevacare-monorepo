@@ -118,8 +118,9 @@ In:
   `security-hardening-checklist.md` to the phase that introduced it, the test or CI check that
   enforces it, and the evidence link; CI fails when a checklist row has no enforcing check.
 
-Out: penetration test (external vendor, scheduled before Phase 15 — record as an operator task;
-its scope is the surface this phase's evidence pack describes).
+Out: a paid external penetration test (founder, 2026-12-07: no paid vendors before launch). In its
+place, the self-test against `docs/eleva-v3/standards/security.md` with free tools, recorded in the
+evidence pack and reviewed by the panel; its scope is the surface this phase's evidence pack describes.
 
 ## Deliverables
 
@@ -347,8 +348,8 @@ PR 13.2 — i18n, performance, E2E:
    check) with fallback to local stack; retries 1; flaky quarantine tag policy in
    testing-strategy.md.
 9. Runbooks: incident response, on-call, Neon PITR restore drill (perform once on a branch and
-   record), DR checklist in integration-runbooks.md; operator task: schedule external penetration
-   test before Phase 15.
+   record), DR checklist in integration-runbooks.md; the free self-test against
+   `standards/security.md` run once before Phase 15 and its findings recorded.
 
 Acceptance (paste evidence): checklist ticked; CSP report-only clean then enforced; 429 tests;
 Sentry test events redacted per app; heartbeat alert drill; status page; consent-gated

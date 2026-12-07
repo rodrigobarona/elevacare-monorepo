@@ -1372,7 +1372,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-14</td>
-<td>In progress: a sourced shortlist of EU penetration testers and DPO services is in <code>operator-tasks/pentest-and-dpo-shortlist.md</code> (2026-12-07). Choosing and booking stay with the founder.</td>
+<td><strong>Answered 2026-12-07: no paid vendors before launch.</strong> Security and legal readiness are measured against Eleva&#39;s own gold standard (<code>docs/eleva-v3/standards/</code>), built from free public sources, by self-tests with free tools and the review panel. A paid penetration test or DPO service is reconsidered only when the founder says so.</td>
 <td>Phase 15 gate</td>
 </tr>
 <tr>
@@ -2250,7 +2250,7 @@ saved in case F-04 reopens it.</p>
 <td>One hourly tick; events published by the request that wrote them; one delayed run when a hold lapses. Three reviews, last 8 / 8 / 8.5 / 8 / 8. Not run against a database</td>
 </tr>
 </tbody></table>
-<p>Waiting on a person or an outside party: the penetration test and the DPO provider (F-14), the
+<p>Waiting on a person or an outside party: the self-assessment against <code>standards/</code> (F-14), the
 retention periods (P-02), analytics (F-09), the limits (F-08), the accounts and the restore
 drill (O-3, O-4). The retention sweep that already exists stays unscheduled until the DPO signs.</p>
 <h3 id="remaining-roadmap--phase-14-moving-the-mvps-data"><a class="anchor" href="#remaining-roadmap--phase-14-moving-the-mvps-data" aria-label="Link to section">#</a>Phase 14: moving the MVP&#39;s data</h3>
@@ -9183,8 +9183,9 @@ item has owner, approver, evidence link and review date in <code>compliance-data
 enforces it, and the evidence link; CI fails when a checklist row has no enforcing check.</p>
 </li>
 </ul>
-<p>Out: penetration test (external vendor, scheduled before Phase 15 — record as an operator task;
-its scope is the surface this phase&#39;s evidence pack describes).</p>
+<p>Out: a paid external penetration test (founder, 2026-12-07: no paid vendors before launch). In its
+place, the self-test against <code>docs/eleva-v3/standards/security.md</code> with free tools, recorded in the
+evidence pack and reviewed by the panel; its scope is the surface this phase&#39;s evidence pack describes.</p>
 <h2 id="13-hardening-observability--deliverables"><a class="anchor" href="#13-hardening-observability--deliverables" aria-label="Link to section">#</a>Deliverables</h2>
 <ol>
 <li>Security header/CSP helper + per-app <code>proxy.ts</code> updates; rate-limit classes; BotID coverage
@@ -9409,8 +9410,8 @@ PR 13.2 — i18n, performance, E2E:
    check) with fallback to local stack; retries 1; flaky quarantine tag policy in
    testing-strategy.md.
 9. Runbooks: incident response, on-call, Neon PITR restore drill (perform once on a branch and
-   record), DR checklist in integration-runbooks.md; operator task: schedule external penetration
-   test before Phase 15.
+   record), DR checklist in integration-runbooks.md; the free self-test against
+   `standards/security.md` run once before Phase 15 and its findings recorded.
 
 Acceptance (paste evidence): checklist ticked; CSP report-only clean then enforced; 429 tests;
 Sentry test events redacted per app; heartbeat alert drill; status page; consent-gated
@@ -9963,15 +9964,15 @@ D-14 payment-method set (D-07 is dropped, 2026-11-07; production clinical video 
 DPIA section 2.6 approval entry) — each entry must carry Status <code>accepted</code>/<code>active</code> (D-08 may stay
 <code>proposed</code> because recording is Phase 16.8), owner, date, an evidence/reference link and, for
 anything still provisional, a review date; a placeholder entry fails the gate the same as a
-missing one; Phase 13 evidence pack signed (DPIA, sub-processors); pen-test findings closed or
-accepted with a named owner.</li>
+missing one; Phase 13 evidence pack signed (DPIA, sub-processors); self-test findings against
+<code>standards/</code> closed or accepted with a named owner.</li>
 <li>Money: Stripe live keys in all projects; Connect platform settings (branding, payout schedule,
 statement descriptor); live webhook endpoint created with <code>pnpm stripe:setup:webhooks -- --url https://api.eleva.care/webhooks/stripe --apply</code>; TOConline production series and OAuth app;
 IVA sign-off recorded; test a 1 EUR live booking + refund + invoices with an internal expert.</li>
 <li>Video: standard Daily domain confirmed with recording off, webhook secret set. The <code>sessions.eleva.care</code> CNAME is deferred and is not a launch gate.</li>
 <li>Notifications: Resend domain verified (DKIM/SPF/DMARC), Twilio EU sender approved.</li>
-<li>Security: penetration test findings closed (high/critical), CSP enforced, rate limits live,
-secrets rotated post pen-test, <code>BETTER_AUTH_SECRET</code> production unique, <code>ELEVA_KEK_V1</code> set
+<li>Security: self-test findings against <code>standards/security.md</code> closed (high/critical), CSP
+enforced, rate limits live, secrets rotated after the self-test, <code>BETTER_AUTH_SECRET</code> production unique, <code>ELEVA_KEK_V1</code> set
 as a Vercel <strong>sensitive</strong> (write-only) env var from the offline escrow under the two-person
 rule (Phase 10 custody contract), escrow entry verified.</li>
 <li>Ops: on-call rotation, status page, alerts tested, backups (Neon PITR window &gt;= 7 days),
@@ -10126,7 +10127,7 @@ A. Launch gate (PR): go through docs/eleva-v3/launch-readiness-checklist.md item
    PostHog EU, and Resend: EU region evidence OR the DPIA-approved transfer mechanism +
    subprocessor + minimisation + retention entries — otherwise the gate fails) with links;
    decision-log.md entries D-01..D-14 present and dated (fail the gate on any missing one, list
-   which); Phase 13 evidence pack signed; pen-test findings closed; CSP enforced; production flag defaults
+   which); Phase 13 evidence pack signed; self-test findings closed; CSP enforced; production flag defaults
    (ff.toconline_invoicing_enabled on, ff.ai_reports_beta off, ff.session_recording off) applied
    with pnpm flags:sync; pricing page vs Stripe products check script; native-speaker copy review
    recorded. Add e2e/production-smoke.spec.ts (read-only checks on every public surface + one
