@@ -1,7 +1,7 @@
 import { resolveGatewayUrl } from "@eleva/config/env"
 import { cookieName, defaultLocale, isLocale } from "@eleva/config/i18n"
 import { ConsentTheme } from "c15t/next"
-import { cookies, headers } from "next/headers"
+import { cookies } from "next/headers"
 import type { ReactNode } from "react"
 
 import { ConsentChrome } from "./consent-chrome"
@@ -12,7 +12,7 @@ import { ConsentAvailableProvider } from "./open-cookie-settings"
 
 /** Wrap root layout children + mount banner/dialog (server component). */
 export async function ConsentShell({ children }: { children: ReactNode }) {
-  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()])
+  const cookieStore = await cookies()
   const rawLocale = cookieStore.get(cookieName)?.value
   const language = rawLocale && isLocale(rawLocale) ? rawLocale : defaultLocale
 
@@ -22,10 +22,10 @@ export async function ConsentShell({ children }: { children: ReactNode }) {
       : undefined
 
   // Absolute gateway URLs: the banner shows in every zone, and only the
-  // gateway (apps/web) serves the legal pages.
-  const gateway = resolveGatewayUrl(
-    headerStore.get("x-forwarded-host") ?? headerStore.get("host")
-  )
+  // gateway (apps/web) serves the legal pages. The configured gateway
+  // (`NEXT_PUBLIC_APP_URL`, else eleva.care), never the request host: on
+  // account.eleva.care or another local port `/legal/*` does not exist.
+  const gateway = resolveGatewayUrl()
 
   return (
     <>
