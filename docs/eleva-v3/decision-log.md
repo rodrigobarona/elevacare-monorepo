@@ -32,6 +32,22 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-07: Founder answers F-03; F-02 and F-14 move (active)
+
+- Owner: founder.
+- **F-03: one staff role decides alone.** A staff member with the review
+  permission decides a licence or a clinic's verification without a second
+  person. Two-person approval (12.14) applies to money only: large refunds
+  and held payouts (12.16). 12.12 keeps one table of who may do what.
+- **F-02:** engineering may read the MVP with the values in
+  `eleva-care-app`'s environment, read only. The local copy's database
+  password is out of date, so 14.3 waits for a fresh pull of those values.
+  Nothing was written to the MVP; the live Clerk key was not used.
+- **F-14:** a sourced shortlist of EU penetration testers and DPO services,
+  with questions to ask and estimated budgets, is in
+  `operator-tasks/pentest-and-dpo-shortlist.md`. The choice is the founder's.
+- Related: `execution-plan/remaining-roadmap.md` section 4.
+
 ### 2026-12-07: Database tests run on a Postgres inside CI; Neon only for database changes (13.25b) (active)
 
 - Owner: founder (engineering). Second part of 13.25, after the baseline
