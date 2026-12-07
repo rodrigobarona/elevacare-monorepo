@@ -104,6 +104,9 @@ const nextConfig = {
 // `withElevaConsentManifest` returns an async config function, so it must wrap
 // the other plugins: next-intl, BotID and fumadocs-mdx spread their input and
 // would silently drop every key (images, MDX rules, transpilePackages).
-export default withElevaConsentManifest(
+/** @type {import('next').NextConfig} */
+const config = withElevaConsentManifest(
   withBotId(withNextIntl(withMDX(nextConfig)))
 )
+
+export default config
