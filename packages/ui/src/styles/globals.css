@@ -425,3 +425,14 @@
   border-color: var(--focus-ring);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--focus-ring) 22%, transparent);
 }
+
+/*
+ * Consent banner and dialog: the cookie-policy and privacy links sit inside
+ * a sentence, so they need more than colour to stand out (WCAG 1.4.1,
+ * axe `link-in-text-block`). c15t gives legal links no slot of their own;
+ * its stock class keeps the `c15t-ui-legalLink` prefix.
+ */
+a[class*="c15t-ui-legalLink"] {
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+}

@@ -2,7 +2,7 @@ import { defineConsentConfig as c15tDefineConsentConfig } from "c15t/next"
 
 import { consentI18n } from "./consent-i18n"
 import { elevaConsentActions, elevaConsentComponents } from "./eleva-theme"
-import { getC15tBackendUrl } from "./env"
+import { DEFAULT_C15T_BACKEND_URL, resolveC15tBackendUrl } from "./env"
 
 /**
  * The only optional cookies Eleva uses are marketing, for the Beehiiv
@@ -11,14 +11,12 @@ import { getC15tBackendUrl } from "./env"
  */
 export const ELEVA_CONSENT_CATEGORIES = ["necessary", "marketing"] as const
 
-/** Public Inth hosted runtime (org `eleva`, project `eleva-care`). */
-export const DEFAULT_C15T_BACKEND_URL = "https://eleva-care-eleva.inth.app"
+export { DEFAULT_C15T_BACKEND_URL }
 
 type C15tConfig = Parameters<typeof c15tDefineConsentConfig>[0]
 
 export function defineConsentConfig(config: C15tConfig = {}) {
-  const backendURL =
-    config.backendURL ?? getC15tBackendUrl() ?? DEFAULT_C15T_BACKEND_URL
+  const backendURL = config.backendURL ?? resolveC15tBackendUrl()
 
   return c15tDefineConsentConfig({
     ...config,

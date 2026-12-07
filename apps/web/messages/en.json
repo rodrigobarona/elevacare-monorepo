@@ -610,6 +610,7 @@
       "pendingError": "Payment is still pending. Please wait a moment and try again.",
       "loading": "Loading secure payment…",
       "loadFailed": "We couldn't load the payment form. Refresh the page to try again.",
+      "loadRetry": "Try again",
       "promoApply": "Apply",
       "promoRemove": "Remove",
       "promoInvalid": "This code isn't valid for this booking. Check it or pay the full price.",
@@ -645,10 +646,13 @@
       "heading": "You’re booked with {name}",
       "requestHeading": "Request sent to {name}",
       "sentTo": "We sent your confirmation to {email}.",
+      "sentToInbox": "We sent your confirmation to your email.",
       "requestSentTo": "We’ll email {email} as soon as {name} replies.",
+      "requestSentToInbox": "We’ll email you as soon as {name} replies.",
       "icsApple": "Apple Calendar or other (.ics)",
       "accessOnline": "Your join link is in your confirmation email. It opens 15 minutes before the start, with no account needed.",
       "accessPhone": "{name} will call you on {phone}.",
+      "accessPhoneNoNumber": "{name} will call you on the number you gave.",
       "accessInPerson": "Meet {name} at {location}.",
       "steps": {
         "now": "Now",
@@ -658,6 +662,7 @@
         "requestSent": "Your request is with {name}. Nothing else to do for now.",
         "requestReply": "{name} accepts or declines. We email you either way. If it’s a no, or there’s no reply by then, anything you paid comes back in full.",
         "confirming": "We’re confirming your payment and will email {email} as soon as it’s done.",
+        "confirmingInbox": "We’re confirming your payment and will email you as soon as it’s done.",
         "by": "By {when}",
         "requestReplyFree": "{name} accepts or declines. We email you either way. With no reply by then, the request is cancelled."
       },
@@ -691,7 +696,8 @@
       "generic": "We could not hold that time. Please try again.",
       "rateLimited": "Too many requests just now. Wait a minute and try again.",
       "policyChanged": "The expert just updated the cancellation policy. Reload the page to review it before booking.",
-      "paymentFailed": "Your payment didn’t go through, so nothing was charged. Try again below, or choose another way to pay."
+      "paymentFailed": "Your payment didn’t go through, so nothing was charged. Try again below, or choose another way to pay.",
+      "promoDropped": "Your promotion code no longer applies, so the full price is shown. Your time is still held."
     },
     "policy": {
       "heading": "Cancellation policy",

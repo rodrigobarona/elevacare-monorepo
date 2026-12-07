@@ -112,6 +112,7 @@ export type {
   ConfirmBookingPaymentResult,
   BookingCheckoutConfirmSnapshot,
   BookingPaymentIntentSnapshot,
+  BookingGuestContact,
 } from "./confirm-booking"
 export { hashReservationToken } from "./reservation-token"
 export {
