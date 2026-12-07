@@ -76,10 +76,12 @@ jobs:
         run: |
           set -euo pipefail
           echo "127.0.0.1 db.localtest.me audit.localtest.me" | sudo tee -a /etc/hosts
+          # The proxy checks each login against pg_authid, which only a
+          # superuser may read; the app still connects as ${DB_ROLE}.
           start() {
             docker run -d --name "proxy-$1" --add-host=host.docker.internal:host-gateway \
               -p "$2:4444" \
-              -e "PG_CONNECTION_STRING=postgres://${DB_ROLE}:${DB_PASSWORD}@host.docker.internal:5432/$1" \
+              -e "PG_CONNECTION_STRING=postgres://postgres:postgres@host.docker.internal:5432/$1" \
               "$NEON_PROXY_IMAGE"
           }
           start neondb 4444
