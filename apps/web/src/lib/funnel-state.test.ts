@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  classifyCheckoutRecoveryError,
   initialFunnelLanguage,
   initialFunnelStep,
   mapConfirmError,
@@ -167,5 +168,30 @@ describe("reconcileSlotWindow", () => {
     expect(result.earliest).toBe(november)
     expect(result.selected).toBe(november)
     expect(result.selectionGone).toBe(false)
+  })
+})
+
+describe("classifyCheckoutRecoveryError", () => {
+  it("ends the hold only when it is gone", () => {
+    expect(classifyCheckoutRecoveryError(404, "not_found")).toBe("holdGone")
+    expect(classifyCheckoutRecoveryError(409, "HOLD_EXPIRED")).toBe("holdGone")
+    expect(classifyCheckoutRecoveryError(409, "SLOT_TAKEN")).toBe("holdGone")
+  })
+
+  it("keeps the hold for other 409s and transient errors", () => {
+    expect(classifyCheckoutRecoveryError(409, "GUEST_EMAIL_BLOCKED")).toBe(
+      "retry"
+    )
+    expect(classifyCheckoutRecoveryError(409, undefined)).toBe("retry")
+    expect(classifyCheckoutRecoveryError(429, "rate_limited")).toBe("retry")
+    expect(classifyCheckoutRecoveryError(503, "unavailable")).toBe("retry")
+    expect(classifyCheckoutRecoveryError(undefined, undefined)).toBe("retry")
+  })
+
+  it("retries without a promotion code that no longer applies", () => {
+    expect(classifyCheckoutRecoveryError(422, "PROMO_INVALID")).toBe(
+      "promoInvalid"
+    )
+    expect(classifyCheckoutRecoveryError(422, "validation")).toBe("retry")
   })
 })

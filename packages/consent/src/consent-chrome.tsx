@@ -1,5 +1,7 @@
 import { ConsentBanner, ConsentDialog } from "c15t/next"
 
+import { CONSENT_LEGAL_LINK_KEYS } from "./legal-links"
+
 /**
  * Compact bottom bar. c15t keeps its own CSS in `@layer components`, so
  * these unlayered rules win without specificity tricks. They key on the
@@ -82,8 +84,12 @@ export function ConsentChrome() {
   return (
     <>
       <style>{COMPACT_BAR_CSS}</style>
-      <ConsentBanner variant="bar" position="bottom" />
-      <ConsentDialog />
+      <ConsentBanner
+        variant="bar"
+        position="bottom"
+        legalLinks={CONSENT_LEGAL_LINK_KEYS}
+      />
+      <ConsentDialog legalLinks={CONSENT_LEGAL_LINK_KEYS} />
     </>
   )
 }

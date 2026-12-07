@@ -305,3 +305,63 @@ describe("amountsMatch", () => {
     ).toBe(false)
   })
 })
+
+describe("bookingGuestContact", () => {
+  it("returns the guest columns for a guest booking", async () => {
+    const { bookingGuestContact } = await import("../src/confirm-booking")
+    expect(
+      bookingGuestContact({
+        guestEmail: "guest@example.com",
+        guestName: "Guest",
+        guestPhone: "+351912345678",
+      })
+    ).toEqual({
+      name: "Guest",
+      email: "guest@example.com",
+      phone: "+351912345678",
+    })
+    expect(
+      bookingGuestContact({
+        guestEmail: "guest@example.com",
+        guestName: null,
+        guestPhone: null,
+      })
+    ).toEqual({ name: "", email: "guest@example.com" })
+  })
+
+  it("returns nothing for a signed-in member's booking", async () => {
+    const { bookingGuestContact } = await import("../src/confirm-booking")
+    expect(
+      bookingGuestContact({
+        guestEmail: null,
+        guestName: null,
+        guestPhone: null,
+      })
+    ).toBeUndefined()
+  })
+})
+
+describe("confirmContactInWindow", () => {
+  const contact = { name: "Guest", email: "guest@example.com" }
+  const now = new Date("2026-12-07T12:00:00.000Z")
+
+  it("returns the contact while the payment is being recorded", async () => {
+    const { confirmContactInWindow } = await import("../src/confirm-booking")
+    expect(confirmContactInWindow(contact, null, now)).toEqual(contact)
+  })
+
+  it("returns it within 30 minutes of payment, not after", async () => {
+    const { confirmContactInWindow } = await import("../src/confirm-booking")
+    expect(
+      confirmContactInWindow(contact, new Date("2026-12-07T11:31:00.000Z"), now)
+    ).toEqual(contact)
+    expect(
+      confirmContactInWindow(contact, new Date("2026-12-07T11:29:00.000Z"), now)
+    ).toBeUndefined()
+  })
+
+  it("returns nothing when there is no guest contact", async () => {
+    const { confirmContactInWindow } = await import("../src/confirm-booking")
+    expect(confirmContactInWindow(undefined, null, now)).toBeUndefined()
+  })
+})

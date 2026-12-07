@@ -1,4 +1,10 @@
 export { ConsentGate, type ConsentCategory } from "./consent-gate"
 export { CookieSettingsLink } from "./cookie-settings-link"
 export { ConsentChrome } from "./consent-chrome"
-export { getC15tBackendUrl, isConsentRuntimeConfigured } from "./env"
+export {
+  DEFAULT_C15T_BACKEND_URL,
+  getC15tBackendUrl,
+  isConsentGateBypassed,
+  isConsentRuntimeConfigured,
+  resolveC15tBackendUrl,
+} from "./env"

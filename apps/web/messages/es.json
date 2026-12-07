@@ -644,6 +644,7 @@
       "pendingError": "El pago sigue pendiente. Espera un momento e inténtalo de nuevo.",
       "loading": "Cargando el pago seguro…",
       "loadFailed": "No pudimos cargar el formulario de pago. Actualiza la página para intentarlo de nuevo.",
+      "loadRetry": "Intentar de nuevo",
       "promoApply": "Aplicar",
       "promoRemove": "Quitar",
       "promoInvalid": "Este código no es válido para esta reserva. Revísalo o paga el precio completo.",
@@ -679,10 +680,13 @@
       "heading": "Tienes sesión con {name}",
       "requestHeading": "Solicitud enviada a {name}",
       "sentTo": "Hemos enviado la confirmación a {email}.",
+      "sentToInbox": "Hemos enviado la confirmación a tu email.",
       "requestSentTo": "Te escribiremos a {email} en cuanto {name} responda.",
+      "requestSentToInbox": "Te escribiremos en cuanto {name} responda.",
       "icsApple": "Calendario de Apple u otro (.ics)",
       "accessOnline": "El enlace para entrar está en tu email de confirmación. Se abre 15 minutos antes del inicio, sin necesidad de cuenta.",
       "accessPhone": "{name} te llamará al {phone}.",
+      "accessPhoneNoNumber": "{name} te llamará al número que nos diste.",
       "accessInPerson": "Tu cita con {name} es en {location}.",
       "steps": {
         "now": "Ahora",
@@ -692,6 +696,7 @@
         "requestSent": "Tu solicitud está con {name}. Por ahora no tienes que hacer nada más.",
         "requestReply": "{name} acepta o rechaza. Te escribimos en cualquier caso. Si la respuesta es no, o no hay respuesta para entonces, te devolvemos todo lo que pagaste.",
         "confirming": "Estamos confirmando tu pago y escribiremos a {email} en cuanto esté listo.",
+        "confirmingInbox": "Estamos confirmando tu pago y te escribiremos en cuanto esté listo.",
         "by": "Como tarde el {when}",
         "requestReplyFree": "{name} acepta o rechaza. Te escribimos en cualquier caso. Sin respuesta para entonces, la solicitud se cancela."
       },
@@ -725,7 +730,8 @@
       "generic": "No pudimos reservar esa hora. Inténtalo de nuevo.",
       "rateLimited": "Demasiadas solicitudes ahora mismo. Espera un minuto e inténtalo de nuevo.",
       "policyChanged": "El experto acaba de actualizar la política de cancelación. Recarga la página para revisarla antes de reservar.",
-      "paymentFailed": "El pago no se completó, así que no se ha cobrado nada. Inténtalo de nuevo abajo o elige otra forma de pago."
+      "paymentFailed": "El pago no se completó, así que no se ha cobrado nada. Inténtalo de nuevo abajo o elige otra forma de pago.",
+      "promoDropped": "Tu código promocional ya no es válido, así que mostramos el precio completo. Tu hora sigue reservada."
     },
     "policy": {
       "heading": "Política de cancelación",

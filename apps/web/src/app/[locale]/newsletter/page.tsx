@@ -38,7 +38,11 @@ export default async function NewsletterPage({ params }: Props) {
         label: t("cta"),
         external: true,
       }}
-      embed={embedUrl ? { title: t("embedTitle"), src: embedUrl } : undefined}
+      embed={
+        embedUrl
+          ? { title: t("embedTitle"), src: embedUrl, provider: "Beehiiv" }
+          : undefined
+      }
     />
   )
 }

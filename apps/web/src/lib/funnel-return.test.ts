@@ -6,6 +6,7 @@ import {
   checkoutReturnPath,
   captureRedirectStatus,
   clearFunnelReturn,
+  loadFunnelReturn,
   parseRedirectStatus,
   releaseConfirmLock,
   saveFunnelReturn,
@@ -21,7 +22,6 @@ const snapshot: FunnelReturnSnapshot = {
     expiresAt: "2099-01-01T00:00:00.000Z",
   },
   payment: {
-    clientSecret: "cs_test",
     checkoutSessionId: "cs_test_1",
     bookingId: "",
     publishableKey: "pk_test",
@@ -33,9 +33,6 @@ const snapshot: FunnelReturnSnapshot = {
     endLocal: "11:00",
   },
   modeId: "mode-1",
-  name: "Member",
-  email: "member@example.com",
-  phone: "",
   timeZone: "Europe/Lisbon",
   country: "PT",
   language: "en",
@@ -249,5 +246,127 @@ describe("updateFunnelReturnPayment", () => {
     expect(
       takeFunnelRestore("?checkout_session_id=cs_test_promo")
     ).not.toBeNull()
+  })
+})
+
+describe("saveFunnelReturn keeps the minimum", () => {
+  afterEach(() => {
+    clearFunnelReturn()
+    vi.unstubAllGlobals()
+  })
+
+  const extras = {
+    name: "Member",
+    email: "member@example.com",
+    phone: "+351912345678",
+  }
+
+  it("never writes contact details or the Stripe client secret", () => {
+    const store = stubSession()
+    saveFunnelReturn({
+      ...snapshot,
+      ...extras,
+      payment: { ...snapshot.payment, clientSecret: "cs_test_secret_abc" },
+    } as FunnelReturnSnapshot)
+    const raw = store.get("bookingFunnel:v1") ?? ""
+    expect(raw).not.toContain("member@example.com")
+    expect(raw).not.toContain("Member")
+    expect(raw).not.toContain("+351912345678")
+    expect(raw).not.toContain("cs_test_secret_abc")
+    expect(raw).not.toContain("clientSecret")
+    expect(JSON.parse(raw)).toEqual(snapshot)
+  })
+
+  it("drops those fields from a snapshot an older build stored", () => {
+    const store = stubSession({
+      "bookingFunnel:v1": JSON.stringify({
+        ...snapshot,
+        ...extras,
+        payment: { ...snapshot.payment, clientSecret: "cs_test_secret_abc" },
+      }),
+    })
+    const restored = takeFunnelRestore("?checkout_session_id=cs_test_1")
+    expect(restored?.snapshot).toEqual(snapshot)
+    const raw = store.get("bookingFunnel:v1") ?? ""
+    expect(raw).not.toContain("member@example.com")
+    expect(raw).not.toContain("cs_test_secret_abc")
+    expect(JSON.parse(raw)).toEqual(snapshot)
+  })
+
+  it("strips the client secret when the payment is updated", () => {
+    const store = stubSession({ "bookingFunnel:v1": JSON.stringify(snapshot) })
+    updateFunnelReturnPayment(
+      {
+        ...snapshot.payment,
+        clientSecret: "cs_test_secret_new",
+      } as FunnelReturnSnapshot["payment"],
+      null
+    )
+    expect(store.get("bookingFunnel:v1")).not.toContain("cs_test_secret_new")
+  })
+})
+
+describe("loadFunnelReturn sanitizing", () => {
+  afterEach(() => {
+    clearFunnelReturn()
+    vi.unstubAllGlobals()
+  })
+
+  const legacy = {
+    ...snapshot,
+    name: "Member",
+    email: "member@example.com",
+    phone: "+351912345678",
+    payment: { ...snapshot.payment, clientSecret: "cs_test_secret_abc" },
+  }
+
+  it("returns the picked snapshot when the rewrite hits the quota", () => {
+    const store = new Map<string, string>([
+      ["bookingFunnel:v1", JSON.stringify(legacy)],
+    ])
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: () => {
+        throw new Error("QuotaExceededError")
+      },
+      removeItem: (key: string) => {
+        store.delete(key)
+      },
+    })
+    expect(loadFunnelReturn({ allowExpired: true })).toEqual(snapshot)
+    // The legacy copy is dropped rather than kept.
+    expect(store.has("bookingFunnel:v1")).toBe(false)
+  })
+
+  it("sanitizes before the expiry check", () => {
+    const store = stubSession({
+      "bookingFunnel:v1": JSON.stringify({
+        ...legacy,
+        reservation: {
+          ...snapshot.reservation,
+          expiresAt: "2000-01-01T00:00:00.000Z",
+        },
+      }),
+    })
+    expect(loadFunnelReturn()).toBeNull()
+    expect(store.get("bookingFunnel:v1") ?? "").not.toContain(
+      "member@example.com"
+    )
+  })
+
+  it("sanitizes even when the session does not match", () => {
+    const store = stubSession({ "bookingFunnel:v1": JSON.stringify(legacy) })
+    expect(takeFunnelRestore("?checkout_session_id=cs_test_other")).toBeNull()
+    const raw = store.get("bookingFunnel:v1") ?? ""
+    expect(raw).not.toContain("member@example.com")
+    expect(raw).not.toContain("cs_test_secret_abc")
+  })
+
+  it("drops an unusable snapshot", () => {
+    const store = stubSession({
+      "bookingFunnel:v1": JSON.stringify({ email: "member@example.com" }),
+    })
+    expect(loadFunnelReturn()).toBeNull()
+    expect(store.has("bookingFunnel:v1")).toBe(false)
   })
 })

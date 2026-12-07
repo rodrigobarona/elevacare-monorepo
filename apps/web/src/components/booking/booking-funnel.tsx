@@ -93,12 +93,14 @@ import {
   clearFunnelReturn,
   confirmLockKey,
   consumeFunnelRestore,
+  loadFunnelReturn,
   releaseConfirmLock,
   saveFunnelReturn,
   takeFunnelRestore,
   tryAcquireConfirmLock,
 } from "@/lib/funnel-return"
 import {
+  classifyCheckoutRecoveryError,
   initialFunnelLanguage,
   initialFunnelStep,
   mapConfirmError,
@@ -251,6 +253,10 @@ export function BookingFunnel({
   const [totals, setTotals] = useState<BookingCheckoutTotals | null>(null)
   const [holdExtendedNotice, setHoldExtendedNotice] = useState(false)
   const [payment, setPayment] = useState<Payment | null>(null)
+  /** Getting the open session's client secret back after a redirect. */
+  const [checkoutRecovery, setCheckoutRecovery] = useState<
+    "idle" | "loading" | "failed"
+  >("idle")
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [holdExtend, setHoldExtend] = useState<
@@ -411,6 +417,79 @@ export function BookingFunnel({
     username,
   ])
 
+  // The browser keeps no client secret across a payment redirect. Asking
+  // for the session again with the same reservation and code returns the
+  // open one. Only a hold that is gone shows the restart card; a code that
+  // no longer applies is dropped; anything else keeps the hold and offers
+  // another try. Each call takes a ticket: an answer that arrives after a
+  // newer recovery, or after she moved to another hold, is ignored.
+  const recoveryTicket = useRef<{
+    hold: Reservation
+    fallback: Payment
+    promoCode: string | null
+  } | null>(null)
+  const currentReservationId = useRef<string | null>(null)
+  useEffect(() => {
+    currentReservationId.current = reservation?.reservationId ?? null
+  }, [reservation])
+
+  const recoverCheckoutSession = useCallback(
+    (hold: Reservation, fallback: Payment, promoCode: string | null) => {
+      const ticket = { hold, fallback, promoCode }
+      recoveryTicket.current = ticket
+      currentReservationId.current = hold.reservationId
+      const isCurrent = () =>
+        recoveryTicket.current === ticket &&
+        currentReservationId.current === hold.reservationId
+      const request = (code: string | null) =>
+        createPublicApiClient().payments.checkoutSession({
+          reservationId: hold.reservationId,
+          reservationToken: hold.reservationToken,
+          returnPath: checkoutReturnPath(),
+          ...(code ? { promoCode: code } : {}),
+        })
+      const outcome = (error: unknown) =>
+        classifyCheckoutRecoveryError(
+          error instanceof ApiClientError ? error.status : undefined,
+          error instanceof ApiClientError ? error.body?.error : undefined
+        )
+
+      setPayment(null)
+      setCheckoutRecovery("loading")
+      let usedCode = promoCode
+      request(promoCode)
+        .catch((error: unknown) => {
+          if (!promoCode || outcome(error) !== "promoInvalid") throw error
+          usedCode = null
+          return request(null)
+        })
+        .then((session) => {
+          if (!isCurrent()) return
+          setPayment(session)
+          setAppliedPromo(usedCode)
+          if (usedCode !== promoCode) setFormError("promoDropped")
+          setCheckoutRecovery("idle")
+          updateFunnelReturnPayment(session, usedCode)
+        })
+        .catch((error: unknown) => {
+          if (!isCurrent()) return
+          if (outcome(error) === "holdGone") {
+            setReservation({ ...hold, expiresAt: new Date(0).toISOString() })
+            setPayment(fallback)
+            setCheckoutRecovery("idle")
+            return
+          }
+          setCheckoutRecovery("failed")
+        })
+    },
+    []
+  )
+
+  const retryCheckoutRecovery = useCallback(() => {
+    const last = recoveryTicket.current
+    if (last) recoverCheckoutSession(last.hold, last.fallback, last.promoCode)
+  }, [recoverCheckoutSession])
+
   const confirmPaidHold = useCallback(
     async (hold: Reservation, paid: Payment) => {
       const lockKey = confirmLockKey(hold.reservationId, paid.checkoutSessionId)
@@ -426,6 +505,13 @@ export function BookingFunnel({
           checkoutSessionId: paid.checkoutSessionId,
         })
         setPayment({ ...paid, bookingId: result.bookingId })
+        // After a payment redirect the browser kept no contact details:
+        // the API hands back what she typed so the thank-you page has them.
+        if (result.contact) {
+          setName((current) => current || result.contact?.name || "")
+          setEmail((current) => current || result.contact?.email || "")
+          setPhone((current) => current || result.contact?.phone || "")
+        }
         setSettledStatus(result.status)
         setConfirmState("confirmed")
         clearFunnelReturn()
@@ -449,6 +535,13 @@ export function BookingFunnel({
           setFormError("paymentFailed")
           setConfirmState("idle")
           setStep("pay")
+          if (!paid.clientSecret) {
+            recoverCheckoutSession(
+              hold,
+              paid,
+              loadFunnelReturn({ allowExpired: true })?.promoCode ?? null
+            )
+          }
           return
         }
         if (error instanceof ApiClientError) {
@@ -461,7 +554,7 @@ export function BookingFunnel({
         confirmInFlight.current = false
       }
     },
-    []
+    [recoverCheckoutSession]
   )
 
   const onDetails = step === "details"
@@ -479,19 +572,22 @@ export function BookingFunnel({
 
   // Layout effect so Stripe query params are read before next-intl / App
   // Router client navigations can strip search (setTimeout(0) was too late).
-  // Module memo in takeFunnelRestore survives Strict Mode remounts.
+  // Module memo in takeFunnelRestore survives Strict Mode remounts; the ref
+  // makes the side effects (recovery request) run once per restore.
+  const handledRestore = useRef<string | null>(null)
   useLayoutEffect(() => {
     const restored = takeFunnelRestore()
     if (!restored) return
+    const restoreKey = `${restored.status}:${restored.checkoutSessionId}`
+    if (handledRestore.current === restoreKey) return
+    handledRestore.current = restoreKey
     const { status, snapshot } = restored
+    // No client secret is stored: confirming needs only the session id.
+    const restoredPayment: Payment = { ...snapshot.payment, clientSecret: "" }
     setReservation(snapshot.reservation)
-    setPayment(snapshot.payment)
     setAppliedPromo(snapshot.promoCode ?? null)
     setSlot(snapshot.slot)
     setModeId(snapshot.modeId)
-    setName(snapshot.name)
-    setEmail(snapshot.email)
-    setPhone(snapshot.phone)
     setTimeZone(resolvedTimeZone(snapshot.timeZone))
     setCountry(snapshot.country)
     if (
@@ -502,19 +598,28 @@ export function BookingFunnel({
       setLanguage(snapshot.language)
     }
     if (status === "succeeded") {
+      setPayment(restoredPayment)
       setStep("done")
-      void confirmPaidHold(snapshot.reservation, snapshot.payment)
+      void confirmPaidHold(snapshot.reservation, restoredPayment)
     } else if (status === "processing") {
+      setPayment(restoredPayment)
       consumeFunnelRestore()
       setConfirmState("pending")
       setStep("done")
     } else {
       // Keep the snapshot so a later Stripe retry can restore confirmation.
+      // The open session's client secret comes back from the API (same
+      // reservation and code reuse the open session).
       setFormError("generic")
       setStep("pay")
+      recoverCheckoutSession(
+        snapshot.reservation,
+        restoredPayment,
+        snapshot.promoCode ?? null
+      )
     }
     window.history.replaceState({}, "", bookingReturnUrl())
-  }, [confirmPaidHold])
+  }, [confirmPaidHold, recoverCheckoutSession])
 
   const holdExpired =
     reservation != null &&
@@ -706,9 +811,6 @@ export function BookingFunnel({
         payment: session,
         slot,
         modeId: selectedMode.id,
-        name,
-        email,
-        phone,
         timeZone,
         country,
         language,
@@ -771,8 +873,10 @@ export function BookingFunnel({
   // The hold ran out: back to fresh times for the same way of meeting,
   // with her details kept.
   function backToTimes() {
+    recoveryTicket.current = null
     setReservation(null)
     setPayment(null)
+    setCheckoutRecovery("idle")
     setSlot(null)
     setFormError(null)
     setPaymentInFlight(false)
@@ -792,7 +896,7 @@ export function BookingFunnel({
   const expertMedia = (
     <ExpertAvatar displayName={expertName} avatarUrl={expertAvatarUrl} />
   )
-  const signupHref = guestSignupPath({ email, name })
+  const signupHref = email ? guestSignupPath({ email, name }) : "/signup"
 
   if (step === "done" && slot && selectedMode) {
     const firstName = expertFirstName(expertName)
@@ -805,7 +909,9 @@ export function BookingFunnel({
     const accessLine = isRequest
       ? t("done.accessRequest", { name: firstName })
       : selectedMode.mode === "phone"
-        ? t("done.accessPhone", { name: firstName, phone: maskedPhone })
+        ? maskedPhone
+          ? t("done.accessPhone", { name: firstName, phone: maskedPhone })
+          : t("done.accessPhoneNoNumber", { name: firstName })
         : selectedMode.mode === "in_person"
           ? // In-person modes always have a location (DB check).
             t("done.accessInPerson", { name: firstName, location: placeName })
@@ -825,7 +931,9 @@ export function BookingFunnel({
           ? [
               {
                 when: t("done.steps.now"),
-                text: t("done.steps.confirming", { email }),
+                text: email
+                  ? t("done.steps.confirming", { email })
+                  : t("done.steps.confirmingInbox"),
               },
             ]
           : isRequest
@@ -868,7 +976,9 @@ export function BookingFunnel({
       selectedMode.mode === "in_person"
         ? placeName
         : selectedMode.mode === "phone"
-          ? t("done.phoneLocation", { phone: maskedPhone })
+          ? maskedPhone
+            ? t("done.phoneLocation", { phone: maskedPhone })
+            : t("modes.phone.title")
           : t("done.videoLocation")
     let links: CalendarLinks | null = null
     try {
@@ -1667,6 +1777,37 @@ export function BookingFunnel({
                     : t("details.hold")}
               </Button>
             </div>
+          </div>
+        ) : null}
+
+        {step === "pay" && !payment && checkoutRecovery !== "idle" ? (
+          <div className="mt-8" data-testid="booking-pay-recovery">
+            {checkoutRecovery === "loading" ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t("pay.loading")}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <FieldError>{t("pay.loadFailed")}</FieldError>
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    size="lg"
+                    className="min-h-12 rounded-full px-6"
+                    onPress={retryCheckoutRecovery}
+                  >
+                    {t("pay.loadRetry")}
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="min-h-12 rounded-full px-6"
+                    onPress={backToTimes}
+                  >
+                    {t("pay.restart")}
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         ) : null}
 
