@@ -74,7 +74,7 @@ export function ConsentGate({
     return (
       placeholder ?? (
         <p data-testid="consent-gate-placeholder" data-provider={provider}>
-          {provider ? consentGateProviderLine(locale, provider) : null}
+          {consentGateProviderLine(locale, provider)}
         </p>
       )
     )

@@ -832,6 +832,7 @@ export function BookingFunnel({
   function backToTimes() {
     setReservation(null)
     setPayment(null)
+    setCheckoutRecovery("idle")
     setSlot(null)
     setFormError(null)
     setPaymentInFlight(false)
@@ -1742,7 +1743,17 @@ export function BookingFunnel({
                 {t("pay.loading")}
               </p>
             ) : (
-              <FieldError>{t("pay.loadFailed")}</FieldError>
+              <div className="space-y-3">
+                <FieldError>{t("pay.loadFailed")}</FieldError>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="min-h-12 rounded-full px-6"
+                  onPress={backToTimes}
+                >
+                  {t("pay.restart")}
+                </Button>
+              </div>
             )}
           </div>
         ) : null}

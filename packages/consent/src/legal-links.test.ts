@@ -43,5 +43,6 @@ describe("consentGateProviderLine", () => {
     expect(consentGateProviderLine(undefined, "Beehiiv")).toMatch(
       /^This is provided by Beehiiv/
     )
+    expect(consentGateProviderLine("pt")).toMatch(/cookies opcionais/)
   })
 })

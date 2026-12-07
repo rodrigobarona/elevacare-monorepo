@@ -118,13 +118,26 @@ const PROVIDER_LINE = {
   es: "Este contenido lo ofrece {provider} y solo se carga si lo autorizas. {provider} puede usar sus propias cookies.",
 } as const
 
-/** Placeholder line naming who serves a gated embed, in the page locale. */
+const GENERIC_LINE = {
+  en: "This content loads only if you allow optional cookies in Cookie settings.",
+  pt: "Este conteúdo só carrega se autorizar os cookies opcionais nas Definições de cookies.",
+  es: "Este contenido solo se carga si permites las cookies opcionales en Configuración de cookies.",
+} as const
+
+function pickLang(locale: string | undefined): "en" | "pt" | "es" {
+  const lang = locale?.slice(0, 2).toLowerCase()
+  return lang === "pt" || lang === "es" ? lang : "en"
+}
+
+/**
+ * Placeholder line for a gated embed, in the page locale: names who serves
+ * it when known, otherwise a generic line.
+ */
 export function consentGateProviderLine(
   locale: string | undefined,
-  provider: string
+  provider?: string
 ): string {
-  const lang = locale?.slice(0, 2).toLowerCase()
-  const template =
-    lang === "pt" || lang === "es" ? PROVIDER_LINE[lang] : PROVIDER_LINE.en
-  return template.replaceAll("{provider}", provider)
+  const lang = pickLang(locale)
+  if (!provider) return GENERIC_LINE[lang]
+  return PROVIDER_LINE[lang].replaceAll("{provider}", provider)
 }
