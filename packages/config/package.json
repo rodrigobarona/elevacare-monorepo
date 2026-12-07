@@ -24,6 +24,7 @@
     "./dispatch": "./src/dispatch.ts",
     "./slug": "./src/slug.ts",
     "./cancellation-policy": "./src/cancellation-policy.ts",
+    "./settlement": "./src/settlement.ts",
     "./booking-settings": "./src/booking-settings.ts",
     "./calendar-reminder": "./src/calendar-reminder.ts",
     "./avatar-upload": "./src/avatar-upload.ts",
