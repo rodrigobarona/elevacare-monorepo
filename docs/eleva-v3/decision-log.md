@@ -126,6 +126,59 @@ Each entry should include:
   - _Not proven:_ booking steps 2 to 4 and the payment step, keyboard
     focus, the mega menus, Portuguese and Spanish.
 
+- **Fix round after round 6 (2026-12-07).** UI and writing on the pages
+  outside the homepage, directory, profile and booking. Not re-judged yet.
+  - _About_ opens with the founder's own words and a link to the full
+    letter, then the founders and the eight advisors on the sand field
+    (each with one line about their own work, no promised results), who
+    does what on the deep field ("we provide the technology; your expert
+    provides your care", said once), what we hold to as a ruled list, and
+    the coral close (See the experts; Become an expert beside it). The
+    stock photos and the "4 care areas" count are gone.
+  - _Become an expert:_ a short hero with a drawn booking, three drawn
+    product pieces (profile, services, weekly hours), the fee on the deep
+    field with a worked example computed from `DEFAULT_COMMISSION_BPS`
+    (€100, €15, €85, as in the Payments terms), and questions in the
+    professional's own words (payout timing among them).
+  - _For clinics:_ what a clinic gets in plain words, how we start (three
+    steps on the deep field), and a conversation as the action (a mail to
+    the partnerships mailbox, shared with Contact through
+    `apps/web/src/lib/contact-channels.ts`). "Team organization", "seat
+    pricing", "Operational owner", "modality" and every "before launch"
+    are gone, and so is the empty-lobby photo.
+  - _Shared:_ `apps/web/src/components/marketing/parts.tsx` holds the
+    page frame, heading styles, the drawn product piece, the one ruled
+    accordion (homepage, Become an expert, the profile's questions and
+    service details) and the member close. The old `MarketingPage`
+    template is deleted. A coral band without a second door puts its
+    action in the right-hand column. The expert profile now ends with the
+    coral close. The 404 is a large heading, two actions and the
+    homepage's question list.
+  - _Writing:_ Contact ("seeing, correcting or deleting your data", "Find
+    an answer"); Our story (founder's voice in the heading, lead and
+    section titles; "world-class", "cutting-edge" and "reinventing the
+    wheel" cut); Evidence-based care rewritten plainly, with native
+    Portuguese and Spanish bodies for the first time; Newsletter
+    ("Subscribe", what arrives, Beehiiv named once beside the action);
+    the Learn menu (plain lines, Femme Focus listed once); the footer
+    column is "Company"; the directory's lead; "You pay when you book,
+    unless the session is free"; the profile's cancellation line uses the
+    booking step's words ("Full refund if you cancel at least … before").
+  - _Visual:_ the Trust index is two serif-headed ruled lists; long-form
+    body text is 17px in the darker grey; the phone gutter is 16px on
+    long-form, legal, trust and error pages; Contact and the pillar pages
+    sit in the body column.
+  - _Not done:_ the "Top Expert · paid plan" badge keeps its name. The
+    Terms (§8), Expert agreement (§11), Payments terms and the members'
+    help FAQ all name the plan "Top Expert", so a new label needs a terms
+    revision first.
+  - _Founder input needed:_ a sample of newsletter topics or issues; how
+    often Femme Focus arrives; reply times for Contact and for clinics;
+    clinic pricing and partnership terms; whether the badge should become
+    "Featured · paid placement" (and the terms with it).
+  - _Captures:_ `scratchpad/panel/A2/` of the fix session (not
+    committed).
+
 ### 2026-11-23: The real homepage is rebuilt in direction E (D3.1 and D3.2) (needs-review)
 
 - **Owner:** founder, with the public-site track. **Review:** when the
