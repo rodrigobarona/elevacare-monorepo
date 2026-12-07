@@ -33,6 +33,11 @@ export const consentI18n = {
         description:
           "Essential cookies keep you signed in and remember your preferences. Optional ones load only if you allow them.",
       },
+      legalLinks: {
+        cookiePolicy: "Cookie policy",
+        privacyPolicy: "Privacy notice",
+        termsOfService: "Terms",
+      },
     },
     pt: {
       common: {
@@ -62,6 +67,11 @@ export const consentI18n = {
         title: "A sua privacidade na Eleva.care",
         description:
           "Os cookies essenciais mantêm a sua sessão e preferências. Os opcionais só carregam se os autorizar.",
+      },
+      legalLinks: {
+        cookiePolicy: "Política de cookies",
+        privacyPolicy: "Política de privacidade",
+        termsOfService: "Termos",
       },
     },
     es: {
@@ -93,6 +103,28 @@ export const consentI18n = {
         description:
           "Las cookies esenciales guardan tu sesión y preferencias. Las opcionales solo se cargan si las autorizas.",
       },
+      legalLinks: {
+        cookiePolicy: "Política de cookies",
+        privacyPolicy: "Política de privacidad",
+        termsOfService: "Términos",
+      },
     },
   },
 } satisfies ConsentProviderOptions["i18n"]
+
+const PROVIDER_LINE = {
+  en: "This is provided by {provider} and loads only if you allow it. {provider} may set its own cookies.",
+  pt: "Este conteúdo é fornecido por {provider} e só carrega se o autorizar. {provider} pode definir os seus próprios cookies.",
+  es: "Este contenido lo ofrece {provider} y solo se carga si lo autorizas. {provider} puede usar sus propias cookies.",
+} as const
+
+/** Placeholder line naming who serves a gated embed, in the page locale. */
+export function consentGateProviderLine(
+  locale: string | undefined,
+  provider: string
+): string {
+  const lang = locale?.slice(0, 2).toLowerCase()
+  const template =
+    lang === "pt" || lang === "es" ? PROVIDER_LINE[lang] : PROVIDER_LINE.en
+  return template.replaceAll("{provider}", provider)
+}
