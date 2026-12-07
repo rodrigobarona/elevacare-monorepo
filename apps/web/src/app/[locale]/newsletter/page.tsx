@@ -37,6 +37,7 @@ export default async function NewsletterPage({ params }: Props) {
         label: t("cta"),
         external: true,
       }}
+      note={t("note")}
       embed={embedUrl ? { title: t("embedTitle"), src: embedUrl } : undefined}
     />
   )

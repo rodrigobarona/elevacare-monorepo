@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server"
 import type { Metadata } from "next"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
+import { H2 } from "@/components/marketing/parts"
 import { Link } from "@/i18n/navigation"
 import { hreflangLanguages, localePath } from "@/lib/hreflang"
 import { formatLastUpdated } from "@/lib/last-updated"
@@ -74,18 +75,20 @@ function DocumentList({
   lastUpdatedLabel: (date: string) => string
 }) {
   return (
-    <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+    <ul className="mt-6 border-b">
       {entries.map((entry) => (
-        <li key={entry.href}>
+        <li key={entry.href} className="border-t">
           <Link
             href={entry.href}
-            className="flex h-full flex-col gap-2 rounded-2xl border bg-card p-5 transition-colors hover:border-foreground/30"
+            className="group grid gap-x-10 gap-y-1 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-baseline"
           >
-            <span className="font-medium text-foreground">{entry.title}</span>
-            <span className="text-sm text-pretty text-muted-foreground">
+            <span className="font-display text-xl tracking-tight decoration-[1.5px] underline-offset-[5px] group-hover:underline">
+              {entry.title}
+            </span>
+            <span className="text-[1.0625rem] text-pretty text-muted-foreground">
               {entry.summary}
             </span>
-            <span className="mt-auto pt-2 text-xs text-muted-foreground">
+            <span className="text-sm whitespace-nowrap text-muted-foreground">
               {lastUpdatedLabel(formatLastUpdated(locale, entry.lastUpdated))}
             </span>
           </Link>
@@ -114,12 +117,9 @@ export default async function TrustIndexPage({ params }: Props) {
             <section
               aria-labelledby="trust-documents"
               data-testid="trust-index-documents"
-              className="mt-12"
+              className="mt-14"
             >
-              <h2
-                id="trust-documents"
-                className="text-xl font-semibold tracking-tight"
-              >
+              <h2 id="trust-documents" className={H2}>
                 {t("trustGroup")}
               </h2>
               <DocumentList
@@ -128,11 +128,8 @@ export default async function TrustIndexPage({ params }: Props) {
                 lastUpdatedLabel={lastUpdatedLabel}
               />
             </section>
-            <section aria-labelledby="legal-documents" className="mt-12">
-              <h2
-                id="legal-documents"
-                className="text-xl font-semibold tracking-tight"
-              >
+            <section aria-labelledby="legal-documents" className="mt-16">
+              <h2 id="legal-documents" className={H2}>
                 {t("legalGroup")}
               </h2>
               <DocumentList
@@ -141,7 +138,7 @@ export default async function TrustIndexPage({ params }: Props) {
                 lastUpdatedLabel={lastUpdatedLabel}
               />
             </section>
-            <p className="mt-12 max-w-2xl text-sm text-pretty text-muted-foreground">
+            <p className="mt-14 max-w-2xl text-[1.0625rem] text-pretty text-muted-foreground">
               {t.rich("contact", {
                 privacy: (chunks) => (
                   <a
