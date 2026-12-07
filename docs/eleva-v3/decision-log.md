@@ -83,8 +83,48 @@ Each entry should include:
   `@eleva/site-chrome`, `@eleva/media`; unit tests; the three languages
   carry the same keys; the automated accessibility run has no failure on
   eleven pages at two widths.
-- **Not judged.** No panel has seen these pages. Captures:
+- **Captures from 2026-11-23:**
   `design-audit/captures/2026-11-23-site-direction-e/`.
+- **Panel, 2026-12-07 (round 6, seven new blind judges).** After merging
+  `main` into the stack, three versions were captured from a local server
+  with fictional experts: P, this branch (every public page); Q, only the
+  homepage in direction E (`design/d3.1-homepage`); R, today's `main`.
+  Every seat ranked P first. Q was ruled out by every seat that compared
+  it: the change of design after the first click, and its footer without
+  the operator line.
+
+  | Seat               | P            | Q    | R    |
+  | ------------------ | ------------ | ---- | ---- |
+  | 1 Awwwards (panel) | 8.05 (C 7.5) | 7.65 | 6.55 |
+  | 1 Awwwards (own)   | 6.90         | 6.68 | 6.10 |
+  | 2 UI               | 7.5          | 7.0  | 6.5  |
+  | 3 UX               | 7.5          | 7.0  | 6.0  |
+  | 4 Writing          | 7.0          | 6.5  | 6.5  |
+  | 5 GDPR             | 8.5          | 8.0  | 7.5  |
+  | 6 Compliance, a11y | 8.0          | 7.0  | 7.0  |
+  | 7 Security         | 8.0          | 8.0  | 8.0  |
+
+  **P does not pass.** The homepage, directory, profile and booking read
+  as one system and sit near 8.5; the gap is elsewhere:
+  - _P1, UI:_ About, Become an expert and For clinics are still one older
+    template (split hero, icon grid, coral band); photos have no single
+    treatment (stock desk scene, a prop photo on About, rough advisor
+    cut-outs).
+  - _P1, writing:_ About promises results ("transforming women's health
+    outcomes"); Become an expert and For clinics keep the "before" copy of
+    `voice-notes.md`, and For clinics says "before launch" three times.
+  - _P1, UX:_ booking step 1 asks again for the way of meeting chosen on
+    the profile; cards show no next free time or way of meeting, and the
+    directory filters by area only.
+  - _Seat 6's P1 on the sort order was the stand-in data:_ the real query
+    sorts by name by default (`packages/db/src/queries/public-offers.ts`).
+  - _P2, shared code, not this design:_ the CSP allows inline scripts;
+    BotID is off in production as configured; the booking return keeps the
+    Stripe client secret and the visitor's contact details in
+    `sessionStorage`; `ConsentGate` shows embeds when the consent backend
+    variable is unset; the banner has no cookie-policy link.
+  - _Not proven:_ booking steps 2 to 4 and the payment step, keyboard
+    focus, the mega menus, Portuguese and Spanish.
 
 ### 2026-11-23: The real homepage is rebuilt in direction E (D3.1 and D3.2) (needs-review)
 
@@ -341,6 +381,7 @@ Each entry should include:
 - **A product requirement this raises (not built):** the portrait rule needs
   a background-removal step for expert photographs and upload guidance (head
   and shoulders, room above the head). That belongs to the platform track.
+
 ### 2026-12-07: Eleva's DPO is its external accountant (active)
 
 - Owner: founder. Replaces the external DPO service decided on 2026-10-29.
