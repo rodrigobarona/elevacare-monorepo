@@ -179,6 +179,48 @@ Each entry should include:
   - _Captures:_ `scratchpad/panel/A2/` of the fix session (not
     committed).
 
+- **UX fix round (2026-12-07).** The panel's UX P1s and P2s for the
+  homepage, directory, profile and booking. Not re-judged yet.
+  - _Profile to booking:_ times and "See all times" carry the way to meet
+    (and the time, when one was picked) in the booking URL
+    (`?mode=…&start=…`); the funnel opens at the first unanswered step
+    (`initialFunnelStep`), so a carried time opens on "Your details" and a
+    carried way on "Pick a time". A carried time that is no longer open
+    falls back to the times with the way kept. "See all times" carries the
+    way only when one option offers it (two places still ask which).
+  - _Profile:_ the booking card asks how to meet first (a shared
+    `SegmentedControl` in `@eleva/ui`), then lists each time once. The
+    phone bar shows the lowest paid price and the next open time ("From
+    €60" / "Next: Tue, 8 Dec, 15:00") beside "See times"; desktop shows
+    "See times" and the next free time beside the name. One cached set of
+    slot requests feeds the card, the bar and the hero line.
+  - _Cards:_ homepage and directory share `DirectoryExpertCard`: price,
+    session length, how you meet and languages ("PT · EN") in four fixed
+    labelled slots that do not wrap at 390px (three ways show as named
+    icons). `GET /public/experts` gained `modes`, `minDurationMinutes` and
+    `maxDurationMinutes` per card and a `mode` filter (Zod, OpenAPI; one
+    aggregate in the existing price subquery, no extra query; cache key
+    bumped to `public-experts:v2`).
+  - _Not done: next open time on cards._ It needs each expert's schedule,
+    bookings and external calendars for every card; calendar busy times
+    are third-party calls per expert, and leaving them out would show
+    times that are taken. The next open time stays on the profile.
+  - _Directory filters:_ language and how you meet sit beside the areas
+    (sort still only from 12 experts). Phones open one bottom sheet with a
+    live "Show N experts" counted from the directory when it fits on one
+    page; desktop is a compact row. No results offer to remove each filter
+    on its own, or to see everyone.
+  - _Booking step 1 on phones:_ a fixed bottom bar with the step's action
+    ("Choose how you'll meet" until a way is chosen), a check and tint on
+    the chosen card, the cancellation line kept in the phone summary
+    (dated once a time is known), and "From €60" in the summary until a
+    way is chosen. The summary already shows the expert's photo.
+  - _Homepage on phones:_ the hero is shorter (still one headline, one
+    line, one action); the question list starts on the first screen at
+    390x844.
+  - _Captures:_ `scratchpad/panel/A3/` against the stand-in API (not
+    committed).
+
 ### 2026-11-23: The real homepage is rebuilt in direction E (D3.1 and D3.2) (needs-review)
 
 - **Owner:** founder, with the public-site track. **Review:** when the
@@ -434,6 +476,7 @@ Each entry should include:
 - **A product requirement this raises (not built):** the portrait rule needs
   a background-removal step for expert photographs and upload guidance (head
   and shoulders, room above the head). That belongs to the platform track.
+
 ### 2026-12-07: Public-site hardening: CSP nonce is an accepted risk; BotID production checklist (active)
 
 - Owner: engineering. Source: a blind security and privacy review of `apps/web`.
