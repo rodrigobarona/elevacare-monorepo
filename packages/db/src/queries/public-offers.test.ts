@@ -5,6 +5,8 @@ import {
   isBookingLinkUsable,
   MAX_MARKETPLACE_OFFSET,
   nextMarketplaceCursor,
+  orderSessionModes,
+  toMinutes,
 } from "./public-offers"
 
 describe("marketplace cursor", () => {
@@ -56,5 +58,31 @@ describe("isBookingLinkUsable", () => {
     expect(
       isBookingLinkUsable({ ...usable, useCount: 1, maxUses: 1 }, now)
     ).toBe(false)
+  })
+})
+
+describe("marketplace card aggregates", () => {
+  it("lists each way to meet once, in card order", () => {
+    expect(orderSessionModes(["phone", "online", "phone"])).toEqual([
+      "online",
+      "phone",
+    ])
+    expect(orderSessionModes(["in_person", "online"])).toEqual([
+      "online",
+      "in_person",
+    ])
+  })
+
+  it("drops unknown or missing ways to meet", () => {
+    expect(orderSessionModes(null)).toEqual([])
+    expect(orderSessionModes(["carrier_pigeon"])).toEqual([])
+  })
+
+  it("reads aggregate minutes as whole numbers or null", () => {
+    expect(toMinutes("45")).toBe(45)
+    expect(toMinutes(60)).toBe(60)
+    expect(toMinutes(null)).toBeNull()
+    expect(toMinutes("0")).toBeNull()
+    expect(toMinutes("abc")).toBeNull()
   })
 })

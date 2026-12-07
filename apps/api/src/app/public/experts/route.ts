@@ -39,7 +39,9 @@ export async function GET(request: Request) {
       ? await listPublicMarketplaceExperts(parsed.data)
       : await unstable_cache(
           () => listPublicMarketplaceExperts(parsed.data),
-          ["public-experts", cacheKey],
+          // Versioned with the card shape: an entry cached before a field
+          // was added must not fail the response schema after a deploy.
+          ["public-experts:v2", cacheKey],
           { tags: ["public-experts"], revalidate: 60 }
         )()
 

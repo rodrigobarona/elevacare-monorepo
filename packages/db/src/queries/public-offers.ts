@@ -19,6 +19,8 @@ export type MarketplaceSort = "relevance" | "price" | "rating"
 export type ListMarketplaceExpertsInput = {
   category?: string
   language?: string
+  /** Only experts with a bookable service offered this way. */
+  mode?: main.SessionMode
   minPrice?: number
   maxPrice?: number
   sort?: MarketplaceSort
@@ -35,6 +37,11 @@ export type MarketplaceExpertCard = {
   serviceCountries: string[]
   categorySlugs: string[]
   minPriceCents: number | null
+  /** Ways to meet across bookable services, in a fixed order. */
+  modes: main.SessionMode[]
+  /** Shortest and longest bookable session, in minutes. */
+  minDurationMinutes: number | null
+  maxDurationMinutes: number | null
   topExpertActive: boolean
 }
 
@@ -113,6 +120,25 @@ export function encodeMarketplaceCursor(offset: number): string {
 }
 
 const modePrice = sql<number>`coalesce(${main.eventTypeModes.priceCents}, ${main.eventTypes.priceAmount})`
+const modeDuration = sql<number>`coalesce(${main.eventTypeModes.durationMinutes}, ${main.eventTypes.durationMinutes})`
+
+/** The order cards list ways to meet in, whatever order the rows came in. */
+const MODE_ORDER: readonly main.SessionMode[] = ["online", "in_person", "phone"]
+
+/** Known ways to meet, deduplicated, in card order. */
+export function orderSessionModes(
+  modes: readonly string[] | null | undefined
+): main.SessionMode[] {
+  const present = new Set(modes ?? [])
+  return MODE_ORDER.filter((mode) => present.has(mode))
+}
+
+/** Postgres aggregates come back as strings or null: whole minutes or null. */
+export function toMinutes(value: unknown): number | null {
+  if (value == null) return null
+  const minutes = Number(value)
+  return Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : null
+}
 
 function publishedEventType() {
   return and(
@@ -151,8 +177,9 @@ export async function listPublicMarketplaceExperts(
       conditions.push(inArray(main.expertProfiles.id, matching))
     }
 
-    if (input.minPrice != null || input.maxPrice != null) {
-      // Only services with an active way to meet can be booked.
+    if (input.minPrice != null || input.maxPrice != null || input.mode) {
+      // Only services with an active way to meet can be booked. Price and
+      // way to meet must hold for the same bookable option.
       const priceConditions = [
         publishedEventType(),
         isNotNull(main.eventTypeModes.eventTypeId),
@@ -162,6 +189,9 @@ export async function listPublicMarketplaceExperts(
       }
       if (input.maxPrice != null) {
         priceConditions.push(sql`${modePrice} <= ${input.maxPrice}`)
+      }
+      if (input.mode) {
+        priceConditions.push(eq(main.eventTypeModes.mode, input.mode))
       }
       conditions.push(
         exists(
@@ -185,6 +215,17 @@ export async function listPublicMarketplaceExperts(
       .select({
         expertProfileId: main.eventTypes.expertProfileId,
         minPriceCents: sql<number>`min(${modePrice})`.as("min_price_cents"),
+        modes: sql<
+          string[]
+        >`array_agg(distinct ${main.eventTypeModes.mode}::text)`.as(
+          "session_modes"
+        ),
+        minDurationMinutes: sql<number>`min(${modeDuration})`.as(
+          "min_duration_minutes"
+        ),
+        maxDurationMinutes: sql<number>`max(${modeDuration})`.as(
+          "max_duration_minutes"
+        ),
       })
       .from(main.eventTypes)
       .leftJoin(
@@ -232,6 +273,9 @@ export async function listPublicMarketplaceExperts(
         serviceCountries: main.expertProfiles.serviceCountries,
         topExpertActive: main.expertProfiles.topExpertActive,
         minPriceCents: priceByExpert.minPriceCents,
+        modes: priceByExpert.modes,
+        minDurationMinutes: priceByExpert.minDurationMinutes,
+        maxDurationMinutes: priceByExpert.maxDurationMinutes,
       })
       .from(main.expertProfiles)
       .leftJoin(
@@ -279,6 +323,9 @@ export async function listPublicMarketplaceExperts(
         categorySlugs: slugsByExpert.get(row.id) ?? [],
         minPriceCents:
           row.minPriceCents == null ? null : Number(row.minPriceCents),
+        modes: orderSessionModes(row.modes),
+        minDurationMinutes: toMinutes(row.minDurationMinutes),
+        maxDurationMinutes: toMinutes(row.maxDurationMinutes),
         topExpertActive: row.topExpertActive,
       })),
       nextCursor: nextMarketplaceCursor(offset, limit, rows.length > limit),
