@@ -5,12 +5,21 @@ export type FunnelStep = (typeof FUNNEL_STEPS)[number]
 export type FunnelStartInput = {
   pinnedModeId?: string | null
   skipToWhen: boolean
-  skipToDetails?: boolean
+  /** The way to meet chosen on the profile ("See times" or a time). */
+  carriedModeId?: string | null
+  /** The time chosen on the profile is still open. */
+  hasCarriedSlot?: boolean
 }
 
+/**
+ * The first step the member has not answered yet. What she chose on the
+ * profile is not asked again: a way to meet opens on the times, a way to
+ * meet and an open time open on her details.
+ */
 export function initialFunnelStep(input: FunnelStartInput): FunnelStep {
-  if (input.skipToDetails) return "details"
-  if (input.pinnedModeId || input.skipToWhen) return "when"
+  const modeKnown = Boolean(input.pinnedModeId || input.carriedModeId)
+  if (modeKnown && input.hasCarriedSlot) return "details"
+  if (modeKnown || input.skipToWhen) return "when"
   return "meet"
 }
 

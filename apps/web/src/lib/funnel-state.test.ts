@@ -24,13 +24,26 @@ describe("initialFunnelStep", () => {
     expect(initialFunnelStep({ skipToWhen: true })).toBe("when")
   })
 
-  it("opens the details form when a slot is already selected", () => {
+  it("opens the details form when the profile carried a way and a time", () => {
     expect(
       initialFunnelStep({
-        skipToWhen: true,
-        skipToDetails: true,
+        skipToWhen: false,
+        carriedModeId: "mode-1",
+        hasCarriedSlot: true,
       })
     ).toBe("details")
+  })
+
+  it("opens the times when the profile carried only a way to meet", () => {
+    expect(
+      initialFunnelStep({ skipToWhen: false, carriedModeId: "mode-1" })
+    ).toBe("when")
+  })
+
+  it("asks for the way to meet when a carried time came without one", () => {
+    expect(initialFunnelStep({ skipToWhen: false, hasCarriedSlot: true })).toBe(
+      "meet"
+    )
   })
 })
 

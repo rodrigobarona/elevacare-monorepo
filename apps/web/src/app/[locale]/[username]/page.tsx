@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react"
+import { cache, Suspense, type ReactNode } from "react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
@@ -43,6 +43,7 @@ import {
 import {
   BookingCard,
   type BookingCardService,
+  type BookingCardWay,
 } from "@/components/profile/booking-card"
 import { MemberClose, RuledQuestions } from "@/components/marketing/parts"
 import { BioReveal } from "@/components/profile/bio-reveal"
@@ -68,7 +69,10 @@ import {
   getPublicExpert,
 } from "@/lib/public-api-server"
 import {
+  carriedModeId,
+  nextOpenSlot,
   pickServiceSlots,
+  serviceWays,
   type SessionMode,
   type UpcomingModeSlots,
 } from "@/lib/upcoming-slots"
@@ -150,11 +154,7 @@ export default async function ExpertProfilePage({ params }: Props) {
   const categories = expert.categorySlugs.filter(isMarketplaceCategory)
   const facts = profileFacts(expert, bookable, locale, t)
   const bio = pickBio(expert, locale)
-  const minPrice = lowestPrice(bookable)
-  const allFree = bookable.every((eventType) => {
-    const price = servicePrice(eventType)
-    return price.min === 0 && !price.varies
-  })
+  const barPrice = barPriceLabel(bookable, locale, t)
   const pageUrl = new URL(
     localePath(locale, `/${expert.username}`),
     resolveGatewayUrl()
@@ -237,6 +237,20 @@ export default async function ExpertProfilePage({ params }: Props) {
                   </p>
                 ) : null}
               </div>
+              {/* Desktop: when she is next free and the booking action sit
+                  beside her name, on the first screen (PROF-01). Phones get
+                  the same in the sticky bar. */}
+              {bookable.length > 0 ? (
+                <Suspense fallback={null}>
+                  <HeroNextFree
+                    locale={locale}
+                    username={expert.username}
+                    eventTypes={bookable}
+                    timeZone={geo.timeZone}
+                    t={t}
+                  />
+                </Suspense>
+              ) : null}
               {/* Proof sits right under who she is (PROF-01). */}
               <RegistrationProof
                 registration={expert.registration}
@@ -461,19 +475,26 @@ export default async function ExpertProfilePage({ params }: Props) {
         <MemberClose />
       </main>
       {bookable.length > 0 ? (
-        <MobileBookBar
-          priceLabel={
-            minPrice == null
-              ? null
-              : minPrice === 0
-                ? allFree
-                  ? t("free")
-                  : t("freeOption")
-                : t("fromPrice", { price: formatEur(minPrice, locale) })
+        // The bar shows at once; the next open time joins it when loaded.
+        <Suspense
+          fallback={
+            <MobileBookBar
+              priceLabel={barPrice}
+              nextLabel={null}
+              actionLabel={t("seeTimes")}
+              targetId="book"
+            />
           }
-          actionLabel={t("seeTimes")}
-          targetId="book"
-        />
+        >
+          <ProfileMobileBar
+            locale={locale}
+            username={expert.username}
+            eventTypes={bookable}
+            timeZone={geo.timeZone}
+            priceLabel={barPrice}
+            t={t}
+          />
+        </Suspense>
       ) : null}
       <SiteFooter />
     </div>
@@ -671,26 +692,23 @@ function BookingCardSkeleton() {
   )
 }
 
-async function ProfileBookingCard({
-  locale,
-  username,
-  eventTypes,
-  timeZone,
-  t,
-}: {
-  locale: Locale
-  username: string
-  eventTypes: PublicEventType[]
-  timeZone: string
-  t: ProfileT
-}) {
-  // Hour-aligned so the API's calendar busy cache key repeats across renders.
-  const from = new Date()
-  from.setUTCMinutes(0, 0, 0)
-  const to = new Date(from.getTime() + 14 * DAY_MS)
-  const api = await createServerPublicApiClient()
-  const modeSlots: (UpcomingModeSlots & { failed: boolean })[] =
-    await Promise.all(
+/**
+ * Open times for the next two weeks, per service and way to meet. Cached
+ * for the render: the booking card, the hero line and the phone bar share
+ * one set of requests.
+ */
+const loadModeSlots = cache(
+  async (
+    username: string,
+    eventTypes: PublicEventType[],
+    timeZone: string
+  ): Promise<(UpcomingModeSlots & { failed: boolean })[]> => {
+    // Hour-aligned so the API's calendar busy cache key repeats across renders.
+    const from = new Date()
+    from.setUTCMinutes(0, 0, 0)
+    const to = new Date(from.getTime() + 14 * DAY_MS)
+    const api = await createServerPublicApiClient()
+    return Promise.all(
       eventTypes.flatMap((eventType) =>
         eventType.modes.map(async (mode) => {
           const query = {
@@ -717,6 +735,99 @@ async function ProfileBookingCard({
         })
       )
     )
+  }
+)
+
+/** "Tue, 17 Nov, 14:00" in the member's zone. */
+function nextTimeLabel(start: string, locale: Locale, timeZone: string) {
+  return new Intl.DateTimeFormat(intlLocales[locale], {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(start))
+}
+
+type SlotsProps = {
+  locale: Locale
+  username: string
+  eventTypes: PublicEventType[]
+  timeZone: string
+  t: ProfileT
+}
+
+/** Desktop hero: when she is next free, and the way to the times. */
+async function HeroNextFree({
+  locale,
+  username,
+  eventTypes,
+  timeZone,
+  t,
+}: SlotsProps) {
+  const next = nextOpenSlot(await loadModeSlots(username, eventTypes, timeZone))
+  return (
+    <div
+      data-testid="profile-next-free"
+      className="hidden flex-wrap items-center gap-x-5 gap-y-3 lg:flex"
+    >
+      <a
+        href="#book"
+        className={cn(
+          buttonVariants({ size: "lg" }),
+          "min-h-11 rounded-full px-6"
+        )}
+      >
+        {t("seeTimes")}
+      </a>
+      {next ? (
+        <p className="text-[0.9375rem]">
+          <span className="text-muted-foreground">{t("nextFree")} </span>
+          <span className="font-medium">
+            {nextTimeLabel(next.start, locale, timeZone)}
+          </span>
+          <span className="text-muted-foreground">
+            {" · "}
+            {t(`modeChips.${next.mode}`)}
+          </span>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** Phone bar: price, the next open time and "See times". */
+async function ProfileMobileBar({
+  priceLabel,
+  ...props
+}: SlotsProps & { priceLabel: string | null }) {
+  const { locale, username, eventTypes, timeZone, t } = props
+  const next = nextOpenSlot(await loadModeSlots(username, eventTypes, timeZone))
+  return (
+    <MobileBookBar
+      priceLabel={priceLabel}
+      nextLabel={
+        next
+          ? t("nextShort", {
+              when: nextTimeLabel(next.start, locale, timeZone),
+            })
+          : null
+      }
+      actionLabel={t("seeTimes")}
+      targetId="book"
+    />
+  )
+}
+
+async function ProfileBookingCard({
+  locale,
+  username,
+  eventTypes,
+  timeZone,
+  t,
+}: SlotsProps) {
+  const modeSlots = await loadModeSlots(username, eventTypes, timeZone)
 
   // A service is incomplete when any way to meet failed to load. The card
   // still lists the times that did load; with none, it says loading failed
@@ -758,7 +869,6 @@ async function ProfileBookingCard({
   const services: BookingCardService[] = eventTypes.map((eventType) => {
     const title = pickLocalizedText(eventType.title, locale)
     const price = servicePrice(eventType)
-    const slots = pickServiceSlots(modeSlots, eventType.slug)
     // Two places can offer the same time: name the place on each time so
     // the buttons are told apart by sight, not only by screen readers.
     const places = eventType.modes.flatMap((mode) =>
@@ -767,34 +877,52 @@ async function ProfileBookingCard({
         : []
     )
     const placeByMode = places.length > 1 ? new Map(places) : null
-    const days = new Map<string, BookingCardService["days"][number]>()
-    for (const slot of slots) {
-      const date = new Date(slot.start)
-      const key = dayKey.format(date)
-      const time = timeLabel.format(date)
-      const mode = t(`modeChips.${slot.mode}`)
-      const day = days.get(key) ?? {
-        key,
-        label: dayLabel.format(date),
-        slots: [],
-      }
-      day.slots.push({
-        href: bookingSelectionHref(username, eventType.slug, {
-          modeId: slot.modeId,
+    const seeAllHref = `/${username}/${eventType.slug}`
+    const ways = serviceWays(eventType.modes).map((way) => {
+      const days = new Map<string, BookingCardWay["days"][number]>()
+      for (const slot of pickServiceSlots(modeSlots, eventType.slug, way)) {
+        const date = new Date(slot.start)
+        const key = dayKey.format(date)
+        const time = timeLabel.format(date)
+        const modeName = t(`modeChips.${slot.mode}`)
+        const day = days.get(key) ?? {
+          key,
+          label: dayLabel.format(date),
+          slots: [],
+        }
+        day.slots.push({
+          href: bookingSelectionHref(username, eventType.slug, {
+            modeId: slot.modeId,
+            start: slot.start,
+          }),
+          time,
+          place: placeByMode?.get(slot.modeId) ?? null,
           start: slot.start,
-        }),
-        time,
-        mode: slot.mode,
-        place: placeByMode?.get(slot.modeId) ?? null,
-        start: slot.start,
-        ariaLabel: t("bookSlot", {
-          offer: title,
-          when: `${longDay.format(date)}, ${time}`,
-          mode: slot.locationLabel ? `${mode}, ${slot.locationLabel}` : mode,
-        }),
-      })
-      days.set(key, day)
-    }
+          ariaLabel: t("bookSlot", {
+            offer: title,
+            when: `${longDay.format(date)}, ${time}`,
+            mode: slot.locationLabel
+              ? `${modeName}, ${slot.locationLabel}`
+              : modeName,
+          }),
+        })
+        days.set(key, day)
+      }
+      // "See all times" opens the booking on this way to meet, so it is
+      // not asked again.
+      const modeId = carriedModeId(eventType.modes, way)
+      return {
+        mode: way,
+        label: t(`modeChips.${way}`),
+        days: [...days.values()],
+        seeAllHref: modeId
+          ? bookingSelectionHref(username, eventType.slug, {
+              modeId,
+              start: null,
+            })
+          : seeAllHref,
+      }
+    })
     return {
       slug: eventType.slug,
       title,
@@ -812,9 +940,8 @@ async function ProfileBookingCard({
           ? null
           : freeCancellationLine(eventType.cancellationPolicy, t),
       loadFailed: serviceFailed.get(eventType.slug) === true,
-      seeAllHref: `/${username}/${eventType.slug}`,
-      days: [...days.values()],
-      showModes: new Set(eventType.modes.map((mode) => mode.mode)).size > 1,
+      seeAllHref,
+      ways,
     }
   })
 
@@ -824,6 +951,7 @@ async function ProfileBookingCard({
       labels={{
         heading: t("card.heading"),
         chooseService: t("card.chooseService"),
+        howToMeet: t("card.howToMeet"),
         timesIn: t("card.timesIn", { city: zoneName }),
         full: t("card.full"),
         loadFailed: t("card.loadFailed"),
@@ -881,9 +1009,23 @@ function servicePrice(eventType: PublicEventType): {
   return { min, varies: prices.some((price) => price !== min) }
 }
 
-function lowestPrice(eventTypes: PublicEventType[]): number | null {
-  const prices = eventTypes.map((eventType) => servicePrice(eventType).min)
-  return prices.length > 0 ? Math.min(...prices) : null
+/**
+ * The phone bar's price: the lowest paid price ("From €60"), so a free
+ * intro call does not hide what a session costs; "Free" when nothing is
+ * paid.
+ */
+function barPriceLabel(
+  eventTypes: PublicEventType[],
+  locale: Locale,
+  t: ProfileT
+): string | null {
+  const prices = eventTypes.flatMap((eventType) =>
+    eventType.modes.map((mode) => mode.priceCents)
+  )
+  if (prices.length === 0) return null
+  const paid = prices.filter((price) => price > 0)
+  if (paid.length === 0) return t("free")
+  return t("fromPrice", { price: formatEur(Math.min(...paid), locale) })
 }
 
 /**

@@ -445,7 +445,8 @@
       "metaFrom": "{minutes} min · from {price} total",
       "metaFree": "{minutes} min · Free",
       "metaFreeOption": "{minutes} min · free option available",
-      "loadFailed": "We couldn't load times just now."
+      "loadFailed": "We couldn't load times just now.",
+      "howToMeet": "How would you like to meet?"
     },
     "withEleva": {
       "heading": "Booking with Eleva",
@@ -476,7 +477,9 @@
       "others": "Experts you can book now",
       "browse": "See all experts",
       "bodyAny": "Bookings open once a service is added. Until then, you can book other experts on Eleva."
-    }
+    },
+    "nextFree": "Next free:",
+    "nextShort": "Next: {when}"
   },
   "booking": {
     "meta": {

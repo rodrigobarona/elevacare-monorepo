@@ -445,7 +445,8 @@
       "metaFrom": "{minutes} min · desde {price} en total",
       "metaFree": "{minutes} min · Gratis",
       "metaFreeOption": "{minutes} min · opción gratuita disponible",
-      "loadFailed": "No hemos podido cargar los horarios ahora."
+      "loadFailed": "No hemos podido cargar los horarios ahora.",
+      "howToMeet": "¿Cómo quieres reunirte?"
     },
     "withEleva": {
       "heading": "Reservar con Eleva",
@@ -476,7 +477,9 @@
       "others": "Especialistas que puedes reservar ahora",
       "browse": "Ver todos los especialistas",
       "bodyAny": "Las reservas se abren cuando haya un servicio disponible. Mientras tanto, puedes reservar con otros especialistas en Eleva."
-    }
+    },
+    "nextFree": "Próximo hueco:",
+    "nextShort": "Próximo: {when}"
   },
   "booking": {
     "meta": {

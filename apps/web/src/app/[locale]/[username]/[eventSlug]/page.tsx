@@ -97,8 +97,10 @@ export default async function PublicBookingPage({
   const selectedMode = selection
     ? (eventType.modes.find((mode) => mode.id === selection.modeId) ?? null)
     : null
+  // A carried time that is no longer open falls back to the time step,
+  // with the way to meet kept.
   const initialSlot =
-    selectedMode && selection
+    selectedMode && selection?.start
       ? await findPublicSlot({
           username: expert.username,
           eventSlug: eventType.slug,

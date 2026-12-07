@@ -5,17 +5,21 @@ import { buttonVariants } from "@eleva/ui/components/button-variants"
 import { cn } from "@eleva/ui/lib/utils"
 
 /**
- * Phone-only bottom bar ("From €45 · See times"). It is a plain anchor to
+ * Phone-only bottom bar: price and the next open time ("From €60" /
+ * "Next: Tue, 17 Nov, 14:00") beside "See times". It is a plain anchor to
  * the booking card, so it works before hydration; once the card is on
  * screen the bar leaves the page and the tab order. While shown, the page
  * keeps focused content clear of it (WCAG 2.4.11).
  */
 export function MobileBookBar({
   priceLabel,
+  nextLabel,
   actionLabel,
   targetId,
 }: {
   priceLabel: string | null
+  /** "Next: Tue, 17 Nov, 14:00", once the times have loaded. */
+  nextLabel: string | null
   actionLabel: string
   targetId: string
 }) {
@@ -64,11 +68,19 @@ export function MobileBookBar({
       )}
     >
       <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
-        {priceLabel ? (
-          <p className="text-base font-medium">{priceLabel}</p>
-        ) : (
-          <span />
-        )}
+        <p className="flex min-w-0 flex-col">
+          {priceLabel ? (
+            <span className="text-base font-medium">{priceLabel}</span>
+          ) : null}
+          {nextLabel ? (
+            <span
+              data-testid="mobile-book-bar-next"
+              className="truncate text-sm text-muted-foreground"
+            >
+              {nextLabel}
+            </span>
+          ) : null}
+        </p>
         <a
           href={`#${targetId}`}
           onClick={() => {
@@ -82,7 +94,7 @@ export function MobileBookBar({
           }}
           className={buttonVariants({
             size: "lg",
-            className: "min-h-11 rounded-full",
+            className: "min-h-11 shrink-0 rounded-full",
           })}
         >
           {actionLabel}

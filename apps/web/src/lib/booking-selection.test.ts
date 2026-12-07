@@ -23,11 +23,17 @@ describe("parseBookingSelection", () => {
     ).toBeNull()
   })
 
-  it("rejects a missing or invalid start instant", () => {
-    expect(parseBookingSelection({ mode: MODE_ID })).toBeNull()
+  it("keeps the way to meet when no time was picked (See times)", () => {
+    expect(parseBookingSelection({ mode: MODE_ID })).toEqual({
+      modeId: MODE_ID,
+      start: null,
+    })
+  })
+
+  it("drops an unreadable start but keeps the way to meet", () => {
     expect(
       parseBookingSelection({ mode: MODE_ID, start: "tomorrow-morning" })
-    ).toBeNull()
+    ).toEqual({ modeId: MODE_ID, start: null })
   })
 })
 
@@ -41,6 +47,19 @@ describe("bookingSelectionHref", () => {
     const query = new URLSearchParams(href.split("?")[1])
     expect(query.get("mode")).toBe(MODE_ID)
     expect(query.get("start")).toBe(START)
+  })
+
+  it("carries only the way to meet when no time was picked", () => {
+    const href = bookingSelectionHref("fisiomota", "first-visit", {
+      modeId: MODE_ID,
+      start: null,
+    })
+    expect(href).toBe(`/fisiomota/first-visit?mode=${MODE_ID}`)
+    expect(
+      parseBookingSelection(
+        Object.fromEntries(new URLSearchParams(href.split("?")[1]))
+      )
+    ).toEqual({ modeId: MODE_ID, start: null })
   })
 })
 

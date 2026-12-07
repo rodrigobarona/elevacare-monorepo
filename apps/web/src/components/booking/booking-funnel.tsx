@@ -293,13 +293,13 @@ export function BookingFunnel({
   const skipMeet =
     Boolean(pinnedModeId) ||
     shouldSkipMeetStep(modes, { memberCountry: country, language }) != null
-  const skipToDetails = Boolean(initialSlot && (pinnedModeId ?? initialModeId))
   const backInput = { pinnedModeId, skipToWhen: skipMeet }
   const [step, setStep] = useState<FunnelStep>(() =>
     initialFunnelStep({
       pinnedModeId,
-      skipToWhen: skipMeet || Boolean(initialModeId),
-      skipToDetails,
+      skipToWhen: skipMeet,
+      carriedModeId: initialModeId,
+      hasCarriedSlot: initialSlot != null,
     })
   )
   const { setLanguageLocked } = useBookingChrome()
