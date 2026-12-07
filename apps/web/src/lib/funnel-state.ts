@@ -148,3 +148,31 @@ export function reconcileSlotWindow<T extends WindowSlot>(input: {
     selectionGone,
   }
 }
+
+/** What to do when asking for the open checkout session again fails. */
+export type CheckoutRecoveryOutcome = "holdGone" | "promoInvalid" | "retry"
+
+/** Codes that mean the hold itself can no longer be paid. */
+const HOLD_GONE_CODES = new Set([
+  "not_found",
+  "HOLD_EXPIRED",
+  "SLOT_TAKEN",
+  "SLOT_UNAVAILABLE",
+])
+
+/**
+ * Only a hold that is gone ends it (404 from the capability check, or an
+ * explicit hold/slot code). A promotion code that no longer applies is
+ * retried without it. Anything else (bookability 409s, 429, 5xx, network)
+ * keeps the hold and offers another try.
+ */
+export function classifyCheckoutRecoveryError(
+  status: number | undefined,
+  code: string | undefined
+): CheckoutRecoveryOutcome {
+  if (status === 422 && code === "PROMO_INVALID") return "promoInvalid"
+  if (status === 404 || (code !== undefined && HOLD_GONE_CODES.has(code))) {
+    return "holdGone"
+  }
+  return "retry"
+}

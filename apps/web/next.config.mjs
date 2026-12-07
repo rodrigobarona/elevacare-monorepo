@@ -48,6 +48,8 @@ function resolveSameOriginApiRewrites() {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // No `X-Powered-By: Next.js`: it only tells scanners what to try.
+  poweredByHeader: false,
   allowedDevOrigins: resolveAllowedDevOrigins(),
   experimental: {
     // Nested App Router pages ([username]/[eventSlug], legal/[slug], …)

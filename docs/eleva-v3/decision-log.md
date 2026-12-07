@@ -32,6 +32,68 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-07: Public-site hardening: CSP nonce is an accepted risk; BotID production checklist (active)
+
+- Owner: engineering. Source: a blind security and privacy review of `apps/web`.
+- **Shipped in this change:** the booking return keeps no contact details and
+  no Stripe client secret in `sessionStorage` (the paid `POST /bookings/confirm`
+  returns the guest's own contact to the reservation-token holder, only on the
+  confirmation itself or within 30 minutes of payment; a failed redirect asks
+  `POST /payments/checkout-session` for the open session again, dropping a
+  promotion code that no longer applies and ending the hold only on a 404 or
+  a hold/slot code).
+  The reservation token stays: it is the hold's only guest credential and dies
+  with the hold. `ConsentGate` fails closed (same backend decision as the
+  banner; only `NEXT_PUBLIC_ELEVA_CONSENT_GATE_BYPASS=1` outside production
+  skips it) and names the provider; the Beehiiv iframe is sandboxed. The
+  banner and dialog link the cookie policy and privacy notice. CSP gains
+  `default-src 'self'`, `object-src 'none'` and, on Vercel production builds,
+  `upgrade-insecure-requests`. Every Next app sets `poweredByHeader: false`.
+- **CSP nonce: not adopted; `script-src 'unsafe-inline'` is an accepted risk.**
+  Next.js 16 applies a nonce only to dynamically rendered pages (it reads it
+  from the request CSP at render time; static and ISR HTML has no nonce, so a
+  nonce CSP would block its inline bootstrap scripts). A `next build` of
+  `apps/web` on 2026-12-07 shows every marketing route as dynamic (ƒ) today,
+  only because the root layout's `ConsentShell` reads `cookies()`. Making the
+  marketing pages static is the intended direction, and a nonce would lock
+  them dynamic; the nonce would also have to reach next-themes, c15t and every
+  other inline script in every app that shares this CSP, with no browser
+  proof in this change. Mitigations in place: a host allowlist on
+  `script-src`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors
+'none'`, no `'unsafe-eval'` outside dev. **Follow-up:** (1) take
+  `cookies()` out of the root layout so marketing pages prerender (consent
+  language from the route locale instead); (2) then add a nonce CSP from
+  `proxy.ts` only on the signed-in zones (`apps/app`, `apps/expert`,
+  `apps/team`, `apps/account`, `apps/admin`), which are dynamic anyway, and
+  keep `'unsafe-inline'` plus `experimental.sri` (external chunks only) on
+  prerendered marketing pages. Review when (1) ships.
+- **BotID stays `off` in production.** What has to be true to turn it on:
+  - `elevacare-web`: `NEXT_PUBLIC_BOTID_SAME_ORIGIN_API=true` and
+    `NEXT_PUBLIC_API_URL` set (rebuild), so the funnel calls
+    `eleva.care/api/*` (BotID 1.5.11 never signs cross-origin requests).
+  - `elevacare-api`: `BOTID_MODE=monitor`, later `enforce`;
+    `BOTID_EXTRA_ALLOWED_HOSTS=eleva.care` (staging: `dev.eleva.care`).
+  - BotID Deep Analysis on for both projects (Firewall → Bot Management;
+    Enterprise team), because every funnel route checks `deepAnalysis` and the
+    client and server levels must match.
+  - The client `protect` list must name every enforceable route the funnel
+    calls. This change adds the missing `bookings/hold/extend` (under
+    `enforce` every hold extension would have been blocked) and a test that
+    holds the list to the API's `enforceable: true` routes.
+  - **Open gap before `enforce`:** `POST /sessions/{bookingId}/join` is
+    enforceable, but the guest and member join pages in `apps/app` (and the
+    expert join in `apps/expert`) call `api.eleva.care` cross-origin with no
+    BotID client, so `enforce` would block every join. Before `enforce`, either
+    give those zones a same-origin rewrite plus `initBotId`, or make the join
+    route monitor-only (its signed grant already authenticates the caller).
+  - **Staging proof still owed** (`operator-tasks/botid-staging-validation.md`):
+    two networks give two rate-limit keys that match Vercel's forwarded IP;
+    real bookings log `isBot: false` and a scripted POST logs `isBot: true`
+    in `monitor`, then gets `403` in `enforce` while real bookings pass. Only
+    then a separate production PR.
+- Related: AUD-017 entry (2026-10-06), `packages/observability/src/csp.ts`,
+  `apps/api/src/lib/bot-protection.ts`, `apps/web/src/lib/funnel-return.ts`.
+
 ### 2026-12-07: Eleva's DPO is its external accountant (active)
 
 - Owner: founder. Replaces the external DPO service decided on 2026-10-29.

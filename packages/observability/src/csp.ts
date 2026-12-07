@@ -80,6 +80,10 @@ const VENDORS: Record<string, VendorEntry> = {
 // ---------------------------------------------------------------------------
 
 const BASE_DIRECTIVES: Record<string, readonly string[]> = {
+  // Anything not named below (manifest, child frames, …) stays same-origin.
+  defaultSrc: ["'self'"],
+  // 'unsafe-inline' without a nonce is an accepted risk for now: see
+  // docs/eleva-v3/decision-log.md (2026-12-07, CSP nonce).
   scriptSrc: ["'self'", "'unsafe-inline'"],
   connectSrc: ["'self'"],
   frameSrc: ["'self'"],
@@ -91,6 +95,7 @@ const BASE_DIRECTIVES: Record<string, readonly string[]> = {
   formAction: ["'self'"],
   frameAncestors: ["'none'"],
   baseUri: ["'self'"],
+  objectSrc: ["'none'"],
 }
 
 // ---------------------------------------------------------------------------
@@ -169,6 +174,9 @@ function resolveAllowlist(): Record<string, string[]> {
   const isOnVercel = process.env.VERCEL === "1"
 
   const isDev = process.env.NODE_ENV === "development"
+  // Every Vercel deployment is HTTPS; a local `next start` on http://localhost
+  // must not be told to upgrade its own requests.
+  const upgradeInsecure = process.env.NODE_ENV === "production" && isOnVercel
 
   if (assetOrigin.length) {
     for (const d of ["scriptSrc", "connectSrc", "styleSrc", "fontSrc"]) {
@@ -203,6 +211,9 @@ function resolveAllowlist(): Record<string, string[]> {
     merged[directive] ??= []
     merged[directive].push(...origins)
   }
+
+  // Valueless directive: rendered as the bare name.
+  if (upgradeInsecure) merged.upgradeInsecureRequests = []
 
   return merged
 }
@@ -270,6 +281,6 @@ export function buildCspHeader(
   const dashed = (camel: string) =>
     camel.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
   return Object.entries(merged)
-    .map(([k, v]) => `${dashed(k)} ${v.join(" ")}`)
+    .map(([k, v]) => (v.length ? `${dashed(k)} ${v.join(" ")}` : dashed(k)))
     .join("; ")
 }
