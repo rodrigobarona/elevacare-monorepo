@@ -56,8 +56,10 @@ export function HomeHero({
   }
 
   return (
-    <section className="group/hero relative isolate mx-2 flex min-h-[min(78svh,46rem)] flex-col justify-end overflow-hidden rounded-3xl bg-teal-950 text-white sm:mx-3">
-      <div className="relative max-w-3xl px-6 pt-40 pb-8 sm:px-10 sm:pb-12 lg:px-14 lg:pb-14">
+    // Phones: a shorter film, so the questions start on the first screen
+    // (390x844); the hero keeps one headline, one line, one action.
+    <section className="group/hero relative isolate mx-2 flex min-h-[min(60svh,31rem)] flex-col justify-end overflow-hidden rounded-3xl bg-teal-950 text-white sm:mx-3 sm:min-h-[min(78svh,46rem)]">
+      <div className="relative max-w-3xl px-5 pt-24 pb-6 sm:px-10 sm:pt-40 sm:pb-12 lg:px-14 lg:pb-14">
         <h1 className="sr-only" data-testid="marketing-hero">
           {heading}
         </h1>
@@ -79,7 +81,7 @@ export function HomeHero({
           href="/experts"
           className={cn(
             buttonVariants({ variant: "inverse", size: "xl" }),
-            "mt-7 w-full sm:w-auto"
+            "mt-5 w-full sm:mt-7 sm:w-auto"
           )}
         >
           {action}

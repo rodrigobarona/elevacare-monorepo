@@ -125,7 +125,7 @@ export async function Questions({
   const areaChips = MARKETPLACE_CATEGORY_SLUGS.filter((slug) => areas.has(slug))
 
   return (
-    <section id="questions" className="px-4 pt-16 sm:px-6 sm:pt-20">
+    <section id="questions" className="px-4 pt-10 sm:px-6 sm:pt-20">
       <Container>
         <h2 className={H2}>{t("questions.heading")}</h2>
         <ul className="mt-8 grid gap-x-14 sm:grid-cols-2">
