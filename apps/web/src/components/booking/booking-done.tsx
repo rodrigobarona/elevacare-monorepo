@@ -94,9 +94,14 @@ export function BookingDone({
       ? t("done.requestHeading", { name: expertFirstName })
       : t("done.heading", { name: expertFirstName })
     : t("done.pending")
+  // After a payment redirect the email arrives with the confirm answer.
   const sentTo = isRequest
-    ? t("done.requestSentTo", { email, name: expertFirstName })
-    : t("done.sentTo", { email })
+    ? email
+      ? t("done.requestSentTo", { email, name: expertFirstName })
+      : t("done.requestSentToInbox", { name: expertFirstName })
+    : email
+      ? t("done.sentTo", { email })
+      : t("done.sentToInbox")
 
   return (
     <div className="mx-auto max-w-4xl">

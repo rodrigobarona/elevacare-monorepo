@@ -1667,6 +1667,9 @@ importers:
       '@eleva/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.8.0
       '@types/react':
         specifier: 'catalog:'
         version: 19.2.14
@@ -1682,6 +1685,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.6(@opentelemetry/api@1.9.1)(@types/node@25.8.0)(@vitest/coverage-v8@4.1.6)(vite@8.0.9(@types/node@25.8.0)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.51.2)(tsx@4.22.0)(yaml@2.9.1))
 
   packages/content:
     dependencies:
@@ -14040,7 +14046,7 @@ snapshots:
 
   chrome-launcher@1.2.2:
     dependencies:
-      '@types/node': 25.8.0
+      '@types/node': 26.6.6
       escape-string-regexp: 4.0.0
       is-wsl: 2.2.0
       lighthouse-logger: 2.0.2
@@ -17436,7 +17442,7 @@ snapshots:
 
   speedline-core@1.4.3:
     dependencies:
-      '@types/node': 25.8.0
+      '@types/node': 26.6.6
       image-ssim: 0.2.0
       jpeg-js: 0.4.4
 

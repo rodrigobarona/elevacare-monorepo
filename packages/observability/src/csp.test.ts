@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { buildCspHeader, CSP_ALLOWLIST } from "./csp"
 
 describe("buildCspHeader", () => {
@@ -207,5 +207,46 @@ describe("buildCspHeader - off-Vercel deployments", () => {
     const header = buildCspHeader()
     expect(header).not.toMatch(/script-src[^;]*vercel\.live/)
     expect(header).not.toMatch(/connect-src[^;]*pusher\.com/)
+  })
+})
+
+describe("buildCspHeader - baseline directives", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("falls back to self, blocks plugins and pins the base URL", () => {
+    const header = buildCspHeader()
+    expect(header).toMatch(/(^|; )default-src 'self'(;|$)/)
+    expect(header).toMatch(/(^|; )object-src 'none'(;|$)/)
+    expect(header).toMatch(/(^|; )base-uri 'self'(;|$)/)
+  })
+
+  it("upgrades insecure requests on Vercel production builds", () => {
+    vi.stubEnv("NODE_ENV", "production")
+    vi.stubEnv("VERCEL", "1")
+    const header = buildCspHeader()
+    expect(header).toMatch(/(^|; )upgrade-insecure-requests(;|$)/)
+    expect(header).not.toMatch(/upgrade-insecure-requests /)
+  })
+
+  it("does not upgrade a local production server or dev", () => {
+    vi.stubEnv("NODE_ENV", "production")
+    vi.stubEnv("VERCEL", "")
+    expect(buildCspHeader()).not.toContain("upgrade-insecure-requests")
+    vi.stubEnv("NODE_ENV", "development")
+    vi.stubEnv("VERCEL", "1")
+    expect(buildCspHeader()).not.toContain("upgrade-insecure-requests")
+  })
+
+  it("keeps every third party the apps load", () => {
+    const header = buildCspHeader()
+    const directive = (name: string) =>
+      header.split("; ").find((d) => d.startsWith(`${name} `)) ?? ""
+    expect(directive("script-src")).toContain("https://js.stripe.com")
+    expect(directive("frame-src")).toContain("https://*.beehiiv.com")
+    expect(directive("connect-src")).toContain("https://*.inth.app")
+    expect(directive("connect-src")).toContain("https://*.daily.co")
+    expect(directive("connect-src")).toContain("https://*.ingest.sentry.io")
   })
 })

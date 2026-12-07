@@ -1,10 +1,18 @@
 import { ConsentGate } from "@eleva/consent"
+import { useLocale } from "next-intl"
 import { Container, Section } from "@eleva/ui/blocks/section"
 import { buttonVariants } from "@eleva/ui/components/button-variants"
 import { Heading, Lead } from "@eleva/ui/components/typography"
 import { Link } from "@/i18n/navigation"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
+
+/**
+ * The least the Beehiiv subscribe embed needs. No `allow-top-navigation`
+ * without a click, no `allow-modals`, no `allow-downloads`.
+ */
+export const NEWSLETTER_IFRAME_SANDBOX =
+  "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
 
 export function PillarPage({
   heading,
@@ -20,8 +28,10 @@ export function PillarPage({
   /** One quiet line beside the action, such as who sends the newsletter. */
   note?: string
   secondaryLinks?: { href: string; label: string; external?: boolean }[]
-  embed?: { title: string; src: string }
+  /** `provider` is named in the consent placeholder (e.g. "Beehiiv"). */
+  embed?: { title: string; src: string; provider: string }
 }) {
+  const locale = useLocale()
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
@@ -89,7 +99,11 @@ export function PillarPage({
                 </ul>
               ) : null}
               {embed?.src ? (
-                <ConsentGate category="marketing">
+                <ConsentGate
+                  category="marketing"
+                  provider={embed.provider}
+                  locale={locale}
+                >
                   <div className="mt-10 overflow-hidden rounded-3xl border bg-card">
                     <p className="border-b px-4 py-2 text-sm text-muted-foreground">
                       {embed.title}
@@ -97,6 +111,9 @@ export function PillarPage({
                     <iframe
                       title={embed.title}
                       src={embed.src}
+                      sandbox={NEWSLETTER_IFRAME_SANDBOX}
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      loading="lazy"
                       className="min-h-[420px] w-full bg-background"
                     />
                   </div>
