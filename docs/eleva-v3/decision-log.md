@@ -32,6 +32,30 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-07: Database tests run on a Postgres inside CI; Neon only for database changes (13.25b) (active)
+
+- Owner: founder (engineering). Second part of 13.25, after the baseline
+  (13.25a). The founder keeps one Neon project (2026-12-06), so the
+  allowance production shares is protected here instead.
+- **`db-local` (new workflow)** runs every pull request's database tests on
+  Postgres 17 inside the CI machine: the baseline, then `db:migrate` and the
+  policies, then the same RLS, class and integration suites as
+  `neon-branch-migrate-and-rls`. The app's role is `neondb_owner` with the
+  rights it has on Neon (not a superuser; bypasses row-level security).
+- **Neon's driver reaches it through Neon's local proxy**
+  (`ghcr.io/timowilhelm/local-neon-http-proxy`, pinned by digest), one per
+  database. Neon's docs name it for local use of the serverless driver.
+  `packages/db/src/neon-local.ts` sends only the hosts in
+  `NEON_LOCAL_PROXY_HOSTS` there; unset, nothing changes, and it never acts
+  on Vercel's production.
+- **`neon-branch-migrate-and-rls` keeps its name and stays required**, but
+  creates a Neon branch only when the pull request changes the database:
+  `packages/db/src/{migrations,rls,schema,migrate}/`, `packages/db/scripts/`
+  or these two workflows. Otherwise it passes at once and says why.
+- Not yet: `db-local` as a required check (after it has passed on a few pull
+  requests), and the seeded e2e with the apps signed in (13.25c).
+- Related: `.github/workflows/db-local.yml`, `.github/workflows/neon-branch.yml`.
+
 ### 2026-12-06: An empty database starts from a baseline (13.25a) (active)
 
 - Owner: founder (engineering). First part of 13.25 (a seeded database for
@@ -57,6 +81,7 @@ Each entry should include:
 - Not yet: running it through Neon's driver against a local proxy (13.25b,
   with the CI job), and the seed for e2e.
 - Related: `packages/db/src/migrate/baseline.ts`.
+
 ### 2026-12-06: Founder answers F-01, F-05 and F-07; O-1 done (active)
 
 - Owner: founder.
@@ -80,6 +105,7 @@ Each entry should include:
 - Still open with the founder: F-02 (the MVP database role), F-03 (staff
   roles and a second approver), F-14 (penetration test, DPO provider).
 - Related: `execution-plan/remaining-roadmap.md` section 4.
+
 ### 2026-12-06: Before launch, the tick runs every six hours (13.36) (active)
 
 - Owner: founder. Decided on 2026-12-06, when December's database

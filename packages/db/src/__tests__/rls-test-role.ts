@@ -1,3 +1,5 @@
+// Before any connection: Neon's local proxy in CI, when one is named.
+import "../neon-local"
 import type { PoolClient } from "@neondatabase/serverless"
 
 /** Role used by ELEVA_RLS_INTEGRATION tests. Neon owners have BYPASSRLS. */

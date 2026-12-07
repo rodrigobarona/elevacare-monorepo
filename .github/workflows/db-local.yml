@@ -1,0 +1,143 @@
+name: db-local
+
+# The database tests of every pull request, on a Postgres inside the CI
+# machine instead of a Neon branch: no Neon compute, no branch slot.
+#
+# The database is built from the baseline (packages/db/src/migrate/baseline.ts),
+# then db:migrate adds whatever came after it, as on production. Neon's driver
+# reaches it through Neon's local proxy, one per database
+# (packages/db/src/neon-local.ts). neon-branch.yml still runs on a real Neon
+# branch, forked from `preview`, for pull requests that change the database
+# itself (migrations, policies, schema).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: db-local-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24
+  # Neon's local proxy, pinned by digest (the :main tag moves).
+  NEON_PROXY_IMAGE: ghcr.io/timowilhelm/local-neon-http-proxy@sha256:cd2ae14edf2feafbc3330492de5c80506f77274c3bd013154cdef697bdeb768a
+  # The app's role on Neon is neondb_owner: not a superuser, but it bypasses
+  # row-level security and may create roles. The same here.
+  DB_ROLE: neondb_owner
+  DB_PASSWORD: local-ci-only
+  NEON_LOCAL_PROXY_HOSTS: db.localtest.me:4444,audit.localtest.me:4445
+
+jobs:
+  db-local:
+    name: db-local
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: The role and the two databases, as on Neon
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 <<SQL
+          CREATE ROLE ${DB_ROLE} LOGIN PASSWORD '${DB_PASSWORD}' CREATEDB CREATEROLE BYPASSRLS;
+          CREATE DATABASE neondb OWNER ${DB_ROLE};
+          CREATE DATABASE audit OWNER ${DB_ROLE};
+          SQL
+          # Extensions the baseline uses need a superuser to create.
+          for db in neondb audit; do
+            psql -h localhost -U postgres -d "$db" -v ON_ERROR_STOP=1 \
+              -c "CREATE EXTENSION IF NOT EXISTS btree_gist" \
+              -c "CREATE EXTENSION IF NOT EXISTS citext" \
+              -c "CREATE EXTENSION IF NOT EXISTS pg_trgm" \
+              -c "CREATE EXTENSION IF NOT EXISTS unaccent"
+          done
+
+      - name: Neon's local proxy, one per database
+        run: |
+          set -euo pipefail
+          echo "127.0.0.1 db.localtest.me audit.localtest.me" | sudo tee -a /etc/hosts
+          start() {
+            docker run -d --name "proxy-$1" --add-host=host.docker.internal:host-gateway \
+              -p "$2:4444" \
+              -e "PG_CONNECTION_STRING=postgres://${DB_ROLE}:${DB_PASSWORD}@host.docker.internal:5432/$1" \
+              "$NEON_PROXY_IMAGE"
+          }
+          start neondb 4444
+          start audit 4445
+          for port in 4444 4445; do
+            for i in $(seq 1 30); do
+              if curl -s -o /dev/null "http://127.0.0.1:${port}/"; then break; fi
+              sleep 2
+            done
+          done
+          docker ps --format '{{.Names}} {{.Status}}'
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build from the baseline, then migrate and apply the policies
+        run: |
+          set -euo pipefail
+          main="postgres://${DB_ROLE}:${DB_PASSWORD}@db.localtest.me:5432/neondb"
+          audit="postgres://${DB_ROLE}:${DB_PASSWORD}@audit.localtest.me:5432/audit"
+          umask 077
+          {
+            printf 'DATABASE_URL=%s\n' "$main"
+            printf 'DATABASE_URL_UNPOOLED=%s\n' "$main"
+            printf 'AUDIT_DATABASE_URL=%s\n' "$audit"
+            printf 'AUDIT_DATABASE_URL_UNPOOLED=%s\n' "$audit"
+            printf 'NEON_LOCAL_PROXY_HOSTS=%s\n' "$NEON_LOCAL_PROXY_HOSTS"
+          } > .env.local
+          cat .env.local >> "$GITHUB_ENV"
+          pnpm --filter=@eleva/db db:baseline
+          pnpm --filter=@eleva/db db:baseline:audit
+          pnpm --filter=@eleva/db db:migrate
+          pnpm --filter=@eleva/db db:rls:main
+          pnpm --filter=@eleva/db db:migrate:audit
+          pnpm --filter=@eleva/db db:rls:audit
+
+      - name: RLS isolation, class suite and data migrations
+        env:
+          ELEVA_RLS_INTEGRATION: "1"
+        run: pnpm --filter=@eleva/db exec vitest run --no-file-parallelism src/__tests__/rls-isolation.test.ts src/__tests__/rls-classes.test.ts src/__tests__/rls-notifications.test.ts src/__tests__/rls-session-records.test.ts src/__tests__/rls-money.test.ts src/__tests__/rls-partner-applications.test.ts src/__tests__/rls-clinic-records.test.ts src/__tests__/rls-clinic-verifications.test.ts src/__tests__/rls-crm.test.ts src/__tests__/notification-links-0076.test.ts
+
+      - name: Domain integration (app role)
+        env:
+          ELEVA_DB_INTEGRATION: "1"
+        run: |
+          pnpm --filter=@eleva/auth exec vitest run --no-file-parallelism src/__tests__/practice-closure.integration.test.ts src/__tests__/team-members.integration.test.ts src/__tests__/clinic-review.integration.test.ts src/__tests__/partner-review.integration.test.ts
+          pnpm --filter=@eleva/billing exec vitest run --no-file-parallelism src/server/__tests__/seat-cap.integration.test.ts src/server/__tests__/seat-sync.integration.test.ts
+
+      - name: Proxy logs (on failure)
+        if: failure()
+        run: |
+          docker logs proxy-neondb 2>&1 | tail -60 || true
+          docker logs proxy-audit 2>&1 | tail -30 || true
