@@ -63,8 +63,10 @@ Raw scanner reports are not committed: this repository is public.
 - **No paid DPO service.** `law-and-privacy.md` (LAW-GDPR-10, LAW-PT-04) finds that a DPO is
   likely required once Eleva processes health data as a core activity, and that it may be a
   person inside the company at no cost, but not the founder or anyone else who decides how the
-  data is used (WP243). Who it will be is the founder's decision; `legal/dpo-appointment.md`
-  still assumes a provider and is to be updated when that decision is made.
+  data is used (WP243). Founder, 2026-12-07: the DPO is Eleva's external accountant, who also
+  handles its legal and financial matters, at no fee; `legal/dpo-appointment.md` sets the
+  conflict guardrails (not judging their own accounting processing, not representing Eleva
+  against data subjects or the CNPD).
 - **Dates to watch** (verify before relying on them): EU AI Act transparency duties for
   AI-generated text (`LAW-AI-03`) apply before the AI session summary is switched on in
   production; it is off today (`ff.ai_reports_beta`).
