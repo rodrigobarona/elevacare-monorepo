@@ -48,4 +48,7 @@ const nextConfig = {
   },
 }
 
-export default withElevaConsentManifest(withMDX(nextConfig))
+/** @type {import('next').NextConfig} */
+const config = withElevaConsentManifest(withMDX(nextConfig))
+
+export default config
