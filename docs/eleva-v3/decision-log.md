@@ -32,6 +32,37 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-09: Founder answers to the DPO and accountant questions P-01 to P-08, A-01 to A-04 (needs-review)
+
+The founder answered these in the decisions form before the accountant (who is
+also the DPO designate) replied. They are working answers: engineering may build
+to them, but none is a DPO or accountant sign-off until he confirms. Each row in
+`execution-plan/remaining-roadmap.md` section 4 says what is still open.
+
+- **P-01:** session records stay private to their author by default. A clinic
+  admin picks a sharing level: none (default), on demand (one session or note to
+  a named colleague, as in a referral), by role, or clinic-wide.
+- **P-02:** ended invitations are kept 90 days; the other periods are still open.
+- **P-03:** logs mask an invited person's email (`r******@d***.com`); the notice
+  sentences are still owed.
+- **P-04:** a decline lapses after 30 days.
+- **P-05:** import Stripe Checkout consent and the practitioner agreement as
+  proof (option A).
+- **P-06:** no masked copy if the rehearsal copy is deleted within a few days.
+- **P-07:** the founder approves the drafts for now; the DPIA still needs the
+  DPO's signature before launch.
+- **P-08:** only workspace admins read the staff access log.
+- **A-01:** check a Portuguese NIF with the official check-digit calculation, not
+  VIES. The check digit only proves the number is well formed, so staff still
+  confirm the company from its documents.
+- **A-02:** every migrated expert keeps 15% commission.
+- **A-03:** yes to pending clinic invoices, daily proration of seats, and
+  prorated charge for seats in use after the first sync.
+- **A-04:** the two-person refund threshold rises from €200 to €500.
+- **Still with the accountant:** F-01 (asked 2026-12-09), the DPO letter and the
+  CNPD communication. `privacy@eleva.care` is live. F-15c (key expiry choices)
+  is still unanswered and stays as proposed.
+
 ### 2026-12-09: Founder answers F-04, F-06, F-08 to F-13, F-15 to F-17; operator steps O-3, O-7, O-8, O-11 (active)
 
 - Owner: founder. Answered in the launch-decisions form on 2026-12-09.

@@ -1309,7 +1309,7 @@ them, and stops at the one that does.</p>
 </thead>
 <tbody><tr>
 <td>F-01</td>
-<td><strong>Answered 2026-12-06: live invoicing must open before launch.</strong> Platform-fee invoices (TOConline previous-API FT → finalize → Comunicar AT → Recibo → email) become a launch gate, with the accountant&#39;s sign-off and the operator steps for AT. <code>issueInvoice()</code> stays closed until that path is wired and signed.</td>
+<td><strong>Answered 2026-12-06: live invoicing must open before launch.</strong> Asked the accountant on 2026-12-09; waiting for his answer. Platform-fee invoices (TOConline previous-API FT → finalize → Comunicar AT → Recibo → email) become a launch gate, with the accountant&#39;s sign-off and the operator steps for AT. <code>issueInvoice()</code> stays closed until that path is wired and signed.</td>
 <td>Phase 15 acceptance, the clinic plan invoice</td>
 </tr>
 <tr>
@@ -1404,42 +1404,42 @@ them, and stops at the one that does.</p>
 </thead>
 <tbody><tr>
 <td>P-01</td>
-<td>Shared records in a clinic: what members are told, and whether the clinical access model (gate D-11) must be signed again before any clinic can turn it on.</td>
+<td><strong>Founder answer 2026-12-09, for the DPO to confirm:</strong> records stay private to the expert who wrote them by default. A clinic admin chooses a sharing level: no sharing (default), on demand (an expert shares one session or note with a named colleague, for example on referral), by role, or clinic-wide. Still open: what the member is told before sharing is on, and whether D-11 is signed again. Question: Shared records in a clinic: what members are told, and whether the clinical access model (gate D-11) must be signed again before any clinic can turn it on.</td>
 <td>The shared-records setting</td>
 </tr>
 <tr>
 <td>P-02</td>
-<td>Retention periods: ended invitations (90 days proposed, never under 37), refused filings, staff access records (a filing opened, and since 12.6 each page of a queue served), published events, legacy audit rows.</td>
+<td><strong>Founder answer 2026-12-09, for the DPO to confirm:</strong> ended invitations are kept 90 days. Still open: the periods for refused filings, staff access records, published events and legacy audit rows. Question: Retention periods: ended invitations (90 days proposed, never under 37), refused filings, staff access records (a filing opened, and since 12.6 each page of a queue served), published events, legacy audit rows.</td>
 <td>13.21 to 13.24 schedules</td>
 </tr>
 <tr>
 <td>P-03</td>
-<td>Privacy-notice lines for invited people and for clinics, and how staff are told that their reads are recorded. The entry screen&#39;s sentence was changed in 12.6 to say what happens (&quot;What you open and what you change are recorded&quot;); it is interim, nobody approved it, and only people arriving from another workspace see it. The formal notice has to exist before the console is used in production.</td>
+<td><strong>Founder answer 2026-12-09, for the DPO to confirm:</strong> wherever a log shows an invited person&#39;s email, mask it (<code>r******@d***.com</code>). Still open: the notice sentences themselves (engineering drafts them for his review). Question: Privacy-notice lines for invited people and for clinics, and how staff are told that their reads are recorded. The entry screen&#39;s sentence was changed in 12.6 to say what happens (&quot;What you open and what you change are recorded&quot;); it is interim, nobody approved it, and only people arriving from another workspace see it. The formal notice has to exist before the console is used in production.</td>
 <td>First real clinic, staff console in production</td>
 </tr>
 <tr>
 <td>P-04</td>
-<td>May a decline lapse after 30 days? Does someone with no account need a way to object without signing up? Who answers a request to stop, and by when?</td>
+<td><strong>Founder answer 2026-12-09, for the DPO to confirm:</strong> a decline lapses after 30 days. Still open, engineering proposes: someone without an account objects by writing to <a href="mailto:privacy@eleva.care">privacy@eleva.care</a>, the DPO answers within one month. Question: May a decline lapse after 30 days? Does someone with no account need a way to object without signing up? Who answers a request to stop, and by when?</td>
 <td>Invitations at launch</td>
 </tr>
 <tr>
 <td>P-05</td>
-<td>The MVP holds no acceptance timestamps for members. Import the consent given at Stripe Checkout and the practitioner agreement, or ask again at first sign-in?</td>
+<td><strong>Founder answer 2026-12-09, for the DPO to confirm:</strong> import the consent given at Stripe Checkout and the signed practitioner agreement as the proof (option A); no second acceptance at first sign-in. Question: The MVP holds no acceptance timestamps for members. Import the consent given at Stripe Checkout and the practitioner agreement, or ask again at first sign-in?</td>
 <td>14.16</td>
 </tr>
 <tr>
 <td>P-06</td>
-<td>Who may run a migration rehearsal, when its copy is deleted, and whether a masked copy is required.</td>
+<td><strong>Founder answer 2026-12-09, for the DPO to confirm:</strong> no masked copy is needed when the rehearsal copy is deleted within a few days. Engineering proposes: only the founder and engineering run it, and the copy is deleted within 3 days. Question: Who may run a migration rehearsal, when its copy is deleted, and whether a masked copy is required.</td>
 <td>14.20</td>
 </tr>
 <tr>
 <td>P-07</td>
-<td>Sign the impact assessment, add clinic verification and the access log to the record of processing, and close the two Phase 10 items (retention of records, the AI-processing copy).</td>
+<td><strong>Founder answer 2026-12-09, for the DPO to confirm:</strong> the founder reviewed the drafts and finds them good for now; double-check at launch. The DPIA still needs the DPO&#39;s own signature before launch. Question: Sign the impact assessment, add clinic verification and the access log to the record of processing, and close the two Phase 10 items (retention of records, the AI-processing copy).</td>
 <td>Phase 15 gate</td>
 </tr>
 <tr>
 <td>P-08</td>
-<td>The staff access log: who may read colleagues&#39; records and who must review them, how often; whether logging employees&#39; reads needs a review under employment law; whether a record per queue page, which cannot say whose rows were on it, is enough.</td>
+<td><strong>Founder answer 2026-12-09, for the DPO to confirm:</strong> only workspace admins may read the staff access log. Still open: who reviews it and how often, the employment-law step, and whether a record per queue page is enough. Question: The staff access log: who may read colleagues&#39; records and who must review them, how often; whether logging employees&#39; reads needs a review under employment law; whether a record per queue page, which cannot say whose rows were on it, is enough.</td>
 <td>Staff console in production</td>
 </tr>
 </tbody></table>
@@ -1479,22 +1479,22 @@ them, and stops at the one that does.</p>
 </thead>
 <tbody><tr>
 <td>A-01</td>
-<td>Does a VAT-exempt clinic show as valid in VIES? The staff check relies on it.</td>
+<td><strong>Founder answer 2026-12-09, for the accountant to confirm:</strong> use the official Portuguese NIF check-digit calculation instead of relying on VIES. A check digit proves the number is well formed, not that the clinic exists or is VAT-registered, so staff still confirm the company in the documents it sends. Question: Does a VAT-exempt clinic show as valid in VIES? The staff check relies on it.</td>
 <td>First clinic</td>
 </tr>
 <tr>
 <td>A-02</td>
-<td>Which commission and expiry does each MVP plan keep after the move?</td>
+<td><strong>Founder answer 2026-12-09, for the accountant to confirm:</strong> every migrated expert keeps the 15% commission; it does not change. Question: Which commission and expiry does each MVP plan keep after the move?</td>
 <td>14.14</td>
 </tr>
 <tr>
 <td>A-03</td>
-<td>May the clinic plan&#39;s invoice be recorded as pending while issuing stays closed? How are seat changes prorated? Since 11.7 the first sync of a clinic that already has members charges the seats in use, prorated, on the next invoice: confirm that this is wanted.</td>
+<td><strong>Founder answer 2026-12-09, for the accountant to confirm:</strong> yes to all three: record the clinic invoice as pending while issuing is closed, prorate seat changes by day (Stripe), and charge the seats in use, prorated, on the next invoice after the first sync. Question: May the clinic plan&#39;s invoice be recorded as pending while issuing stays closed? How are seat changes prorated? Since 11.7 the first sync of a clinic that already has members charges the seats in use, prorated, on the next invoice: confirm that this is wanted.</td>
 <td>11.8</td>
 </tr>
 <tr>
 <td>A-04</td>
-<td>The €200 threshold for refunds that need a second person was due for review on 2026-09-21.</td>
+<td><strong>Founder answer 2026-12-09, for the accountant to confirm:</strong> raise the threshold to €500. Question: The €200 threshold for refunds that need a second person was due for review on 2026-09-21.</td>
 <td>12.16</td>
 </tr>
 </tbody></table>
