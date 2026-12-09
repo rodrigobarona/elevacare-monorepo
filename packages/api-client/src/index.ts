@@ -1072,6 +1072,7 @@ export const TeamMemberErrorSchema = z.object({
     "CANNOT_CHANGE_OWNER",
     "CANNOT_CHANGE_OWN_ROLE",
     "OWNER_CANNOT_LEAVE",
+    "MEMBER_HAS_PRACTICE",
     "MEMBER_HAS_UPCOMING_SESSIONS",
   ]),
   /** MEMBER_HAS_UPCOMING_SESSIONS: sessions booked or running in the clinic. */
@@ -1081,6 +1082,8 @@ export const TeamMemberErrorSchema = z.object({
    * They become sessions or are released within minutes.
    */
   pendingBookings: z.number().int().nonnegative().optional(),
+  /** MEMBER_HAS_PRACTICE: services the person has published in the clinic. */
+  publishedServices: z.number().int().nonnegative().optional(),
   /** INVITATION_RECENTLY_SENT: seconds until it can be sent again. */
   retryAfterSeconds: z.number().int().positive().optional(),
 })

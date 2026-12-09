@@ -55,6 +55,13 @@ Each entry should include:
 - **Proof.** Route tests (25), the `@eleva/auth` integration suite on the dev branch (19, including
   the new role and leave cases), and the opt-in `e2e/team-members.spec.ts` on loopback (role menu
   both ways, leave blocked by a booked session).
+- **A clinic admin has no practice yet.** `/expert/{slug}` sends a clinic admin to `/team/{slug}`,
+  which has no services, sessions or join page. So someone who practises in the clinic (a
+  published service, a session to run, a slot being paid for) is not made an admin
+  (`MEMBER_HAS_PRACTICE`, 409), and the admin role's help text no longer says admins run sessions.
+  Admins who also practise need practice tools in the Team zone: a follow-up, not 11.10.
+- **Review fixes.** Membership changes in one clinic take an advisory lock, so two admins changing
+  each other cannot deadlock; the clock for "a session still running" is read after the locks.
 - **Out of scope.** Transferring ownership. Emails when someone joins, leaves or is removed, and
   clearing a removed person's open workspace and keys, are 11.11.
 

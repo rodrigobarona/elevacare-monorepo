@@ -69,7 +69,7 @@
       "role": "Role",
       "roleHelp": {
         "member": "Offers services and runs sessions in this clinic.",
-        "admin": "Offers services and runs sessions, and also manages the team, the clinic profile and billing."
+        "admin": "Manages the team, the clinic profile and billing."
       },
       "cancel": "Cancel",
       "send": "Send invitation",
@@ -121,7 +121,8 @@
     "roleError": {
       "owner": "The owner's role does not change.",
       "self": "You cannot change your own role. Another admin or the owner can.",
-      "failed": "We could not change this role. Please try again."
+      "failed": "We could not change this role. Please try again.",
+      "practice": "{name} offers services or has sessions booked in this clinic. Admins manage the clinic from the Team pages, which do not hold services or sessions yet, so {name} stays an expert for now."
     }
   },
   "verification": {

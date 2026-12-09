@@ -63,7 +63,15 @@ export function WorkspaceList({ rows }: { rows: WorkspaceRow[] }) {
     const row = leaving
     if (!row) return
     startTransition(async () => {
-      const result = await leaveWorkspace(row.orgId)
+      let result
+      try {
+        result = await leaveWorkspace(row.orgId)
+      } catch (err) {
+        unstable_rethrow(err)
+        console.error("[account/workspaces] leave failed", err)
+        setLeaveError({ error: "failed" })
+        return
+      }
       if (result.ok) {
         setLeaving(null)
         setLeaveError(null)

@@ -4,9 +4,8 @@
  * team app on :3004 (E2E_TEAM_URL) next to the API and the account app.
  * The seeded expert creates a clinic, then on the Team page invites the
  * demo member, sends the invitation again and withdraws it; the member
- * joins through a second invitation, is made an admin and an expert again
- * from the row menu, is kept from leaving while a session is booked, and
- * is removed. Screenshots go to the
+ * joins through a second invitation, stays an expert while she practises
+ * there, is kept from leaving while a session is booked, and is removed. Screenshots go to the
  * design-audit captures when E2E_DESIGN_CAPTURE=1.
  */
 import { mkdirSync } from "node:fs"
@@ -379,19 +378,16 @@ test.describe("Phase 11.2 — the clinic's Team page", () => {
       await sql`DELETE FROM auth."user" WHERE id = ANY(${ids}::uuid[])`
     }
 
-    // The row menu changes her role (11.10): admin, then expert again.
+    // She practises here, so the row menu keeps her an expert (11.10):
+    // an admin's tools have no services or sessions yet.
     const manage = page.getByTestId(`team-member-manage-${joined!.id}`)
     await manage.click()
     await shot(page, "10-team-role-menu.desktop")
     await page.getByTestId(`team-member-role-admin-${joined!.id}`).click()
-    await expect(page.getByText(/is now an admin\.$/)).toBeVisible({
+    await expect(page.getByText(/stays an expert for now\.$/)).toBeVisible({
       timeout: 30_000,
     })
-    await manage.click()
-    await page.getByTestId(`team-member-role-member-${joined!.id}`).click()
-    await expect(page.getByText(/is now an expert\.$/)).toBeVisible({
-      timeout: 30_000,
-    })
+    await shot(page, "10-team-role-kept.desktop")
 
     // A session still booked keeps her in the clinic, and says why.
     const removeItem = page.getByTestId(`team-member-remove-${joined!.id}`)
@@ -457,14 +453,13 @@ test.describe("Phase 11.2 — the clinic's Team page", () => {
     const audit = (await sql`
       SELECT action, count(*)::int AS n FROM audit_outbox
       WHERE org_id = ${teamId}::uuid
-        AND action IN ('invitation.invited', 'invitation.revoked', 'membership.role_changed', 'membership.removed')
+        AND action IN ('invitation.invited', 'invitation.revoked', 'membership.removed')
       GROUP BY action ORDER BY action
     `) as { action: string; n: number }[]
     expect(audit).toEqual([
       { action: "invitation.invited", n: 3 },
       { action: "invitation.revoked", n: 1 },
       { action: "membership.removed", n: 1 },
-      { action: "membership.role_changed", n: 2 },
     ])
   })
 })

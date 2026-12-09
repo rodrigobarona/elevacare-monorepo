@@ -180,7 +180,7 @@ export function TeamRoster({
         peopleHeading.current?.focus()
         toast.message(t("toast.memberGone"))
       } else {
-        toast.error(t(`roleError.${result.error}`))
+        toast.error(t(`roleError.${result.error}`, { name: member.name }))
       }
     })
   }
@@ -238,8 +238,6 @@ export function TeamRoster({
             // The owner and admins manage everyone but the owner and
             // themselves (F-07).
             const canManage = member.role !== "owner" && !isYou
-            const changingRole =
-              busy?.id === member.memberId && busy.kind === "role"
             const nameId = `team-member-name-${member.memberId}`
             return (
               <li
@@ -287,7 +285,8 @@ export function TeamRoster({
                           variant="ghost"
                           size="icon-sm"
                           className="max-sm:size-10"
-                          isDisabled={changingRole}
+                          // One role change at a time across the list.
+                          isDisabled={busy?.kind === "role"}
                           aria-label={t("manage.open", { name: member.name })}
                           data-testid={`team-member-manage-${member.memberId}`}
                         >

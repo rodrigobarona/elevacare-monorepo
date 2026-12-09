@@ -4350,7 +4350,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
           operationId: "changeTeamMemberRole",
           summary: "Make someone an admin, or an expert",
           description:
-            "Requires members:manage in the active team org and a revocable credential. role admin lets the person manage the team, the clinic profile and billing; role member (shown as Expert) offers services and runs sessions. The owner and the admins may change any role but the owner's (409 CANNOT_CHANGE_OWNER) and their own (409 CANNOT_CHANGE_OWN_ROLE). The seat count does not change: a seat follows published services, whatever the role. changed false when the person already had that role. Audited as membership.role_changed.",
+            "Requires members:manage in the active team org and a revocable credential. role admin lets the person manage the team, the clinic profile and billing; role member (shown as Expert) offers services and runs sessions. The owner and the admins may change any role but the owner's (409 CANNOT_CHANGE_OWNER) and their own (409 CANNOT_CHANGE_OWN_ROLE). 409 MEMBER_HAS_PRACTICE when making an admin of someone who practises in the clinic (publishedServices, upcomingSessions, pendingBookings): an admin's tools have no services, sessions or join page yet, so they stay an expert. The seat count does not change. changed false when the person already had that role. Audited as membership.role_changed.",
           tags: ["Teams"],
           requestParams: {
             path: z.object({
@@ -4380,7 +4380,8 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
               content: { "application/json": { schema: ErrorSchema } },
             },
             "409": {
-              description: "CANNOT_CHANGE_OWNER or CANNOT_CHANGE_OWN_ROLE",
+              description:
+                "CANNOT_CHANGE_OWNER, CANNOT_CHANGE_OWN_ROLE or MEMBER_HAS_PRACTICE (with publishedServices, upcomingSessions and pendingBookings)",
               content: {
                 "application/json": { schema: TeamMemberErrorSchema },
               },

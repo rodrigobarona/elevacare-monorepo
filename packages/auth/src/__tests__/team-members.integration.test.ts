@@ -644,6 +644,22 @@ describe.skipIf(!enabled || !databaseUrl)(
         )?.role
       ).toBe("admin")
 
+      // The clinician practises here (a published service, a session
+      // booked): an admin's tools have no practice, so she stays an expert.
+      const practising = await refusal(
+        changeTeamMemberRole({
+          orgId,
+          actorUserId: admin,
+          memberId: await memberId(clinician),
+          role: "admin",
+        })
+      )
+      expect(practising.code).toBe("MEMBER_HAS_PRACTICE")
+      expect(practising.detail).toMatchObject({
+        publishedServices: 1,
+        upcomingSessions: 1,
+      })
+
       const cases = [
         { memberId: await memberId(owner), code: "CANNOT_CHANGE_OWNER" },
         { memberId: await memberId(admin), code: "CANNOT_CHANGE_OWN_ROLE" },
@@ -673,6 +689,25 @@ describe.skipIf(!enabled || !databaseUrl)(
             eq(main.auditOutbox.entityId, target)
           )
         )
+      expect(audit.map((row) => row.payload)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            from: "admin",
+            to: "member",
+            changed: true,
+          }),
+          expect.objectContaining({
+            from: "member",
+            to: "member",
+            changed: false,
+          }),
+          expect.objectContaining({
+            from: "member",
+            to: "admin",
+            changed: true,
+          }),
+        ])
+      )
       expect(audit).toHaveLength(3)
     })
 

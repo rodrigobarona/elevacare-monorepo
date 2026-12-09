@@ -157,7 +157,7 @@ export async function removeMember(memberId: string): Promise<RemoveResult> {
   }
 }
 
-export type RoleError = "owner" | "self" | "failed"
+export type RoleError = "owner" | "self" | "practice" | "failed"
 
 export type RoleResult =
   | { ok: true; changed: boolean }
@@ -166,6 +166,7 @@ export type RoleResult =
 const ROLE_ERRORS: Partial<Record<string, RoleError>> = {
   CANNOT_CHANGE_OWNER: "owner",
   CANNOT_CHANGE_OWN_ROLE: "self",
+  MEMBER_HAS_PRACTICE: "practice",
 }
 
 /** Make someone an admin, or an expert (`member`). */

@@ -69,7 +69,7 @@
       "role": "Função",
       "roleHelp": {
         "member": "Oferece serviços e realiza sessões nesta clínica.",
-        "admin": "Oferece serviços e realiza sessões, e também gere a equipa, o perfil da clínica e a faturação."
+        "admin": "Gere a equipa, o perfil da clínica e a faturação."
       },
       "cancel": "Cancelar",
       "send": "Enviar convite",
@@ -121,7 +121,8 @@
     "roleError": {
       "owner": "A função de quem é titular não muda.",
       "self": "Não pode mudar a sua própria função. Outra pessoa com a função Admin, ou quem é titular, pode fazê-lo.",
-      "failed": "Não foi possível mudar esta função. Tente de novo."
+      "failed": "Não foi possível mudar esta função. Tente de novo.",
+      "practice": "{name} oferece serviços ou tem sessões marcadas nesta clínica. Quem tem a função Admin gere a clínica nas páginas da Equipa, que ainda não incluem serviços nem sessões, por isso {name} mantém a função Especialista por agora."
     }
   },
   "verification": {

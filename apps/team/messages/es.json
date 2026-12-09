@@ -69,7 +69,7 @@
       "role": "Rol",
       "roleHelp": {
         "member": "Ofrece servicios y realiza sesiones en esta clínica.",
-        "admin": "Ofrece servicios y realiza sesiones, y además gestiona el equipo, el perfil de la clínica y la facturación."
+        "admin": "Gestiona el equipo, el perfil de la clínica y la facturación."
       },
       "cancel": "Cancelar",
       "send": "Enviar invitación",
@@ -121,7 +121,8 @@
     "roleError": {
       "owner": "El rol de quien es titular no cambia.",
       "self": "No puedes cambiar tu propio rol. Otra persona con el rol Admin, o quien es titular, puede hacerlo.",
-      "failed": "No hemos podido cambiar este rol. Inténtalo de nuevo."
+      "failed": "No hemos podido cambiar este rol. Inténtalo de nuevo.",
+      "practice": "{name} ofrece servicios o tiene sesiones reservadas en esta clínica. Quien tiene el rol Admin gestiona la clínica desde las páginas del Equipo, que aún no incluyen servicios ni sesiones, así que {name} mantiene el rol Especialista por ahora."
     }
   },
   "verification": {

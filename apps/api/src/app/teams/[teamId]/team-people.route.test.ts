@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => {
     changeTeamMemberRole: vi.fn(),
     leaveTeam: vi.fn(),
     memberAuth: vi.fn(),
+    memberReadAuth: vi.fn(),
     markSeatSyncPending: vi.fn(),
     enqueueSeatSync: vi.fn(),
   }
@@ -60,7 +61,7 @@ vi.mock("@/lib/auth", () => ({
   requireApiCapability: (...args: unknown[]) => mocks.readAuth(...args),
   requireRevocableApiCapability: (...args: unknown[]) =>
     mocks.writeAuth(...args),
-  requireApiAuth: (...args: unknown[]) => mocks.memberAuth(...args),
+  requireApiAuth: (...args: unknown[]) => mocks.memberReadAuth(...args),
   requirePrivilegedApiAuth: (...args: unknown[]) => mocks.memberAuth(...args),
   apiAuthFailure: (err: Error) =>
     err.message === "forbidden" || err.message === "jwt-not-revocable"
@@ -471,6 +472,7 @@ describe("/teams/{teamId} members and invitations", () => {
       const cases = [
         ["CANNOT_CHANGE_OWNER", 409],
         ["CANNOT_CHANGE_OWN_ROLE", 409],
+        ["MEMBER_HAS_PRACTICE", 409],
         ["MANAGER_REQUIRED", 403],
         ["MEMBER_NOT_FOUND", 404],
       ] as const
@@ -508,7 +510,9 @@ describe("/teams/{teamId} members and invitations", () => {
         userId: USER_ID,
         unpublishedServices: 2,
       })
+      // A write: the credential must be revocable.
       expect(mocks.memberAuth).toHaveBeenCalledTimes(1)
+      expect(mocks.memberReadAuth).not.toHaveBeenCalled()
       expect(mocks.leaveTeam).toHaveBeenCalledWith(
         expect.objectContaining({ orgId: TEAM_ID, userId: USER_ID })
       )

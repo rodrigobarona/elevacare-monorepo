@@ -8350,7 +8350,8 @@ order, are in <a href="#remaining-roadmap--6-phase-11-clinics"><code>remaining-r
 legal name and the tax number. There is no <code>verification_status</code> column, and the flow has a
 &quot;needs changes&quot; state.</li>
 <li>Invitations go through <code>POST /teams/{teamId}/invitations</code> in <code>@eleva/auth</code>. Better Auth&#39;s own
-invite endpoint is refused for every organization. Only the owner invites an admin. Limits: 200
+invite endpoint is refused for every organization. The owner and the admins invite, promote,
+demote and remove admins (F-07, 11.10); nobody changes or removes the owner. Limits: 200
 people, 50 addresses a day, eight hours between emails to one address, 30 days after a decline.</li>
 <li>The accept page is <code>/accept-invitation</code>. The clinic&#39;s tools live at <code>/team/{slug}</code> and admit
 only clinic admins; clinicians work at <code>/expert/{slug}</code>.</li>
