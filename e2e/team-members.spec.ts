@@ -4,13 +4,14 @@
  * team app on :3004 (E2E_TEAM_URL) next to the API and the account app.
  * The seeded expert creates a clinic, then on the Team page invites the
  * demo member, sends the invitation again and withdraws it; the member
- * joins through a second invitation and is removed. Screenshots go to the
+ * joins through a second invitation, stays an expert while she practises
+ * there, is kept from leaving while a session is booked, and is removed. Screenshots go to the
  * design-audit captures when E2E_DESIGN_CAPTURE=1.
  */
 import { mkdirSync } from "node:fs"
 import { neon } from "@neondatabase/serverless"
 import { expect, test, type Browser, type Page } from "@playwright/test"
-import { apiUrl, authHeaders, ORG_HEADER } from "./helpers/auth"
+import { accountUrl, apiUrl, authHeaders, ORG_HEADER } from "./helpers/auth"
 import { expertSession } from "./helpers/booking-request-smoke"
 import { sessionFromMagicLink } from "./helpers/cancellation-policy-smoke"
 import {
@@ -377,9 +378,21 @@ test.describe("Phase 11.2 — the clinic's Team page", () => {
       await sql`DELETE FROM auth."user" WHERE id = ANY(${ids}::uuid[])`
     }
 
+    // She practises here, so the row menu keeps her an expert (11.10):
+    // an admin's tools have no services or sessions yet.
+    const manage = page.getByTestId(`team-member-manage-${joined!.id}`)
+    await manage.click()
+    await shot(page, "10-team-role-menu.desktop")
+    await page.getByTestId(`team-member-role-admin-${joined!.id}`).click()
+    await expect(page.getByText(/stays an expert for now\.$/)).toBeVisible({
+      timeout: 30_000,
+    })
+    await shot(page, "10-team-role-kept.desktop")
+
     // A session still booked keeps her in the clinic, and says why.
-    const removeButton = page.getByTestId(`team-member-remove-${joined!.id}`)
-    await removeButton.click()
+    const removeItem = page.getByTestId(`team-member-remove-${joined!.id}`)
+    await manage.click()
+    await removeItem.click()
     await expect(
       page.getByRole("heading", { name: new RegExp(`from ${CLINIC_NAME}\\?$`) })
     ).toBeVisible()
@@ -393,9 +406,34 @@ test.describe("Phase 11.2 — the clinic's Team page", () => {
     await shot(page, "10-team-remove-blocked.desktop")
     await page.getByRole("button", { name: "Keep in team" }).click()
 
+    // She can leave from her account's Workspaces page (11.10), once the
+    // session is done: until then the page says why she has to stay.
+    const own = await pageWithSession(browser, memberCookie)
+    await own.goto(`${accountUrl}/account/organizations`)
+    // The consent banner answered first, so the dialog has the screen.
+    await own.getByRole("heading", { level: 1 }).waitFor({ state: "visible" })
+    const optional = own.getByRole("button", { name: /reject optional/i })
+    if (await optional.isVisible().catch(() => false)) await optional.click()
+    await own.getByTestId(`workspace-more-${teamSlug}`).click()
+    await own.getByRole("menuitem", { name: "Leave clinic" }).click()
+    await expect(
+      own.getByRole("heading", { name: `Leave ${CLINIC_NAME}?` })
+    ).toBeVisible()
+    await shot(own, "12-account-leave-dialog.desktop")
+    await own.getByTestId("workspace-leave-confirm").click()
+    await expect(own.getByTestId("workspace-leave-error")).toContainText(
+      "You still have 1 session booked in this clinic",
+      { timeout: 30_000 }
+    )
+    await expect(own.getByTestId("workspace-leave-confirm")).toBeDisabled()
+    await shot(own, "12-account-leave-blocked.desktop")
+    await own.getByRole("button", { name: "Stay" }).click()
+    await own.context().close()
+
     // Once the session is done she can be removed, and her service with her.
     await sql`UPDATE bookings SET status = 'completed' WHERE id = ${booking!.id}::uuid`
-    await removeButton.click()
+    await manage.click()
+    await removeItem.click()
     await page.getByTestId("team-member-remove-confirm").click()
     await expect(page.getByRole("heading", { name: "1 person" })).toBeVisible({
       timeout: 30_000,

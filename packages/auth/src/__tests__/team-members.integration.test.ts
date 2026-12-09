@@ -9,7 +9,9 @@ import {
 } from "../auth-mailer"
 import {
   cancelTeamInvitation,
+  changeTeamMemberRole,
   inviteTeamMember,
+  leaveTeam,
   listTeamMembers,
   removeTeamMember,
   TEAM_INVITATION_DECLINE_COOLDOWN_MS,
@@ -20,8 +22,9 @@ import {
 } from "../team-members"
 
 /**
- * A clinic's people on the PR's Neon branch (Phase 11.2): invite, renew,
- * withdraw and remove, each with its audit row, and every guard. Runs with
+ * A clinic's people on the PR's Neon branch (Phase 11.2, 11.10): invite,
+ * renew, withdraw, change a role, remove and leave, each with its audit
+ * row, and every guard. Runs with
  * ELEVA_DB_INTEGRATION=1 in neon-branch-migrate-and-rls, as the app's own
  * database role (like production).
  */
@@ -56,7 +59,9 @@ describe.skipIf(!enabled || !databaseUrl)(
     const secondAdmin = randomUUID()
     const clinician = randomUUID()
     const guest = randomUUID()
-    const users = [owner, admin, secondAdmin, clinician, guest]
+    /** A clinician with no services yet, who leaves on their own. */
+    const leaver = randomUUID()
+    const users = [owner, admin, secondAdmin, clinician, guest, leaver]
     const profileId = randomUUID()
     const suffix = orgId.slice(0, 8)
     const eventTypeId = randomUUID()
@@ -144,6 +149,7 @@ describe.skipIf(!enabled || !databaseUrl)(
           { organizationId: orgId, userId: admin, role: "admin" },
           { organizationId: orgId, userId: secondAdmin, role: "admin" },
           { organizationId: orgId, userId: clinician, role: "member" },
+          { organizationId: orgId, userId: leaver, role: "member" },
           // She runs another clinic: no rights in this one.
           { organizationId: otherOrgId, userId: guest, role: "owner" },
         ])
@@ -221,6 +227,7 @@ describe.skipIf(!enabled || !databaseUrl)(
       expect(roster.members.map((m) => m.role).sort()).toEqual([
         "admin",
         "admin",
+        "member",
         "member",
         "owner",
       ])
@@ -360,40 +367,18 @@ describe.skipIf(!enabled || !databaseUrl)(
       expect(err.code).toBe("ALREADY_MEMBER")
     })
 
-    it("lets only the owner invite or un-invite an admin", async () => {
+    it("lets an admin invite and un-invite an admin (F-07)", async () => {
       const email = `team-admin-${orgId}@example.test`
-      expect(
-        (
-          await refusal(
-            inviteTeamMember({
-              orgId,
-              actorUserId: admin,
-              email,
-              role: "admin",
-            })
-          )
-        ).code
-      ).toBe("OWNER_REQUIRED")
       const invited = await inviteTeamMember({
         orgId,
-        actorUserId: owner,
+        actorUserId: admin,
         email,
         role: "admin",
       })
-      expect(
-        (
-          await refusal(
-            cancelTeamInvitation({
-              orgId,
-              actorUserId: admin,
-              invitationId: invited.invitationId,
-            })
-          )
-        ).code
-      ).toBe("OWNER_REQUIRED")
+      expect(invited.role).toBe("admin")
       await cancelTeamInvitation({
         orgId,
-        actorUserId: owner,
+        actorUserId: admin,
         invitationId: invited.invitationId,
       })
     })
@@ -615,14 +600,156 @@ describe.skipIf(!enabled || !databaseUrl)(
       }
     })
 
-    it("lets only the owner remove an admin", async () => {
+    it("changes a role, but never the owner's or the caller's own", async () => {
       const target = await memberId(secondAdmin)
-      const err = await refusal(
-        removeTeamMember({ orgId, actorUserId: admin, memberId: target })
+      const demoted = await changeTeamMemberRole({
+        orgId,
+        actorUserId: admin,
+        memberId: target,
+        role: "member",
+      })
+      expect(demoted).toEqual({
+        memberId: target,
+        userId: secondAdmin,
+        role: "member",
+        changed: true,
+      })
+      // Now an expert, they manage nothing.
+      const demotedActs = await refusal(
+        changeTeamMemberRole({
+          orgId,
+          actorUserId: secondAdmin,
+          memberId: await memberId(clinician),
+          role: "admin",
+        })
       )
-      expect(err.code).toBe("OWNER_REQUIRED")
-      await removeTeamMember({ orgId, actorUserId: owner, memberId: target })
+      expect(demotedActs.code).toBe("MANAGER_REQUIRED")
+      const same = await changeTeamMemberRole({
+        orgId,
+        actorUserId: owner,
+        memberId: target,
+        role: "member",
+      })
+      expect(same.changed).toBe(false)
+      const promoted = await changeTeamMemberRole({
+        orgId,
+        actorUserId: owner,
+        memberId: target,
+        role: "admin",
+      })
+      expect(promoted.changed).toBe(true)
+      expect(
+        (await listTeamMembers(orgId)).members.find(
+          (m) => m.userId === secondAdmin
+        )?.role
+      ).toBe("admin")
+
+      // The clinician practises here (a published service, a session
+      // booked): an admin's tools have no practice, so she stays an expert.
+      const practising = await refusal(
+        changeTeamMemberRole({
+          orgId,
+          actorUserId: admin,
+          memberId: await memberId(clinician),
+          role: "admin",
+        })
+      )
+      expect(practising.code).toBe("MEMBER_HAS_PRACTICE")
+      expect(practising.detail).toMatchObject({
+        publishedServices: 1,
+        upcomingSessions: 1,
+      })
+
+      const cases = [
+        { memberId: await memberId(owner), code: "CANNOT_CHANGE_OWNER" },
+        { memberId: await memberId(admin), code: "CANNOT_CHANGE_OWN_ROLE" },
+        {
+          memberId: await memberId(guest, otherOrgId),
+          code: "MEMBER_NOT_FOUND",
+        },
+      ]
+      for (const { memberId: id, code } of cases) {
+        const err = await refusal(
+          changeTeamMemberRole({
+            orgId,
+            actorUserId: admin,
+            memberId: id,
+            role: "member",
+          })
+        )
+        expect(err.code).toBe(code)
+      }
+      const audit = await db()
+        .select({ payload: main.auditOutbox.payload })
+        .from(main.auditOutbox)
+        .where(
+          and(
+            eq(main.auditOutbox.orgId, orgId),
+            eq(main.auditOutbox.action, "membership.role_changed"),
+            eq(main.auditOutbox.entityId, target)
+          )
+        )
+      expect(audit.map((row) => row.payload)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            from: "admin",
+            to: "member",
+            changed: true,
+          }),
+          expect.objectContaining({
+            from: "member",
+            to: "member",
+            changed: false,
+          }),
+          expect.objectContaining({
+            from: "member",
+            to: "admin",
+            changed: true,
+          }),
+        ])
+      )
+      expect(audit).toHaveLength(3)
+    })
+
+    it("lets an admin remove another admin (F-07)", async () => {
+      const target = await memberId(secondAdmin)
+      await removeTeamMember({ orgId, actorUserId: admin, memberId: target })
       expect(await memberId(secondAdmin)).toBe("")
+    })
+
+    it("lets a member leave, but never the owner", async () => {
+      const owned = await refusal(leaveTeam({ orgId, userId: owner }))
+      expect(owned.code).toBe("OWNER_CANNOT_LEAVE")
+      const stranger = await refusal(leaveTeam({ orgId, userId: guest }))
+      expect(stranger.code).toBe("MEMBER_NOT_FOUND")
+
+      const leaverMemberId = await memberId(leaver)
+      let ranInTransaction = false
+      const left = await leaveTeam({
+        orgId,
+        userId: leaver,
+        afterRemove: async () => {
+          ranInTransaction = true
+        },
+      })
+      expect(left).toEqual({ userId: leaver, unpublishedServices: 0 })
+      expect(ranInTransaction).toBe(true)
+      expect(await memberId(leaver)).toBe("")
+      const [audit] = await db()
+        .select({
+          actor: main.auditOutbox.actorUserId,
+          payload: main.auditOutbox.payload,
+        })
+        .from(main.auditOutbox)
+        .where(
+          and(
+            eq(main.auditOutbox.orgId, orgId),
+            eq(main.auditOutbox.action, "membership.removed"),
+            eq(main.auditOutbox.entityId, leaverMemberId)
+          )
+        )
+      expect(audit?.actor).toBe(leaver)
+      expect(audit?.payload).toMatchObject({ left: true })
     })
 
     it("keeps a member with a session booked or a slot being paid for", async () => {
@@ -632,6 +759,9 @@ describe.skipIf(!enabled || !databaseUrl)(
       )
       expect(both.code).toBe("MEMBER_HAS_UPCOMING_SESSIONS")
       expect(both.detail).toEqual({ upcomingSessions: 1, pendingBookings: 1 })
+      // Leaving is held back by the same sessions.
+      const leaving = await refusal(leaveTeam({ orgId, userId: clinician }))
+      expect(leaving.code).toBe("MEMBER_HAS_UPCOMING_SESSIONS")
 
       // A session that started and may still be running blocks too: the
       // call can go on for 30 minutes past its booked end.

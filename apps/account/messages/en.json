@@ -240,7 +240,24 @@
     "openFailed": "Could not open that workspace. Please try again.",
     "role": {
       "admin": "Admin",
-      "member": "Member"
+      "member": "Member",
+      "owner": "Owner"
+    },
+    "moreNamed": "More for {name}",
+    "leave": {
+      "open": "Leave clinic",
+      "title": "Leave {name}?",
+      "body": "You lose access to this clinic right away, and your services there can no longer be booked. Your Eleva account and your Space stay as they are. To come back, an admin can invite you again.",
+      "cancel": "Stay",
+      "confirm": "Leave clinic",
+      "working": "Leaving…",
+      "done": "You left {name}.",
+      "error": {
+        "owner": "The owner stays with the clinic and cannot leave it.",
+        "upcoming-sessions": "You still have {count, plural, one {# session} other {# sessions}} booked in this clinic. You can leave once {count, plural, one {it is} other {they are}} done or cancelled.",
+        "pending-bookings": "Someone is booking a session with you right now. Try again in a few minutes.",
+        "failed": "We could not take you out of this clinic. Please try again."
+      }
     }
   },
   "billing": {

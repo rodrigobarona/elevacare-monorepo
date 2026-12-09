@@ -23,6 +23,10 @@ const mocks = vi.hoisted(() => {
     inviteTeamMember: vi.fn(),
     cancelTeamInvitation: vi.fn(),
     removeTeamMember: vi.fn(),
+    changeTeamMemberRole: vi.fn(),
+    leaveTeam: vi.fn(),
+    memberAuth: vi.fn(),
+    memberReadAuth: vi.fn(),
     markSeatSyncPending: vi.fn(),
     enqueueSeatSync: vi.fn(),
   }
@@ -36,6 +40,9 @@ vi.mock("@eleva/auth", () => ({
   cancelTeamInvitation: (...args: unknown[]) =>
     mocks.cancelTeamInvitation(...args),
   removeTeamMember: (...args: unknown[]) => mocks.removeTeamMember(...args),
+  changeTeamMemberRole: (...args: unknown[]) =>
+    mocks.changeTeamMemberRole(...args),
+  leaveTeam: (...args: unknown[]) => mocks.leaveTeam(...args),
 }))
 
 vi.mock("@eleva/billing/server", () => ({
@@ -54,6 +61,8 @@ vi.mock("@/lib/auth", () => ({
   requireApiCapability: (...args: unknown[]) => mocks.readAuth(...args),
   requireRevocableApiCapability: (...args: unknown[]) =>
     mocks.writeAuth(...args),
+  requireApiAuth: (...args: unknown[]) => mocks.memberReadAuth(...args),
+  requirePrivilegedApiAuth: (...args: unknown[]) => mocks.memberAuth(...args),
   apiAuthFailure: (err: Error) =>
     err.message === "forbidden" || err.message === "jwt-not-revocable"
       ? Response.json(
@@ -73,7 +82,11 @@ vi.mock("@/lib/rate-limit", () => ({
 
 import { DELETE as cancelInvitation } from "./invitations/[invitationId]/route"
 import { POST as invite } from "./invitations/route"
-import { DELETE as removeMember } from "./members/[memberId]/route"
+import { POST as leaveTeamRoute } from "./leave/route"
+import {
+  PATCH as changeRoleRoute,
+  DELETE as removeMember,
+} from "./members/[memberId]/route"
 import { GET as listMembers } from "./members/route"
 
 const TEAM_ID = "00000000-0000-4000-8000-0000000000aa"
@@ -102,6 +115,26 @@ function remove(memberId = MEMBER_ID, body?: string) {
   )
 }
 
+function changeRole(body: unknown, memberId = MEMBER_ID) {
+  return changeRoleRoute(
+    new Request(`${BASE}/members/${memberId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ teamId: TEAM_ID, memberId }) }
+  )
+}
+
+function leave(teamId = TEAM_ID, body?: string) {
+  return leaveTeamRoute(
+    new Request(`http://127.0.0.1:3002/teams/${teamId}/leave`, {
+      method: "POST",
+      body,
+    }),
+    { params: Promise.resolve({ teamId }) }
+  )
+}
+
 function cancel(invitationId = INVITATION_ID) {
   return cancelInvitation(
     new Request(`${BASE}/invitations/${invitationId}`, { method: "DELETE" }),
@@ -120,6 +153,7 @@ describe("/teams/{teamId} members and invitations", () => {
     vi.clearAllMocks()
     mocks.readAuth.mockResolvedValue(admin)
     mocks.writeAuth.mockResolvedValue(admin)
+    mocks.memberAuth.mockResolvedValue(admin)
   })
 
   describe("who may call", () => {
@@ -296,7 +330,7 @@ describe("/teams/{teamId} members and invitations", () => {
       const cases = [
         ["ALREADY_MEMBER", 409],
         ["MEMBER_LIMIT_REACHED", 409],
-        ["OWNER_REQUIRED", 403],
+        ["MANAGER_REQUIRED", 403],
       ] as const
       for (const [code, status] of cases) {
         mocks.inviteTeamMember.mockRejectedValueOnce(
@@ -390,7 +424,7 @@ describe("/teams/{teamId} members and invitations", () => {
       const cases = [
         ["CANNOT_REMOVE_OWNER", 409],
         ["CANNOT_REMOVE_SELF", 409],
-        ["OWNER_REQUIRED", 403],
+        ["MANAGER_REQUIRED", 403],
         ["MEMBER_NOT_FOUND", 404],
       ] as const
       for (const [code, status] of cases) {
@@ -401,6 +435,121 @@ describe("/teams/{teamId} members and invitations", () => {
       }
       expect((await remove("not-a-uuid")).status).toBe(422)
       expect((await remove(MEMBER_ID, '{"force":true}')).status).toBe(422)
+    })
+  })
+
+  describe("PATCH member role", () => {
+    it("asks for members:manage with a revocable credential and saves the role", async () => {
+      mocks.changeTeamMemberRole.mockResolvedValue({
+        memberId: MEMBER_ID,
+        userId: USER_ID,
+        role: "admin",
+        changed: true,
+      })
+      const res = await changeRole({ role: "admin" })
+      expect(res.status).toBe(200)
+      await expect(res.json()).resolves.toEqual({
+        memberId: MEMBER_ID,
+        userId: USER_ID,
+        role: "admin",
+        changed: true,
+      })
+      expect(mocks.writeAuth).toHaveBeenCalledWith(
+        expect.anything(),
+        "members:manage"
+      )
+      expect(mocks.changeTeamMemberRole).toHaveBeenCalledWith({
+        orgId: TEAM_ID,
+        actorUserId: USER_ID,
+        memberId: MEMBER_ID,
+        role: "admin",
+      })
+    })
+
+    it("refuses a clinician and maps each refusal", async () => {
+      mocks.writeAuth.mockRejectedValueOnce(new Error("forbidden"))
+      expect((await changeRole({ role: "admin" })).status).toBe(403)
+      const cases = [
+        ["CANNOT_CHANGE_OWNER", 409],
+        ["CANNOT_CHANGE_OWN_ROLE", 409],
+        ["MEMBER_HAS_PRACTICE", 409],
+        ["MANAGER_REQUIRED", 403],
+        ["MEMBER_NOT_FOUND", 404],
+      ] as const
+      for (const [code, status] of cases) {
+        mocks.changeTeamMemberRole.mockRejectedValueOnce(
+          new mocks.TeamMemberError(code)
+        )
+        const res = await changeRole({ role: "member" })
+        expect(res.status).toBe(status)
+        await expect(res.json()).resolves.toMatchObject({ code })
+      }
+    })
+
+    it("refuses ownership and unknown fields", async () => {
+      expect((await changeRole({ role: "owner" })).status).toBe(422)
+      expect((await changeRole({ role: "admin", x: 1 })).status).toBe(422)
+      expect((await changeRole({ role: "admin" }, "nope")).status).toBe(422)
+      expect(mocks.changeTeamMemberRole).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("POST leave", () => {
+    it("lets any member leave, marks the seat count, then syncs", async () => {
+      // A clinician: no members:manage, still a member of the team.
+      mocks.writeAuth.mockRejectedValue(new Error("forbidden"))
+      mocks.leaveTeam.mockImplementation(
+        async (input: { afterRemove: (tx: unknown) => Promise<void> }) => {
+          await input.afterRemove("tx")
+          return { userId: USER_ID, unpublishedServices: 2 }
+        }
+      )
+      const res = await leave()
+      expect(res.status).toBe(200)
+      await expect(res.json()).resolves.toEqual({
+        userId: USER_ID,
+        unpublishedServices: 2,
+      })
+      // A write: the credential must be revocable.
+      expect(mocks.memberAuth).toHaveBeenCalledTimes(1)
+      expect(mocks.memberReadAuth).not.toHaveBeenCalled()
+      expect(mocks.leaveTeam).toHaveBeenCalledWith(
+        expect.objectContaining({ orgId: TEAM_ID, userId: USER_ID })
+      )
+      expect(mocks.markSeatSyncPending).toHaveBeenCalledWith(TEAM_ID, "tx")
+      expect(mocks.enqueueSeatSync).toHaveBeenCalledWith(TEAM_ID, USER_ID)
+    })
+
+    it("only leaves the active team, and never an expert practice", async () => {
+      expect((await leave(OTHER_TEAM_ID)).status).toBe(403)
+      mocks.memberAuth.mockResolvedValueOnce({ ...admin, orgType: "expert" })
+      expect((await leave()).status).toBe(403)
+      mocks.memberAuth.mockRejectedValueOnce(new Error("jwt-not-revocable"))
+      expect((await leave()).status).toBe(403)
+      expect(mocks.leaveTeam).not.toHaveBeenCalled()
+    })
+
+    it("keeps the owner, and someone with sessions booked", async () => {
+      mocks.leaveTeam.mockRejectedValueOnce(
+        new mocks.TeamMemberError("OWNER_CANNOT_LEAVE")
+      )
+      const owner = await leave()
+      expect(owner.status).toBe(409)
+      await expect(owner.json()).resolves.toMatchObject({
+        code: "OWNER_CANNOT_LEAVE",
+      })
+      mocks.leaveTeam.mockRejectedValueOnce(
+        new mocks.TeamMemberError("MEMBER_HAS_UPCOMING_SESSIONS", {
+          upcomingSessions: 3,
+        })
+      )
+      const booked = await leave()
+      expect(booked.status).toBe(409)
+      await expect(booked.json()).resolves.toMatchObject({
+        upcomingSessions: 3,
+      })
+      expect((await leave(TEAM_ID, '{"x":1}')).status).toBe(422)
+      expect(mocks.enqueueSeatSync).not.toHaveBeenCalled()
     })
   })
 })

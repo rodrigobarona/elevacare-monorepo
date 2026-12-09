@@ -1,6 +1,10 @@
 import { z } from "zod"
-import { RemoveTeamMemberResponseSchema } from "@eleva/api-client"
-import { removeTeamMember } from "@eleva/auth"
+import {
+  ChangeTeamMemberRoleRequestSchema,
+  ChangeTeamMemberRoleResponseSchema,
+  RemoveTeamMemberResponseSchema,
+} from "@eleva/api-client"
+import { changeTeamMemberRole, removeTeamMember } from "@eleva/auth"
 import { enqueueSeatSync, markSeatSyncPending } from "@eleva/billing/server"
 import { logError } from "@eleva/observability"
 import { corsHeaders } from "@/lib/cors"
@@ -18,9 +22,54 @@ export const ROUTE_POLICY = {
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
-const METHODS = "DELETE, OPTIONS"
+const METHODS = "PATCH, DELETE, OPTIONS"
 
 type Context = { params: Promise<{ teamId: string; memberId: string }> }
+
+/**
+ * PATCH /teams/{teamId}/members/{memberId} — make someone an admin or an
+ * expert (`member`). Refused for the owner and for the caller's own role.
+ * Audited as membership.role_changed.
+ */
+export async function PATCH(request: Request, context: Context) {
+  const headers = corsHeaders(request, METHODS)
+  const params = await context.params
+  const caller = await requireTeamCaller(request, headers, params.teamId, {
+    mutation: true,
+    capability: "members:manage",
+  })
+  if (caller instanceof Response) return caller
+  const memberId = z.string().uuid().safeParse(params.memberId)
+  const body = ChangeTeamMemberRoleRequestSchema.safeParse(
+    await request.json().catch(() => null)
+  )
+  if (!memberId.success || !body.success) {
+    return secureJson(
+      {
+        error: "validation",
+        issues: [
+          ...(memberId.success ? [] : memberId.error.issues),
+          ...(body.success ? [] : body.error.issues),
+        ],
+      },
+      { status: 422, headers }
+    )
+  }
+  try {
+    const result = await changeTeamMemberRole({
+      orgId: caller.orgId,
+      actorUserId: caller.userId,
+      memberId: memberId.data,
+      role: body.data.role,
+    })
+    return secureJson(ChangeTeamMemberRoleResponseSchema.parse(result), {
+      status: 200,
+      headers,
+    })
+  } catch (err) {
+    return teamErrorResponse(err, headers, "change member role")
+  }
+}
 
 /**
  * DELETE /teams/{teamId}/members/{memberId} — remove someone from the

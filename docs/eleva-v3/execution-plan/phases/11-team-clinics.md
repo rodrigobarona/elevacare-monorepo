@@ -20,7 +20,8 @@ Where this file no longer matches what was built or decided (the code and the de
   legal name and the tax number. There is no `verification_status` column, and the flow has a
   "needs changes" state.
 - Invitations go through `POST /teams/{teamId}/invitations` in `@eleva/auth`. Better Auth's own
-  invite endpoint is refused for every organization. Only the owner invites an admin. Limits: 200
+  invite endpoint is refused for every organization. The owner and the admins invite, promote,
+  demote and remove admins (F-07, 11.10); nobody changes or removes the owner. Limits: 200
   people, 50 addresses a day, eight hours between emails to one address, 30 days after a decline.
 - The accept page is `/accept-invitation`. The clinic's tools live at `/team/{slug}` and admit
   only clinic admins; clinicians work at `/expert/{slug}`.

@@ -49,7 +49,7 @@
       "admin": "Admin",
       "member": "Especialista"
     },
-    "ownerNote": "Quem é titular fica sempre na equipa e é a única pessoa que pode adicionar ou remover quem tem a função Admin. Quem tem a função Admin gere a equipa, o perfil da clínica e a faturação. Quem tem a função Especialista oferece serviços e realiza sessões.",
+    "ownerNote": "Quem é titular fica sempre na equipa. Quem é titular e quem tem a função Admin pode convidar pessoas, mudar quem tem a função Admin e remover pessoas. Quem tem a função Admin gere a equipa, o perfil da clínica e a faturação. Quem tem a função Especialista oferece serviços e realiza sessões.",
     "invitedHeading": "{count, plural, one {# convite por responder} other {# convites por responder}}",
     "invitation": {
       "validUntil": "válido até {date}",
@@ -69,18 +69,16 @@
       "role": "Função",
       "roleHelp": {
         "member": "Oferece serviços e realiza sessões nesta clínica.",
-        "admin": "Oferece serviços e realiza sessões, e também gere a equipa, o perfil da clínica e a faturação."
+        "admin": "Gere a equipa, o perfil da clínica e a faturação."
       },
       "cancel": "Cancelar",
       "send": "Enviar convite",
-      "sending": "A enviar…",
-      "roleFixed": "A pessoa entra como especialista: oferece serviços e realiza sessões nesta clínica. Quem é titular pode convidar para a função Admin."
+      "sending": "A enviar…"
     },
     "inviteError": {
       "validation": "Introduza um endereço de email válido.",
       "already-member": "Esta pessoa já faz parte da sua equipa. Encontra-a na lista de pessoas.",
       "limit": "A sua equipa chegou às 200 pessoas. Remova alguém ou retire um convite primeiro.",
-      "owner-required": "Só quem é titular pode convidar para a função Admin ou alterar um convite para essa função. Peça a quem é titular.",
       "recently-sent": "Esta pessoa recebeu um convite há menos de 8 horas. Pode enviá-lo de novo depois disso.",
       "declined": "Esta pessoa recusou o convite da sua clínica. Para respeitar essa decisão, pode voltar a convidá-la daqui a cerca de um mês.",
       "daily-limit": "A sua clínica já convidou o número máximo de pessoas por dia. Pode convidar mais amanhã.",
@@ -97,7 +95,6 @@
         "upcoming-sessions": "{name} ainda tem {count, plural, one {# sessão marcada} other {# sessões marcadas}} nesta clínica. Pode remover esta pessoa quando {count, plural, one {estiver concluída ou cancelada} other {estiverem concluídas ou canceladas}}.",
         "owner": "Quem é titular fica sempre na equipa.",
         "self": "Não pode remover a sua própria conta.",
-        "owner-required": "Só quem é titular pode remover quem tem a função Admin. Peça a quem é titular.",
         "failed": "Não foi possível remover esta pessoa. Tente de novo.",
         "pending-bookings": "Alguém está a marcar uma sessão com {name} neste momento. Tente de novo dentro de alguns minutos."
       }
@@ -110,7 +107,22 @@
       "invitationGone": "Este convite já tinha sido respondido ou retirado.",
       "removed": "{name} já não faz parte da sua equipa.",
       "memberGone": "Esta pessoa já não faz parte da sua equipa.",
-      "failed": "Algo correu mal. Tente de novo."
+      "failed": "Algo correu mal. Tente de novo.",
+      "roleChanged": {
+        "admin": "{name} tem agora a função Admin.",
+        "member": "{name} tem agora a função Especialista."
+      }
+    },
+    "manage": {
+      "open": "Gerir {name}",
+      "roleHeading": "Função",
+      "current": "Função atual"
+    },
+    "roleError": {
+      "owner": "A função de quem é titular não muda.",
+      "self": "Não pode mudar a sua própria função. Outra pessoa com a função Admin, ou quem é titular, pode fazê-lo.",
+      "failed": "Não foi possível mudar esta função. Tente de novo.",
+      "practice": "{name} oferece serviços ou tem sessões marcadas nesta clínica. Quem tem a função Admin gere a clínica nas páginas da Equipa, que ainda não incluem serviços nem sessões, por isso {name} mantém a função Especialista por agora."
     }
   },
   "verification": {

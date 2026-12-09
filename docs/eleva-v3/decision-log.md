@@ -32,6 +32,39 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-09: 11.10 Change a role, leave a clinic (active)
+
+- **What shipped.** `PATCH /teams/{teamId}/members/{memberId}` makes someone an admin or an expert
+  (`member`); `POST /teams/{teamId}/leave` lets any member but the owner leave. Both live in
+  `@eleva/auth` (`changeTeamMemberRole`, `leaveTeam`), are audited (`membership.role_changed`, and
+  `membership.removed` with `left: true` and the leaver as actor) and are in the OpenAPI spec.
+  Leaving shares the removal rules: refused while the person has sessions booked or a slot being
+  paid for, unpublishes their services in the same transaction, then syncs the Stripe seat count.
+- **F-07 applied.** The owner and the admins may invite, promote, demote and remove admins. The
+  `OWNER_REQUIRED` refusal is gone from the API, the client and the Team page. Nobody changes or
+  removes the owner, and nobody changes their own role (`CANNOT_CHANGE_OWN_ROLE`).
+- **Screens.** The Team page row has one "Manage {name}" menu: Admin and Expert with their one-line
+  help and a check on the current role, then Remove under a separator. A role change saves on
+  choice with a toast. Leaving lives on the account's Workspaces page (every member reaches it,
+  clinicians included): "Leave clinic" in the row's menu, a dialog that says what goes and what
+  stays, and why it is held back while sessions are booked. When the clinic was the open
+  workspace, the person's Space becomes the open one.
+- **Research and panel.** Mobbin references 11-team/25 to 27 (Gamma, Mobbin, Lyssna) and
+  12-account-settings/13 (hilos). Judges: UI 8.6, UX and writing 8.7, trust, legal and
+  accessibility 8.6. Captures in `design-audit/captures/2026-12-09-11-10-roles-after/11-team/`.
+- **Proof.** Route tests (25), the `@eleva/auth` integration suite on the dev branch (19, including
+  the new role and leave cases), and the opt-in `e2e/team-members.spec.ts` on loopback (role menu
+  both ways, leave blocked by a booked session).
+- **A clinic admin has no practice yet.** `/expert/{slug}` sends a clinic admin to `/team/{slug}`,
+  which has no services, sessions or join page. So someone who practises in the clinic (a
+  published service, a session to run, a slot being paid for) is not made an admin
+  (`MEMBER_HAS_PRACTICE`, 409), and the admin role's help text no longer says admins run sessions.
+  Admins who also practise need practice tools in the Team zone: a follow-up, not 11.10.
+- **Review fixes.** Membership changes in one clinic take an advisory lock, so two admins changing
+  each other cannot deadlock; the clock for "a session still running" is read after the locks.
+- **Out of scope.** Transferring ownership. Emails when someone joins, leaves or is removed, and
+  clearing a removed person's open workspace and keys, are 11.11.
+
 ### 2026-12-09: Founder answers to the DPO and accountant questions P-01 to P-08, A-01 to A-04 (needs-review)
 
 The founder answered these in the decisions form before the accountant (who is

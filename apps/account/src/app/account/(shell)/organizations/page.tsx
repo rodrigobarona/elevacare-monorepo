@@ -24,6 +24,7 @@ export default async function OrganizationsPage() {
       orgType: org.orgType,
       name: org.name,
       membershipRole: org.membershipRole,
+      isOwner: org.isOwner,
       isCurrent: org.isCurrent,
       homeUrl: resolveOrgHomeUrl({
         orgSlug: org.orgSlug,

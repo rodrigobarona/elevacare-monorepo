@@ -9,7 +9,9 @@ import { TeamSummarySchema } from "@eleva/api-client"
 import { describeError } from "@eleva/observability"
 import {
   apiAuthFailure,
+  requireApiAuth,
   requireApiCapability,
+  requirePrivilegedApiAuth,
   requireRevocableApiCapability,
 } from "@/lib/auth"
 import { applyRateLimit, rateLimitKey, RATE_LIMITS } from "@/lib/rate-limit"
@@ -30,17 +32,23 @@ const TEAM_MEMBER_STATUS: Record<TeamMemberErrorCode, number> = {
   INVITATION_RECENTLY_SENT: 429,
   INVITATION_DECLINED: 409,
   INVITATION_DAILY_LIMIT: 429,
-  OWNER_REQUIRED: 403,
   MANAGER_REQUIRED: 403,
   CANNOT_REMOVE_OWNER: 409,
   CANNOT_REMOVE_SELF: 409,
+  CANNOT_CHANGE_OWNER: 409,
+  CANNOT_CHANGE_OWN_ROLE: 409,
+  OWNER_CANNOT_LEAVE: 409,
+  MEMBER_HAS_PRACTICE: 409,
   MEMBER_HAS_UPCOMING_SESSIONS: 409,
 }
 
 export type TeamCaller = { orgId: string; userId: string }
 
-/** What a /teams route asks of its caller. */
-type TeamCapability = "clinic:manage" | "members:manage"
+/**
+ * What a /teams route asks of its caller. `membership` is any member of
+ * the clinic, whatever their role (leaving is everyone's right).
+ */
+type TeamCapability = "clinic:manage" | "members:manage" | "membership"
 
 /**
  * Clinic admin auth shared by every /teams/{teamId} route: the capability
@@ -65,9 +73,16 @@ export async function requireTeamCaller(
   }
   let session
   try {
-    session = options.mutation
-      ? await requireRevocableApiCapability(request, capability)
-      : await requireApiCapability(request, capability)
+    if (capability === "membership") {
+      // The org check below confirms the membership.
+      session = options.mutation
+        ? await requirePrivilegedApiAuth(request)
+        : await requireApiAuth(request)
+    } else {
+      session = options.mutation
+        ? await requireRevocableApiCapability(request, capability)
+        : await requireApiCapability(request, capability)
+    }
   } catch (err) {
     const failure = apiAuthFailure(err, headers)
     if (failure) return failure
