@@ -187,8 +187,10 @@ Rules of the loop:
    summarised in one PR comment for the human reviewer (rule 7) who resolves each thread as
    "fix now", "defer to Phase 16" or "won't fix"; the agent does not keep pushing fix batches
    on its own. Critical/Major App comments follow rule 4: never deferred.
-7. **Human approval**: branch protection requires one human approval. Request it from the repo
-   owner (`@rodrigobarona`). Never bypass protection or force-push to `main`.
+7. **Required checks**: branch protection requires CI and the database job to pass; no
+   approval is required, because GitHub never lets an author approve their own pull request
+   (founder, 2026-12-09, F-13). The repo owner reviews and merges. Never bypass protection or
+   force-push to `main`.
 8. **Merge**: `gh pr merge --squash --delete-branch`, then `git checkout main && git pull`.
 9. **Definition of done** for every phase, in addition to its own exit criteria:
    OpenAPI + `@eleva/api-client` updated for new/changed endpoints; `withAudit()` on every

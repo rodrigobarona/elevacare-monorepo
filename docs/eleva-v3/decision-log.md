@@ -32,6 +32,78 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-09: Founder answers to the DPO and accountant questions P-01 to P-08, A-01 to A-04 (needs-review)
+
+The founder answered these in the decisions form before the accountant (who is
+also the DPO designate) replied. They are working answers: engineering may build
+to them, but none is a DPO or accountant sign-off until he confirms. Each row in
+`execution-plan/remaining-roadmap.md` section 4 says what is still open.
+
+- **P-01:** session records stay private to their author by default. A clinic
+  admin picks a sharing level: none (default), on demand (one session or note to
+  a named colleague, as in a referral), by role, or clinic-wide.
+- **P-02:** ended invitations are kept 90 days; the other periods are still open.
+- **P-03:** logs mask an invited person's email (`r******@d***.com`); the notice
+  sentences are still owed.
+- **P-04:** a decline lapses after 30 days.
+- **P-05:** import Stripe Checkout consent and the practitioner agreement as
+  proof (option A).
+- **P-06:** no masked copy if the rehearsal copy is deleted within a few days.
+- **P-07:** the founder approves the drafts for now; the DPIA still needs the
+  DPO's signature before launch.
+- **P-08:** only workspace admins read the staff access log.
+- **A-01:** check a Portuguese NIF with the official check-digit calculation, not
+  VIES. The check digit only proves the number is well formed, so staff still
+  confirm the company from its documents.
+- **A-02:** every migrated expert keeps 15% commission.
+- **A-03:** yes to pending clinic invoices, daily proration of seats, and
+  prorated charge for seats in use after the first sync.
+- **A-04:** the two-person refund threshold rises from €200 to €500.
+- **Still with the accountant:** F-01 (asked 2026-12-09), the DPO letter and the
+  CNPD communication. `privacy@eleva.care` is live. F-15c (key expiry choices)
+  is still unanswered and stays as proposed.
+
+### 2026-12-09: Founder answers F-04, F-06, F-08 to F-13, F-15 to F-17; operator steps O-3, O-7, O-8, O-11 (active)
+
+- Owner: founder. Answered in the launch-decisions form on 2026-12-09.
+- **F-04:** no impersonation and no break-glass read. Staff help through
+  their own console views; the code's refusal stays and Phase 12 drops both.
+- **F-06:** no published Enterprise plan at launch; a "Talk to us" link,
+  terms agreed per clinic.
+- **F-08:** keep 10 and 60 requests a minute. When the limiter's store is
+  down, signed-in requests pass (logged and alerted); public routes and
+  provider webhooks stay refused, and the providers retry.
+- **F-09:** no product analytics at launch; Vercel's cookieless page counts
+  only.
+- **F-10 (in part):** no cutover date yet. Few experts, easy to reach: the
+  date is agreed with them, probably in a holiday period.
+- **F-11:** an MVP session note becomes the expert's internal note on that
+  session, titled "Imported note"; several notes stay several entries,
+  oldest first.
+- **F-12:** the panel bar is 8.5. Slices scored at 8.0 are scored again only
+  when a later slice touches them.
+- **F-13:** branch protection requires CI and the database job; no required
+  approval (an author cannot approve their own pull request). README rule 7
+  is corrected. Production commands keep the signed approval of 15.2.
+- **F-15:** an API key expires, is revoked on its owner's password reset,
+  belongs to one workspace and never decides for staff or moves money.
+  Owners and admins of an expert or clinic workspace may create one. The
+  founder asked for a choice of expiry; proposed: 30, 90 (default), 180 or
+  365 days, no "never", and an email before expiry. To confirm.
+- **F-16:** staff queues are read only from a signed-in staff session; no
+  token or API key.
+- **F-17:** sessions left in an MVP pack become single-use promotion codes
+  for the same expert, valid 12 months, through Stripe.
+- **Operator, 2026-12-09:** O-7 done (production Daily webhook on
+  `exponential` retries); O-8 done (Stripe test head office, Stripe Tax
+  `active`); O-11 done (`ADMIN_URL` on `elevacare-account`); O-3 was already
+  in place (Sentry org in the EU region, BetterStack status page); F-02's
+  environment refreshed and a read-only query on the MVP database answered.
+  The MVP read-only role (N1) is still owed.
+- **Still open:** the accountant and DPO items (P-01 to P-08, A-01 to A-04,
+  F-01 sign-off, the DPO letter and CNPD; `privacy@eleva.care` is live).
+- Related: `execution-plan/remaining-roadmap.md` section 4.
+
 ### 2026-12-07: Public-site hardening: CSP nonce is an accepted risk; BotID production checklist (active)
 
 - Owner: engineering. Source: a blind security and privacy review of `apps/web`.
