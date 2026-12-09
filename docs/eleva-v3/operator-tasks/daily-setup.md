@@ -37,7 +37,7 @@ verifies, so the secret must be on the deployed `elevacare-api` **before**
 | Staging     | `https://api.dev.eleva.care/webhooks/daily` |
 | Production  | `https://api.eleva.care/webhooks/daily`     |
 
-4. **To do: move the existing webhook to the retrying type.** Daily's
+4. **Done 2026-12-09: the existing webhook uses the retrying type.** Daily's
    default, `circuit-breaker`, stops sending for good after three failed
    deliveries: the webhook goes to `FAILED` and stays there until someone
    re-activates it. Our endpoint answers 503 while its rate-limit store is
@@ -50,10 +50,12 @@ verifies, so the secret must be on the deployed `elevacare-api` **before**
    curl -sS -X POST "https://api.daily.co/v1/webhooks/$WEBHOOK_UUID" \
      -H "Authorization: Bearer $DAILY_API_KEY" \
      -H "Content-Type: application/json" \
-     -d '{"retryType":"exponential"}'
+     -d '{"url":"https://api.eleva.care/webhooks/daily","retryType":"exponential","eventTypes":["meeting.started","meeting.ended","participant.joined","participant.left"]}'
    ```
 
-   The same `POST` (with or without a body) re-activates a webhook that is
+   Daily refuses an update without `url` (`"url" is required`), so send the
+   whole webhook. **Done 2026-12-09** for production. The same `POST`
+   re-activates a webhook that is
    `FAILED`: Daily sends a signed test message and turns it back on when
    the endpoint answers 200. Source:
    <https://docs.daily.co/reference/rest-api/webhooks>, read 2026-11-22.

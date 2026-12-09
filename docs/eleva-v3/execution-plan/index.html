@@ -372,8 +372,10 @@ summarised in one PR comment for the human reviewer (rule 7) who resolves each t
 &quot;fix now&quot;, &quot;defer to Phase 16&quot; or &quot;won&#39;t fix&quot;; the agent does not keep pushing fix batches
 on its own. Critical/Major App comments follow rule 4: never deferred.</p>
 </li>
-<li><p><strong>Human approval</strong>: branch protection requires one human approval. Request it from the repo
-owner (<code>@rodrigobarona</code>). Never bypass protection or force-push to <code>main</code>.</p>
+<li><p><strong>Required checks</strong>: branch protection requires CI and the database job to pass; no
+approval is required, because GitHub never lets an author approve their own pull request
+(founder, 2026-12-09, F-13). The repo owner reviews and merges. Never bypass protection or
+force-push to <code>main</code>.</p>
 </li>
 <li><p><strong>Merge</strong>: <code>gh pr merge --squash --delete-branch</code>, then <code>git checkout main &amp;&amp; git pull</code>.</p>
 </li>
@@ -1312,7 +1314,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-02</td>
-<td>Answered in part: production runs Clerk (2026-12-02), and the founder lets engineering read the MVP with the values in <code>eleva-care-app</code>&#39;s environment, read only (2026-12-06). Blocked: the local <code>.env.local</code> there has an outdated database password; it needs a fresh <code>vercel env pull</code>.</td>
+<td>Answered: production runs Clerk (2026-12-02); engineering reads the MVP read only (2026-12-06). <strong>Unblocked 2026-12-09:</strong> <code>vercel env pull</code> refreshed <code>eleva-care-app</code>&#39;s environment and a read-only query on the MVP database answered. It connects as the owner role, so the read-only role of N1 is still owed before 14.3 runs anything more than counts.</td>
 <td>14.3 onward</td>
 </tr>
 <tr>
@@ -1322,7 +1324,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-04</td>
-<td>Impersonation: remove it from Phase 12, or reopen it with which guards? The same for a break-glass read of a record.</td>
+<td><strong>Answered 2026-12-09: removed.</strong> No impersonation and no break-glass read in Phase 12. Staff help through their own console views; the code&#39;s refusal stays and the phase file is corrected.</td>
 <td>Phase 12 scope</td>
 </tr>
 <tr>
@@ -1332,7 +1334,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-06</td>
-<td>Is there an Enterprise plan at launch, and with what terms?</td>
+<td><strong>Answered 2026-12-09:</strong> no published Enterprise plan at launch; a &quot;Talk to us&quot; link, terms agreed per clinic.</td>
 <td>11.8 copy</td>
 </tr>
 <tr>
@@ -1342,32 +1344,32 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-08</td>
-<td>Rate limits: the code has 10 and 60 a minute, the Phase 13 file says 20 and 120. Which numbers, and do signed-in limits refuse when the store is down? Since 13.3 public and webhook routes refuse when the store is slow or down: confirm that a provider&#39;s webhook should be refused then (the provider retries).</td>
+<td><strong>Answered 2026-12-09:</strong> keep 10 and 60 a minute (the Phase 13 file is corrected). Signed-in requests pass when the limiter&#39;s store is down, and the outage is logged and alerted. Provider webhooks keep being refused then; the providers retry (Daily now retries exponentially, O-7).</td>
 <td>13.6</td>
 </tr>
 <tr>
 <td>F-09</td>
-<td>Is product analytics (PostHog, GA4) wanted at launch?</td>
+<td><strong>Answered 2026-12-09:</strong> no product analytics at launch; Vercel&#39;s cookieless page counts only. PostHog EU, behind consent, may come later when there is a question to answer.</td>
 <td>Phase 13 analytics scope</td>
 </tr>
 <tr>
 <td>F-10</td>
-<td>Cutover: the freeze window, the day of the full load, and the welcome message (copy, waves, sender).</td>
+<td><strong>Answered in part 2026-12-09:</strong> no date yet. There are few experts and they are easy to reach, so the date is agreed with them, probably in a holiday period. The freeze window and the welcome message stay open until then.</td>
 <td>14.23, 14.25, Phase 15</td>
 </tr>
 <tr>
 <td>F-11</td>
-<td>What kind and title does an MVP note get in v3, and what happens to several notes on one session?</td>
+<td><strong>Answered 2026-12-09:</strong> an MVP note becomes the expert&#39;s internal note on that session, titled &quot;Imported note&quot;. Several notes on one session become several entries, oldest first, never merged.</td>
 <td>14.15</td>
 </tr>
 <tr>
 <td>F-12</td>
-<td>The bar for the review panel: 8.0, as used on 2026-11-21, or 8.5, as <code>AGENTS.md</code> says? Should those slices be scored again?</td>
+<td><strong>Answered 2026-12-09:</strong> 8.5, as <code>AGENTS.md</code> says. Slices scored at 8.0 are scored again only when a later slice touches them.</td>
 <td>Every UI slice</td>
 </tr>
 <tr>
 <td>F-13</td>
-<td>Branch protection: require a human approval and the database job on <code>main</code>?</td>
+<td><strong>Answered 2026-12-09:</strong> required checks only (CI and the database job), no required approval: GitHub never lets an author approve their own pull request. <code>execution-plan/README.md</code> rule 7 is corrected. Signed approvals stay for production commands (15.2).</td>
 <td>Process</td>
 </tr>
 <tr>
@@ -1377,17 +1379,17 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>F-15</td>
-<td>API keys: nobody can make one today (12.5 closed the door: any session could mint a key that never expired). Before it reopens: an expiry, revoked on password reset, tied to one workspace, and never for staff decisions or money. Which of these, and who may create one?</td>
+<td><strong>Answered 2026-12-09:</strong> a key expires, is revoked when its owner resets their password, belongs to one workspace, and never decides for staff or moves money. Owners and admins of an expert or clinic workspace may create one. Expiry: the founder asked for a choice of dates; engineering proposes 30, 90 (default), 180 or 365 days and no &quot;never&quot;, with an email before a key expires (founder to confirm).</td>
 <td>Agents using keys</td>
 </tr>
 <tr>
 <td>F-16</td>
-<td>May a token or an API key read the staff queues at all? Today it may, and the record says how the read was made; a key cannot decide.</td>
+<td><strong>Answered 2026-12-09:</strong> staff queues are for a signed-in staff session only; tokens and API keys may not read them.</td>
 <td>12.12</td>
 </tr>
 <tr>
 <td>F-17</td>
-<td>The MVP sells session packs, used up with a promotion code. v3 has no packs. What does someone with sessions left in a pack get at the move?</td>
+<td><strong>Answered 2026-12-09:</strong> the sessions left in a pack become single-use promotion codes for the same expert, valid 12 months, through Stripe.</td>
 <td>14.11, 14.12</td>
 </tr>
 </tbody></table>
@@ -1514,7 +1516,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>O-3</td>
-<td>Create the Sentry EU project and token, the BetterStack account and the status page address.</td>
+<td><strong>Done 2026-12-09, already in place:</strong> Sentry org <code>prood</code> is in the EU region (<code>de.sentry.io</code>) and project <code>eleva-care</code> reports to <code>ingest.de.sentry.io</code>; BetterStack team &quot;Eleva Care&quot; serves <code>status.eleva.care</code> with three monitors. Left for 13.16 and 13.19: a project or environment that separates v3 from the MVP, and heartbeats for v3&#39;s jobs.</td>
 </tr>
 <tr>
 <td>O-4</td>
@@ -1530,11 +1532,11 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>O-7</td>
-<td>Daily webhooks: set <code>retryType</code> to <code>exponential</code> (the command is in <code>operator-tasks/daily-setup.md</code>). Since 13.3 a webhook is refused while the limiter&#39;s store is down, and Daily&#39;s default gives up after a few tries.</td>
+<td><strong>Done 2026-12-09:</strong> the production Daily webhook uses <code>retryType: exponential</code>, still <code>ACTIVE</code> with its four events. Daily&#39;s update needs <code>url</code> in the body.</td>
 </tr>
 <tr>
 <td>O-8</td>
-<td>Give the Stripe test account a head-office address. Without it Checkout with automatic tax cannot be tried, which blocks 11.8.</td>
+<td><strong>Done 2026-12-09:</strong> the Stripe test account (Sandbox Eleva) has its head office (Parede, PT) and Stripe Tax is <code>active</code>. 11.8 can try Checkout with automatic tax.</td>
 </tr>
 <tr>
 <td>O-9</td>
@@ -1546,7 +1548,7 @@ them, and stops at the one that does.</p>
 </tr>
 <tr>
 <td>O-11</td>
-<td>Set <code>ADMIN_URL</code> on the account project in every environment, or a staging sign-in started from the console returns to the production console (12.7).</td>
+<td><strong>Done 2026-12-09:</strong> <code>ADMIN_URL</code> is set on <code>elevacare-account</code> (production and preview <code>https://admin.eleva.care</code>, development <code>http://localhost:3007</code>); it applies from the next deploy.</td>
 </tr>
 <tr>
 <td>O-12</td>
@@ -1582,8 +1584,9 @@ and what a person would wait for is started when it is created or falls due. Est
 measured: about 17 compute-hours a month plus real visits.</li>
 <li><strong>Merge #467 and then #474 first on 1 December.</strong> Until #474 is deployed, production&#39;s
 per-minute job spends the new allowance at six compute-hours a day.</li>
-<li>Still worth doing, as a slice once the database answers: a second Neon project for
-development and pull-request branches, so that they cannot stop production.</li>
+<li><strong>Superseded 2026-12-06 (founder):</strong> no second Neon project. The shared allowance is
+protected instead: hourly jobs at most (13.35), the six-hourly tick (13.36), database tests
+on a Postgres inside CI (13.25b) and the daily usage report (#483).</li>
 </ul>
 <h2 id="remaining-roadmap--5-order-of-work"><a class="anchor" href="#remaining-roadmap--5-order-of-work" aria-label="Link to section">#</a>5. Order of work</h2>
 <p>Five tracks run side by side, one open pull request each.</p>
@@ -1820,7 +1823,7 @@ as safe as the door in front of them.</p>
 </tr>
 <tr>
 <td>12.7</td>
-<td><strong>Open (#463), waits on O-2 for its last browser run.</strong> The sign-in-again message helps</td>
+<td><strong>Merged (#463).</strong> The sign-in-again message helps</td>
 <td>A link to sign in, the typed reason kept, and the check when the page opens.</td>
 <td>none</td>
 <td>S</td>
@@ -2035,7 +2038,7 @@ saved in case F-04 reopens it.</p>
 <tr>
 <td></td>
 <td>13.5</td>
-<td><strong>Open (#470), waits on O-2 to merge.</strong> Sign-in limits are our own, and the wait is said</td>
+<td><strong>Merged (#470).</strong> Sign-in limits are our own, and the wait is said</td>
 <td>S</td>
 <td>One table of limits, driven by a test through the real limiter. The numbers are for the founder to confirm (F-08)</td>
 </tr>
@@ -2070,7 +2073,7 @@ saved in case F-04 reopens it.</p>
 <tr>
 <td></td>
 <td>13.10</td>
-<td><strong>Open (#468), waits on O-2 to merge.</strong> The boundary lint rules fail the build; frontends read from a list</td>
+<td><strong>Merged (#468).</strong> The boundary lint rules fail the build; frontends read from a list</td>
 <td>S</td>
 <td>Found: no lint rule could fail a build (<code>only-warn</code>). <code>pnpm check:boundaries</code> replaces <code>check:api-first-actions</code></td>
 </tr>
@@ -2091,7 +2094,7 @@ saved in case F-04 reopens it.</p>
 <tr>
 <td></td>
 <td>13.13</td>
-<td><strong>Open (#469), waits on O-2 to merge.</strong> Code scanning and a bill of materials in CI</td>
+<td><strong>Merged (#469).</strong> Code scanning and a bill of materials in CI</td>
 <td>S</td>
 <td>CodeQL reports, it does not block. One CycloneDX file an app</td>
 </tr>
@@ -2126,7 +2129,7 @@ saved in case F-04 reopens it.</p>
 <tr>
 <td></td>
 <td>13.18</td>
-<td><strong>Open (#467), waits on O-2 to merge.</strong> Every background job reports that it ran</td>
+<td><strong>Merged (#467).</strong> Every background job reports that it ran</td>
 <td>S</td>
 <td>One list of 22 jobs, one wrapper, one reporter; no heartbeat exists yet</td>
 </tr>
@@ -2238,14 +2241,14 @@ saved in case F-04 reopens it.</p>
 <tr>
 <td></td>
 <td>13.34</td>
-<td><strong>Open (#466), waits on O-2 to merge.</strong> Every email renders in three languages</td>
+<td><strong>Merged (#466).</strong> Every email renders in three languages</td>
 <td>S</td>
 <td>A test (220 pass)</td>
 </tr>
 <tr>
 <td></td>
 <td>13.35</td>
-<td><strong>Open (#474), on top of #467; merge these two first.</strong> Nothing runs on a schedule more often than hourly</td>
+<td><strong>Merged (#474).</strong> Nothing runs on a schedule more often than hourly</td>
 <td>M</td>
 <td>One hourly tick; events published by the request that wrote them; one delayed run when a hold lapses. Three reviews, last 8 / 8 / 8.5 / 8 / 8. Not run against a database</td>
 </tr>
@@ -2276,7 +2279,7 @@ branch before production.</p>
 </tr>
 <tr>
 <td>14.2</td>
-<td><strong>Open (#465), waits on O-2 to merge.</strong> One guarded connection, and a command that only runs the guard</td>
+<td><strong>Merged (#465).</strong> One guarded connection, and a command that only runs the guard</td>
 <td>none</td>
 <td>S</td>
 <td>Exit-code tests</td>
@@ -2423,7 +2426,7 @@ branch before production.</p>
 </tr>
 <tr>
 <td>14.22</td>
-<td><strong>Open (#471), waits on O-2 to merge.</strong> Old private addresses redirect</td>
+<td><strong>Merged (#471).</strong> Old private addresses redirect</td>
 <td>none</td>
 <td>S</td>
 <td>Redirect tests; the old app&#39;s route list and the account app&#39;s pages are read by the tests</td>
@@ -2517,7 +2520,7 @@ corrected in the slice that writes the inventory (14.3), not here.</p>
 </tr>
 <tr>
 <td>15.2</td>
-<td><strong>Open (#475).</strong> The cutover gate: a production command runs only on the owner&#39;s signed approval of that command</td>
+<td><strong>Merged (#475).</strong> The cutover gate: a production command runs only on the owner&#39;s signed approval of that command</td>
 <td>M</td>
 <td>45 tests. Two reviews, last 7.5 / 7 / 7.5 / 8, its findings fixed and not scored again. Has not asked the real GitHub: see O-14</td>
 </tr>
