@@ -49,7 +49,7 @@
       "admin": "Admin",
       "member": "Especialista"
     },
-    "ownerNote": "Quien es titular permanece siempre en el equipo y es la única persona que puede añadir o quitar a quien tiene el rol Admin. Quien tiene el rol Admin gestiona el equipo, el perfil de la clínica y la facturación. Quien tiene el rol Especialista ofrece servicios y realiza sesiones.",
+    "ownerNote": "Quien es titular permanece siempre en el equipo. Quien es titular y quien tiene el rol Admin puede invitar a personas, cambiar quién tiene el rol Admin y quitar a personas. Quien tiene el rol Admin gestiona el equipo, el perfil de la clínica y la facturación. Quien tiene el rol Especialista ofrece servicios y realiza sesiones.",
     "invitedHeading": "{count, plural, one {# invitación pendiente} other {# invitaciones pendientes}}",
     "invitation": {
       "validUntil": "válida hasta el {date}",
@@ -73,14 +73,12 @@
       },
       "cancel": "Cancelar",
       "send": "Enviar invitación",
-      "sending": "Enviando…",
-      "roleFixed": "La persona entra como especialista: ofrece servicios y realiza sesiones en esta clínica. Quien es titular puede invitar con el rol Admin."
+      "sending": "Enviando…"
     },
     "inviteError": {
       "validation": "Introduce un correo electrónico válido.",
       "already-member": "Esta persona ya forma parte de tu equipo. La encontrarás en la lista de personas.",
       "limit": "Tu equipo ha llegado a 200 personas. Quita a alguien o retira una invitación primero.",
-      "owner-required": "Solo quien es titular puede invitar con el rol Admin o cambiar una invitación para ese rol. Pídeselo a quien es titular.",
       "recently-sent": "Esta persona recibió una invitación hace menos de 8 horas. Podrás enviarla de nuevo después.",
       "declined": "Esta persona rechazó la invitación de tu clínica. Para respetarlo, puedes volver a invitarla dentro de un mes aproximadamente.",
       "daily-limit": "Tu clínica ya ha invitado al máximo de personas por día. Podrás invitar a más mañana.",
@@ -97,7 +95,6 @@
         "upcoming-sessions": "{name} aún tiene {count, plural, one {# sesión reservada} other {# sesiones reservadas}} en esta clínica. Podrás quitar a esta persona cuando {count, plural, one {esté terminada o cancelada} other {estén terminadas o canceladas}}.",
         "owner": "Quien es titular permanece siempre en el equipo.",
         "self": "No puedes quitar tu propia cuenta.",
-        "owner-required": "Solo quien es titular puede quitar a quien tiene el rol Admin. Pídeselo a quien es titular.",
         "failed": "No hemos podido quitar a esta persona. Inténtalo de nuevo.",
         "pending-bookings": "Alguien está reservando una sesión con {name} ahora mismo. Inténtalo de nuevo en unos minutos."
       }
@@ -110,7 +107,21 @@
       "invitationGone": "Esta invitación ya se había respondido o retirado.",
       "removed": "{name} ya no forma parte de tu equipo.",
       "memberGone": "Esta persona ya no forma parte de tu equipo.",
-      "failed": "Algo ha salido mal. Inténtalo de nuevo."
+      "failed": "Algo ha salido mal. Inténtalo de nuevo.",
+      "roleChanged": {
+        "admin": "{name} tiene ahora el rol Admin.",
+        "member": "{name} tiene ahora el rol Especialista."
+      }
+    },
+    "manage": {
+      "open": "Gestionar a {name}",
+      "roleHeading": "Rol",
+      "current": "Rol actual"
+    },
+    "roleError": {
+      "owner": "El rol de quien es titular no cambia.",
+      "self": "No puedes cambiar tu propio rol. Otra persona con el rol Admin, o quien es titular, puede hacerlo.",
+      "failed": "No hemos podido cambiar este rol. Inténtalo de nuevo."
     }
   },
   "verification": {

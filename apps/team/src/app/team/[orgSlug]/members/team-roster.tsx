@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useFormatter, useTranslations } from "next-intl"
 import { toast } from "sonner"
-import { EnvelopeIcon, PlusIcon } from "@eleva/icons"
+import { CheckIcon, DotsThreeIcon, EnvelopeIcon, PlusIcon } from "@eleva/icons"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -19,6 +19,14 @@ import {
   AvatarImage,
 } from "@eleva/ui/components/avatar"
 import { Button } from "@eleva/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@eleva/ui/components/dropdown-menu"
 import {
   Dialog,
   DialogDescription,
@@ -37,6 +45,7 @@ import {
 } from "@eleva/ui/components/select"
 import { StatusPill } from "@eleva/ui/components/status-pill"
 import {
+  changeMemberRole,
   inviteMember,
   removeMember,
   withdrawInvitation,
@@ -106,15 +115,11 @@ export function TeamRoster({
   } | null>(null)
   const [busy, setBusy] = React.useState<{
     id: string
-    kind: "resend" | "withdraw"
+    kind: "resend" | "withdraw" | "role"
   } | null>(null)
   const [pending, startTransition] = React.useTransition()
   const peopleHeading = React.useRef<HTMLHeadingElement>(null)
   const invitedHeading = React.useRef<HTMLHeadingElement>(null)
-
-  // Only the owner changes who administers the clinic.
-  const viewerIsOwner =
-    members.find((member) => member.userId === currentUserId)?.role === "owner"
 
   function resend(invitation: RosterInvitation) {
     setBusy({ id: invitation.id, kind: "resend" })
@@ -147,10 +152,35 @@ export function TeamRoster({
       } else if (result.error === "gone") {
         nextFocus.current?.focus()
         toast.message(t("toast.invitationGone"))
-      } else if (result.error === "owner-required") {
-        toast.error(t("inviteError.owner-required"))
       } else {
         toast.error(t("toast.failed"))
+      }
+    })
+  }
+
+  // A saved role shows at once, before the refreshed list arrives; a new
+  // list from the server replaces these.
+  const [savedRoles, setSavedRoles] = React.useState<
+    Record<string, InviteRole>
+  >({})
+  React.useEffect(() => setSavedRoles({}), [members])
+  const roleOf = (member: RosterMember): MemberRole =>
+    savedRoles[member.memberId] ?? member.role
+
+  function changeRole(member: RosterMember, role: InviteRole) {
+    if (roleOf(member) === role) return
+    setBusy({ id: member.memberId, kind: "role" })
+    startTransition(async () => {
+      const result = await changeMemberRole(member.memberId, role)
+      setBusy(null)
+      if (result.ok) {
+        setSavedRoles((saved) => ({ ...saved, [member.memberId]: role }))
+        toast.success(t(`toast.roleChanged.${role}`, { name: member.name }))
+      } else if (result.error === "gone") {
+        peopleHeading.current?.focus()
+        toast.message(t("toast.memberGone"))
+      } else {
+        toast.error(t(`roleError.${result.error}`))
       }
     })
   }
@@ -205,10 +235,11 @@ export function TeamRoster({
         >
           {members.map((member) => {
             const isYou = member.userId === currentUserId
-            const canRemove =
-              member.role !== "owner" &&
-              !isYou &&
-              (member.role !== "admin" || viewerIsOwner)
+            // The owner and admins manage everyone but the owner and
+            // themselves (F-07).
+            const canManage = member.role !== "owner" && !isYou
+            const changingRole =
+              busy?.id === member.memberId && busy.kind === "role"
             const nameId = `team-member-name-${member.memberId}`
             return (
               <li
@@ -245,25 +276,70 @@ export function TeamRoster({
                       {t("services", { count: member.publishedServices })}
                     </p>
                     <StatusPill tone="neutral">
-                      {t(`role.${member.role}`)}
+                      {t(`role.${roleOf(member)}`)}
                     </StatusPill>
                   </div>
                   {/* A fixed slot, so roles line up whether or not a row has an action. */}
-                  <div className="flex shrink-0 justify-end sm:w-24">
-                    {canRemove ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className={ROW_BUTTON}
-                        onPress={() => {
-                          setRemoveError(null)
-                          setRemoving(member)
-                        }}
-                        aria-describedby={nameId}
-                        data-testid={`team-member-remove-${member.memberId}`}
-                      >
-                        {t("remove.open")}
-                      </Button>
+                  <div className="flex shrink-0 justify-end sm:w-12">
+                    {canManage ? (
+                      <DropdownMenuTrigger>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="max-sm:size-10"
+                          isDisabled={changingRole}
+                          aria-label={t("manage.open", { name: member.name })}
+                          data-testid={`team-member-manage-${member.memberId}`}
+                        >
+                          <DotsThreeIcon aria-hidden weight="bold" />
+                        </Button>
+                        <DropdownMenu placement="bottom end" className="w-72">
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel>
+                              {t("manage.roleHeading")}
+                            </DropdownMenuLabel>
+                            {(["admin", "member"] as const).map((role) => (
+                              <DropdownMenuItem
+                                key={role}
+                                id={`role-${role}`}
+                                textValue={t(`role.${role}`)}
+                                onAction={() => changeRole(member, role)}
+                                data-testid={`team-member-role-${role}-${member.memberId}`}
+                              >
+                                <span className="flex w-full items-start gap-2">
+                                  <span className="grid flex-1 gap-0.5">
+                                    <span className="font-medium">
+                                      {t(`role.${role}`)}
+                                    </span>
+                                    <span className="text-xs whitespace-normal text-muted-foreground">
+                                      {t(`invite.roleHelp.${role}`)}
+                                    </span>
+                                  </span>
+                                  {roleOf(member) === role ? (
+                                    <CheckIcon
+                                      aria-label={t("manage.current")}
+                                      className="mt-0.5 shrink-0"
+                                    />
+                                  ) : null}
+                                </span>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuGroup>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            id="remove"
+                            variant="destructive"
+                            textValue={t("remove.open")}
+                            onAction={() => {
+                              setRemoveError(null)
+                              setRemoving(member)
+                            }}
+                            data-testid={`team-member-remove-${member.memberId}`}
+                          >
+                            {t("remove.open")}
+                          </DropdownMenuItem>
+                        </DropdownMenu>
+                      </DropdownMenuTrigger>
                     ) : null}
                   </div>
                 </div>
@@ -315,7 +391,6 @@ export function TeamRoster({
           >
             {invitations.map((invitation) => {
               const rowBusy = pending && busy?.id === invitation.id
-              const canChange = invitation.role !== "admin" || viewerIsOwner
               const emailId = `team-invitation-email-${invitation.id}`
               const date = format.dateTime(new Date(invitation.expiresAt), {
                 day: "numeric",
@@ -356,36 +431,32 @@ export function TeamRoster({
                         {t("invitation.expiredPill")}
                       </StatusPill>
                     ) : null}
-                    {canChange ? (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className={ROW_BUTTON}
-                          isDisabled={pending}
-                          onPress={() => resend(invitation)}
-                          aria-describedby={emailId}
-                          data-testid={`team-invitation-resend-${invitation.id}`}
-                        >
-                          {rowBusy && busy?.kind === "resend"
-                            ? t("invitation.sending")
-                            : t("invitation.resend")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className={ROW_BUTTON}
-                          isDisabled={pending}
-                          onPress={() => withdraw(invitation)}
-                          aria-describedby={emailId}
-                          data-testid={`team-invitation-withdraw-${invitation.id}`}
-                        >
-                          {rowBusy && busy?.kind === "withdraw"
-                            ? t("invitation.withdrawing")
-                            : t("invitation.withdraw")}
-                        </Button>
-                      </>
-                    ) : null}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className={ROW_BUTTON}
+                      isDisabled={pending}
+                      onPress={() => resend(invitation)}
+                      aria-describedby={emailId}
+                      data-testid={`team-invitation-resend-${invitation.id}`}
+                    >
+                      {rowBusy && busy?.kind === "resend"
+                        ? t("invitation.sending")
+                        : t("invitation.resend")}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={ROW_BUTTON}
+                      isDisabled={pending}
+                      onPress={() => withdraw(invitation)}
+                      aria-describedby={emailId}
+                      data-testid={`team-invitation-withdraw-${invitation.id}`}
+                    >
+                      {rowBusy && busy?.kind === "withdraw"
+                        ? t("invitation.withdrawing")
+                        : t("invitation.withdraw")}
+                    </Button>
                   </div>
                 </li>
               )
@@ -396,7 +467,6 @@ export function TeamRoster({
 
       <InviteDialog
         clinicName={clinicName}
-        canInviteAdmin={viewerIsOwner}
         isOpen={inviteOpen}
         onClose={() => setInviteOpen(false)}
       />
@@ -456,12 +526,10 @@ export function TeamRoster({
 
 function InviteDialog({
   clinicName,
-  canInviteAdmin,
   isOpen,
   onClose,
 }: {
   clinicName: string
-  canInviteAdmin: boolean
   isOpen: boolean
   onClose: () => void
 }) {
@@ -557,41 +625,32 @@ function InviteDialog({
               </p>
             ) : null}
           </div>
-          {canInviteAdmin ? (
-            <div className="space-y-1.5">
-              <Select
-                className="w-full"
-                selectedKey={role}
-                onSelectionChange={(key) => {
-                  if (key === "admin" || key === "member") setRole(key)
-                }}
-                aria-describedby={roleHelpId}
-              >
-                <Label className="mb-1.5">{t("invite.role")}</Label>
-                <SelectTrigger
-                  className="w-full"
-                  data-testid="team-invite-role"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem id="member" textValue={t("role.member")}>
-                    {t("role.member")}
-                  </SelectItem>
-                  <SelectItem id="admin" textValue={t("role.admin")}>
-                    {t("role.admin")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <p id={roleHelpId} className="text-sm text-muted-foreground">
-                {t(`invite.roleHelp.${role}`)}
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("invite.roleFixed")}
+          <div className="space-y-1.5">
+            <Select
+              className="w-full"
+              selectedKey={role}
+              onSelectionChange={(key) => {
+                if (key === "admin" || key === "member") setRole(key)
+              }}
+              aria-describedby={roleHelpId}
+            >
+              <Label className="mb-1.5">{t("invite.role")}</Label>
+              <SelectTrigger className="w-full" data-testid="team-invite-role">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem id="member" textValue={t("role.member")}>
+                  {t("role.member")}
+                </SelectItem>
+                <SelectItem id="admin" textValue={t("role.admin")}>
+                  {t("role.admin")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <p id={roleHelpId} className="text-sm text-muted-foreground">
+              {t(`invite.roleHelp.${role}`)}
             </p>
-          )}
+          </div>
         </div>
         {error && !fieldError ? (
           <Alert variant="destructive" role="alert">

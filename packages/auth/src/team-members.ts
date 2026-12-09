@@ -48,10 +48,12 @@ export type TeamMemberErrorCode =
   | "INVITATION_RECENTLY_SENT"
   | "INVITATION_DECLINED"
   | "INVITATION_DAILY_LIMIT"
-  | "OWNER_REQUIRED"
   | "MANAGER_REQUIRED"
   | "CANNOT_REMOVE_OWNER"
   | "CANNOT_REMOVE_SELF"
+  | "CANNOT_CHANGE_OWNER"
+  | "CANNOT_CHANGE_OWN_ROLE"
+  | "OWNER_CANNOT_LEAVE"
   | "MEMBER_HAS_UPCOMING_SESSIONS"
 
 export class TeamMemberError extends Error {
@@ -218,14 +220,15 @@ export async function listTeamMembers(
  * The caller's role in the clinic, read inside the write's own transaction
  * and held (shared lock) until it ends: someone removed or demoted after
  * the route checked them cannot finish the change. Throws when the caller
- * no longer manages the clinic. Changing who administers a clinic
- * (inviting, removing or un-inviting an admin) is the owner's call.
+ * no longer manages the clinic. The owner and the admins may both invite,
+ * remove, promote and demote admins (founder decision F-07); nobody
+ * removes or demotes the owner.
  */
 async function requireManager(
   tx: Tx,
   orgId: string,
   userId: string
-): Promise<"owner" | "admin"> {
+): Promise<void> {
   const [row] = await tx
     .select({ role: auth.member.role })
     .from(auth.member)
@@ -238,7 +241,6 @@ async function requireManager(
   if (role !== "owner" && role !== "admin") {
     throw new TeamMemberError("MANAGER_REQUIRED")
   }
-  return role
 }
 
 export interface InviteTeamMemberResult {
@@ -435,10 +437,7 @@ export async function inviteTeamMember(input: {
       // not judge the cooldown with a time from before the wait.
       const now = input.now ?? new Date()
       const expiresAt = new Date(now.getTime() + TEAM_INVITATION_TTL_MS)
-      const actor = await requireManager(tx, input.orgId, input.actorUserId)
-      if (input.role === "admin" && actor !== "owner") {
-        throw new TeamMemberError("OWNER_REQUIRED")
-      }
+      await requireManager(tx, input.orgId, input.actorUserId)
 
       const [existingMember] = await tx
         .select({ id: auth.member.id })
@@ -470,13 +469,6 @@ export async function inviteTeamMember(input: {
         )
         .limit(1)
         .for("update")
-      if (
-        pending &&
-        inviteRole(pending.role) === "admin" &&
-        actor !== "owner"
-      ) {
-        throw new TeamMemberError("OWNER_REQUIRED")
-      }
       await assertMayInvite(tx, input.orgId, email, now)
 
       if (pending) {
@@ -582,9 +574,9 @@ export async function cancelTeamInvitation(input: {
   await withAudit(
     { orgId: input.orgId, actorUserId: input.actorUserId },
     async (tx, ctx) => {
-      const actor = await requireManager(tx, input.orgId, input.actorUserId)
+      await requireManager(tx, input.orgId, input.actorUserId)
       const [pending] = await tx
-        .select({ id: auth.invitation.id, role: auth.invitation.role })
+        .select({ id: auth.invitation.id })
         .from(auth.invitation)
         .where(
           and(
@@ -595,9 +587,6 @@ export async function cancelTeamInvitation(input: {
         )
         .for("update")
       if (!pending) throw new TeamMemberError("INVITATION_NOT_FOUND")
-      if (inviteRole(pending.role) === "admin" && actor !== "owner") {
-        throw new TeamMemberError("OWNER_REQUIRED")
-      }
       const [cancelled] = await tx
         .update(auth.invitation)
         .set({ status: "canceled" })
@@ -626,11 +615,85 @@ export interface RemoveTeamMemberResult {
 }
 
 /**
+ * Takes a member out of the clinic, inside the caller's transaction: refused
+ * while they have sessions still to happen (a slot being paid for counts),
+ * so no member is left with a session nobody can run; otherwise their
+ * services here are unpublished and the membership row is deleted.
+ */
+async function detachMember(
+  tx: Tx,
+  orgId: string,
+  target: { id: string; userId: string },
+  now: Date
+): Promise<number> {
+  // Reservations hold these rows shared: wait for any in flight, then
+  // count them; later ones wait for this removal and are refused.
+  const profileIds = await lockExpertProfilesForRemoval(
+    tx,
+    orgId,
+    target.userId
+  )
+
+  const stillRunningSince = new Date(now.getTime() - TEAM_SESSION_TRAIL_MS)
+  let unpublishedServices = 0
+  if (profileIds.length > 0) {
+    // Bookings and live holds in one statement (one snapshot): a hold
+    // being confirmed is seen as one or the other, never as neither.
+    const [scheduled] = await tx
+      .select({
+        bookings: sql<number>`(
+          select count(*)::int from ${main.bookings}
+          where ${and(
+            eq(main.bookings.orgId, orgId),
+            inArray(main.bookings.expertProfileId, profileIds),
+            notInArray(main.bookings.status, [...FINISHED_BOOKING_STATUSES]),
+            // Still to happen, running, or within the time a call may
+            // run on after its booked end.
+            gt(main.bookings.endsAt, stillRunningSince)
+          )}
+        )`,
+        holds: sql<number>`(
+          select count(*)::int from ${main.slotReservations}
+          where ${and(
+            eq(main.slotReservations.orgId, orgId),
+            inArray(main.slotReservations.expertProfileId, profileIds),
+            inArray(main.slotReservations.status, [...LIVE_HOLD_STATUSES])
+          )}
+        )`,
+      })
+      .from(auth.member)
+      .where(eq(auth.member.id, target.id))
+    const upcomingSessions = Number(scheduled?.bookings ?? 0)
+    const pendingBookings = Number(scheduled?.holds ?? 0)
+    if (upcomingSessions + pendingBookings > 0) {
+      throw new TeamMemberError("MEMBER_HAS_UPCOMING_SESSIONS", {
+        upcomingSessions,
+        pendingBookings,
+      })
+    }
+    const unpublished = await tx
+      .update(main.eventTypes)
+      .set({ published: false, updatedAt: now })
+      .where(
+        and(
+          eq(main.eventTypes.orgId, orgId),
+          inArray(main.eventTypes.expertProfileId, profileIds),
+          eq(main.eventTypes.published, true)
+        )
+      )
+      .returning({ id: main.eventTypes.id })
+    unpublishedServices = unpublished.length
+  }
+
+  await tx.delete(auth.member).where(eq(auth.member.id, target.id))
+  return unpublishedServices
+}
+
+/**
  * Removes someone from the clinic. The owner is never removed, nobody
- * removes themself, and a member with sessions still to happen stays until
- * those are done or cancelled (a slot being paid for counts), so no member
- * is left with a session nobody can run. The person's services in this clinic are unpublished in the same
- * transaction. Audited as `membership.removed`.
+ * removes themself (they leave instead), and a member with sessions still
+ * to happen stays until those are done or cancelled. Audited as
+ * `membership.removed`.
  */
 export async function removeTeamMember(input: {
   orgId: string
@@ -647,7 +710,7 @@ export async function removeTeamMember(input: {
   return withAudit(
     { orgId: input.orgId, actorUserId: input.actorUserId },
     async (tx, ctx) => {
-      const actor = await requireManager(tx, input.orgId, input.actorUserId)
+      await requireManager(tx, input.orgId, input.actorUserId)
       const [target] = await tx
         .select({
           id: auth.member.id,
@@ -668,72 +731,13 @@ export async function removeTeamMember(input: {
       if (target.userId === input.actorUserId) {
         throw new TeamMemberError("CANNOT_REMOVE_SELF")
       }
-      if (role === "admin" && actor !== "owner") {
-        throw new TeamMemberError("OWNER_REQUIRED")
-      }
 
-      // Reservations hold these rows shared: wait for any in flight, then
-      // count them; later ones wait for this removal and are refused.
-      const profileIds = await lockExpertProfilesForRemoval(
+      const unpublishedServices = await detachMember(
         tx,
         input.orgId,
-        target.userId
+        target,
+        now
       )
-
-      const stillRunningSince = new Date(now.getTime() - TEAM_SESSION_TRAIL_MS)
-      let unpublishedServices = 0
-      if (profileIds.length > 0) {
-        // Bookings and live holds in one statement (one snapshot): a hold
-        // being confirmed is seen as one or the other, never as neither.
-        const [scheduled] = await tx
-          .select({
-            bookings: sql<number>`(
-              select count(*)::int from ${main.bookings}
-              where ${and(
-                eq(main.bookings.orgId, input.orgId),
-                inArray(main.bookings.expertProfileId, profileIds),
-                notInArray(main.bookings.status, [
-                  ...FINISHED_BOOKING_STATUSES,
-                ]),
-                // Still to happen, running, or within the time a call may
-                // run on after its booked end.
-                gt(main.bookings.endsAt, stillRunningSince)
-              )}
-            )`,
-            holds: sql<number>`(
-              select count(*)::int from ${main.slotReservations}
-              where ${and(
-                eq(main.slotReservations.orgId, input.orgId),
-                inArray(main.slotReservations.expertProfileId, profileIds),
-                inArray(main.slotReservations.status, [...LIVE_HOLD_STATUSES])
-              )}
-            )`,
-          })
-          .from(auth.member)
-          .where(eq(auth.member.id, target.id))
-        const upcomingSessions = Number(scheduled?.bookings ?? 0)
-        const pendingBookings = Number(scheduled?.holds ?? 0)
-        if (upcomingSessions + pendingBookings > 0) {
-          throw new TeamMemberError("MEMBER_HAS_UPCOMING_SESSIONS", {
-            upcomingSessions,
-            pendingBookings,
-          })
-        }
-        const unpublished = await tx
-          .update(main.eventTypes)
-          .set({ published: false, updatedAt: now })
-          .where(
-            and(
-              eq(main.eventTypes.orgId, input.orgId),
-              inArray(main.eventTypes.expertProfileId, profileIds),
-              eq(main.eventTypes.published, true)
-            )
-          )
-          .returning({ id: main.eventTypes.id })
-        unpublishedServices = unpublished.length
-      }
-
-      await tx.delete(auth.member).where(eq(auth.member.id, target.id))
       await input.afterRemove?.(tx)
       await ctx.emit({
         entity: "membership",
@@ -742,6 +746,150 @@ export async function removeTeamMember(input: {
         payload: { userId: target.userId, role, unpublishedServices },
       })
       return { userId: target.userId, unpublishedServices }
+    }
+  )
+}
+
+/**
+ * The caller leaves the clinic. The owner cannot leave (the clinic would
+ * have nobody answerable for it), and someone with sessions still to happen
+ * stays until those are done or cancelled. Their services here are
+ * unpublished. Audited as `membership.removed` with `left: true`; the actor
+ * is the person who left.
+ */
+export async function leaveTeam(input: {
+  orgId: string
+  userId: string
+  /** Runs in the same transaction, after the member row is gone. */
+  afterRemove?: (tx: Tx) => Promise<void>
+  now?: Date
+}): Promise<RemoveTeamMemberResult> {
+  const now = input.now ?? new Date()
+  return withAudit(
+    { orgId: input.orgId, actorUserId: input.userId },
+    async (tx, ctx) => {
+      const [target] = await tx
+        .select({
+          id: auth.member.id,
+          userId: auth.member.userId,
+          role: auth.member.role,
+        })
+        .from(auth.member)
+        .where(
+          and(
+            eq(auth.member.organizationId, input.orgId),
+            eq(auth.member.userId, input.userId)
+          )
+        )
+        .for("update")
+      if (!target) throw new TeamMemberError("MEMBER_NOT_FOUND")
+      const role = toMembershipSeniority(target.role)
+      if (role === "owner") throw new TeamMemberError("OWNER_CANNOT_LEAVE")
+
+      const unpublishedServices = await detachMember(
+        tx,
+        input.orgId,
+        target,
+        now
+      )
+      await input.afterRemove?.(tx)
+      await ctx.emit({
+        entity: "membership",
+        action: "removed",
+        entityId: target.id,
+        payload: {
+          userId: target.userId,
+          role,
+          unpublishedServices,
+          left: true,
+        },
+      })
+      return { userId: target.userId, unpublishedServices }
+    }
+  )
+}
+
+export interface ChangeTeamMemberRoleResult {
+  memberId: string
+  userId: string
+  role: TeamInviteRole
+  /** False when the person already had that role: nothing was written. */
+  changed: boolean
+}
+
+/**
+ * Makes a member an admin, or an admin an expert (`member`). The owner and
+ * the admins may do it (F-07). The owner's role never changes, and nobody
+ * changes their own (an admin who wants to step back leaves, or asks
+ * another admin). The seat count does not move: a seat follows published
+ * services, whatever the role. Audited as `membership.role_changed`.
+ */
+export async function changeTeamMemberRole(input: {
+  orgId: string
+  actorUserId: string
+  memberId: string
+  role: TeamInviteRole
+}): Promise<ChangeTeamMemberRoleResult> {
+  return withAudit(
+    { orgId: input.orgId, actorUserId: input.actorUserId },
+    async (tx, ctx) => {
+      await requireManager(tx, input.orgId, input.actorUserId)
+      const [target] = await tx
+        .select({
+          id: auth.member.id,
+          userId: auth.member.userId,
+          role: auth.member.role,
+        })
+        .from(auth.member)
+        .where(
+          and(
+            eq(auth.member.id, input.memberId),
+            eq(auth.member.organizationId, input.orgId)
+          )
+        )
+        .for("update")
+      if (!target) throw new TeamMemberError("MEMBER_NOT_FOUND")
+      const from = toMembershipSeniority(target.role)
+      if (from === "owner") throw new TeamMemberError("CANNOT_CHANGE_OWNER")
+      if (target.userId === input.actorUserId) {
+        throw new TeamMemberError("CANNOT_CHANGE_OWN_ROLE")
+      }
+      if (from === input.role) {
+        // Nothing to write; withAudit still needs its one event.
+        await ctx.emit({
+          entity: "membership",
+          action: "role_changed",
+          entityId: target.id,
+          payload: {
+            userId: target.userId,
+            from,
+            to: input.role,
+            changed: false,
+          },
+        })
+        return {
+          memberId: target.id,
+          userId: target.userId,
+          role: input.role,
+          changed: false,
+        }
+      }
+      await tx
+        .update(auth.member)
+        .set({ role: input.role })
+        .where(eq(auth.member.id, target.id))
+      await ctx.emit({
+        entity: "membership",
+        action: "role_changed",
+        entityId: target.id,
+        payload: { userId: target.userId, from, to: input.role, changed: true },
+      })
+      return {
+        memberId: target.id,
+        userId: target.userId,
+        role: input.role,
+        changed: true,
+      }
     }
   )
 }

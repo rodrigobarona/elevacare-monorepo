@@ -18,6 +18,8 @@ export interface UserOrganizationItem {
   orgType: OrgType
   name: string
   membershipRole: MembershipRole
+  /** The org's owner (Better Auth `owner`), which `membershipRole` folds into admin. */
+  isOwner: boolean
   productLabel: ProductLabel
   isCurrent: boolean
 }
@@ -65,6 +67,7 @@ export async function listAuthOrganizations(
       orgType,
       name: row.name,
       membershipRole,
+      isOwner: seniority === "owner",
       productLabel: deriveProductLabel(orgType, seniority),
       isCurrent: row.orgId === currentOrgId,
     }

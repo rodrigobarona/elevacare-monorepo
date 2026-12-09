@@ -292,6 +292,42 @@
       "why": "The Figma integration's Connection tab shows 'Added by Sam Lee on Dec 2, 2024' right under the name, with 'Remove for everyone' beside it. An 'Action required' box says what is missing and has one button.",
       "apply": "Once shared records is on, show 'Turned on by {name} on {date}' under the setting with the reason she gave, and 'Turn off' beside it. Link to the clinic's activity log for the full history.",
       "query": "integrations settings with a connection that expired and needs to be reconnected"
+    },
+    {
+      "id": "11-team/25",
+      "file": "img/25-gamma-role-menu-with-descriptions.jpg",
+      "app": "Gamma",
+      "platform": "web",
+      "type": "screen",
+      "mobbin_url": "https://mobbin.com/screens/1b956dbe-ee54-40d5-848c-5eb1de183413?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp",
+      "pattern": "The role menu says what each role can do, with a check on the current one and Remove set apart below",
+      "why": "Each role has one line under its name (what it can change), so the choice is made from the menu itself; removing someone sits below a line, in red, away from the roles.",
+      "apply": "11.10: the row menu on the Team page lists Admin and Expert with the same one-line help the invite dialog uses, a check on the current role, then Remove under a separator.",
+      "query": "team members settings with change member role menu"
+    },
+    {
+      "id": "11-team/26",
+      "file": "img/26-mobbin-role-menu-check-and-remove.jpg",
+      "app": "Mobbin",
+      "platform": "web",
+      "type": "screen",
+      "mobbin_url": "https://mobbin.com/screens/91753e29-006b-4c4f-9ea2-33261f07dffb?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp",
+      "pattern": "One overflow button per row holds the role choice and Remove",
+      "why": "The row stays quiet (name, role badge, ...) and every action for that person is in one place; the menu names whose row it is.",
+      "apply": "11.10: replace the row's Remove button with one '...' button labelled 'Manage {name}', so roles line up and the row has a single target on a phone.",
+      "query": "team members settings with change member role menu"
+    },
+    {
+      "id": "11-team/27",
+      "file": "img/27-lyssna-role-dropdown-per-row.jpg",
+      "app": "Lyssna",
+      "platform": "web",
+      "type": "screen",
+      "mobbin_url": "https://mobbin.com/screens/249efdbd-e4f4-4fc7-a442-97f80c2c9a68?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp",
+      "pattern": "The role is changed in place, with no confirmation step",
+      "why": "A role change is undone with the same menu, so it saves at once; only Delete is destructive and treated differently.",
+      "apply": "11.10: a role change saves on choice and confirms with a toast ('{name} is now an admin'); only removing and leaving ask first.",
+      "query": "team members settings with change member role menu"
     }
   ],
   "judging_criteria": [

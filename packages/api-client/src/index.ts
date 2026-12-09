@@ -1066,10 +1066,12 @@ export const TeamMemberErrorSchema = z.object({
     "INVITATION_RECENTLY_SENT",
     "INVITATION_DECLINED",
     "INVITATION_DAILY_LIMIT",
-    "OWNER_REQUIRED",
     "MANAGER_REQUIRED",
     "CANNOT_REMOVE_OWNER",
     "CANNOT_REMOVE_SELF",
+    "CANNOT_CHANGE_OWNER",
+    "CANNOT_CHANGE_OWN_ROLE",
+    "OWNER_CANNOT_LEAVE",
     "MEMBER_HAS_UPCOMING_SESSIONS",
   ]),
   /** MEMBER_HAS_UPCOMING_SESSIONS: sessions booked or running in the clinic. */
@@ -1087,6 +1089,19 @@ export const RemoveTeamMemberResponseSchema = z.object({
   userId: z.string().uuid(),
   /** Services taken off the clinic's public pages with the removal. */
   unpublishedServices: z.number().int().nonnegative(),
+})
+
+/** admin manages the clinic; member is an expert working in it. */
+export const ChangeTeamMemberRoleRequestSchema = z
+  .object({ role: TeamInviteRoleSchema })
+  .strict()
+
+export const ChangeTeamMemberRoleResponseSchema = z.object({
+  memberId: z.string().uuid(),
+  userId: z.string().uuid(),
+  role: TeamInviteRoleSchema,
+  /** False when the person already had that role: nothing changed. */
+  changed: z.boolean(),
 })
 
 export const CrmContactSchema = z.object({
@@ -1283,6 +1298,12 @@ export type InviteTeamMemberResponse = z.infer<
 >
 export type RemoveTeamMemberResponse = z.infer<
   typeof RemoveTeamMemberResponseSchema
+>
+export type ChangeTeamMemberRoleRequest = z.infer<
+  typeof ChangeTeamMemberRoleRequestSchema
+>
+export type ChangeTeamMemberRoleResponse = z.infer<
+  typeof ChangeTeamMemberRoleResponseSchema
 >
 export type TeamMemberError = z.infer<typeof TeamMemberErrorSchema>
 export type CreateCrmContactRequest = z.infer<
@@ -4588,6 +4609,26 @@ export function createApiClient(options: ApiClientOptions) {
         const raw = await request<unknown>(
           "DELETE",
           `/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(memberId)}`
+        )
+        return RemoveTeamMemberResponseSchema.parse(raw)
+      },
+      async changeMemberRole(
+        teamId: string,
+        memberId: string,
+        data: ChangeTeamMemberRoleRequest
+      ) {
+        const raw = await request<unknown>(
+          "PATCH",
+          `/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(memberId)}`,
+          data
+        )
+        return ChangeTeamMemberRoleResponseSchema.parse(raw)
+      },
+      /** The caller leaves the clinic. */
+      async leave(teamId: string) {
+        const raw = await request<unknown>(
+          "POST",
+          `/teams/${encodeURIComponent(teamId)}/leave`
         )
         return RemoveTeamMemberResponseSchema.parse(raw)
       },

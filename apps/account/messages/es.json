@@ -240,7 +240,24 @@
     "openFailed": "No se pudo abrir ese espacio. Inténtalo de nuevo.",
     "role": {
       "admin": "Administrador",
-      "member": "Miembro"
+      "member": "Miembro",
+      "owner": "Titular"
+    },
+    "moreNamed": "Más opciones para {name}",
+    "leave": {
+      "open": "Salir de la clínica",
+      "title": "¿Salir de {name}?",
+      "body": "Pierdes el acceso a esta clínica de inmediato y tus servicios allí ya no se pueden reservar. Tu cuenta de Eleva y tu Space siguen como están. Para volver, alguien con el rol Admin puede invitarte de nuevo.",
+      "cancel": "Quedarme",
+      "confirm": "Salir de la clínica",
+      "working": "Saliendo…",
+      "done": "Has salido de {name}.",
+      "error": {
+        "owner": "Quien es titular permanece siempre en la clínica y no puede salir.",
+        "upcoming-sessions": "Aún tienes {count, plural, one {# sesión reservada} other {# sesiones reservadas}} en esta clínica. Podrás salir cuando {count, plural, one {esté terminada o cancelada} other {estén terminadas o canceladas}}.",
+        "pending-bookings": "Alguien está reservando una sesión contigo ahora mismo. Inténtalo de nuevo en unos minutos.",
+        "failed": "No hemos podido sacarte de esta clínica. Inténtalo de nuevo."
+      }
     }
   },
   "billing": {

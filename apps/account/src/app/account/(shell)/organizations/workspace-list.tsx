@@ -7,8 +7,24 @@ import { toast } from "sonner"
 import type { MembershipRole, OrgType } from "@eleva/auth/types"
 import { OrgTypeBadge } from "@eleva/dashboard/org-type-badge"
 import { switchOrganization } from "@eleva/dashboard/switch-org-action"
+import { DotsThreeIcon } from "@eleva/icons"
+import { Alert, AlertDescription } from "@eleva/ui/components/alert"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@eleva/ui/components/alert-dialog"
 import { Button } from "@eleva/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@eleva/ui/components/dropdown-menu"
 import { StatusPill } from "@eleva/ui/components/status-pill"
+import { leaveWorkspace, type LeaveError } from "./actions"
 
 export interface WorkspaceRow {
   orgId: string
@@ -16,8 +32,14 @@ export interface WorkspaceRow {
   orgType: OrgType
   name: string
   membershipRole: MembershipRole
+  isOwner: boolean
   isCurrent: boolean
   homeUrl: string
+}
+
+/** Anyone but the owner may leave a clinic (team workspace). */
+function canLeave(row: WorkspaceRow): boolean {
+  return row.orgType === "team" && !row.isOwner
 }
 
 function initials(name: string): string {
@@ -30,6 +52,30 @@ function initials(name: string): string {
 export function WorkspaceList({ rows }: { rows: WorkspaceRow[] }) {
   const t = useTranslations("organizations")
   const [openingId, setOpeningId] = React.useState<string | null>(null)
+  const [leaving, setLeaving] = React.useState<WorkspaceRow | null>(null)
+  const [leaveError, setLeaveError] = React.useState<{
+    error: LeaveError
+    upcomingSessions?: number
+  } | null>(null)
+  const [pending, startTransition] = React.useTransition()
+
+  function confirmLeave() {
+    const row = leaving
+    if (!row) return
+    startTransition(async () => {
+      const result = await leaveWorkspace(row.orgId)
+      if (result.ok) {
+        setLeaving(null)
+        setLeaveError(null)
+        toast.success(t("leave.done", { name: row.name }))
+        return
+      }
+      setLeaveError({
+        error: result.error,
+        upcomingSessions: result.upcomingSessions,
+      })
+    })
+  }
 
   async function open(row: WorkspaceRow) {
     setOpeningId(row.orgId)
@@ -68,21 +114,95 @@ export function WorkspaceList({ rows }: { rows: WorkspaceRow[] }) {
                 address (ADR-026), so only workspaces show role and slug. */}
             {row.orgType === "personal" ? null : (
               <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                {t(`role.${row.membershipRole}`)} · {row.orgSlug}
+                {row.isOwner
+                  ? t("role.owner")
+                  : t(`role.${row.membershipRole}`)}{" "}
+                · {row.orgSlug}
               </p>
             )}
           </div>
-          <Button
-            size="sm"
-            variant={row.isCurrent ? "default" : "outline"}
-            isDisabled={openingId !== null}
-            onPress={() => void open(row)}
-            aria-label={t("openNamed", { name: row.name })}
-          >
-            {openingId === row.orgId ? t("opening") : t("open")}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant={row.isCurrent ? "default" : "outline"}
+              isDisabled={openingId !== null}
+              onPress={() => void open(row)}
+              aria-label={t("openNamed", { name: row.name })}
+            >
+              {openingId === row.orgId ? t("opening") : t("open")}
+            </Button>
+            {canLeave(row) ? (
+              <DropdownMenuTrigger>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("moreNamed", { name: row.name })}
+                  data-testid={`workspace-more-${row.orgSlug}`}
+                >
+                  <DotsThreeIcon aria-hidden weight="bold" />
+                </Button>
+                <DropdownMenu placement="bottom end">
+                  <DropdownMenuItem
+                    id="leave"
+                    variant="destructive"
+                    textValue={t("leave.open")}
+                    onAction={() => {
+                      setLeaveError(null)
+                      setLeaving(row)
+                    }}
+                  >
+                    {t("leave.open")}
+                  </DropdownMenuItem>
+                </DropdownMenu>
+              </DropdownMenuTrigger>
+            ) : null}
+          </div>
         </li>
       ))}
+      <AlertDialog
+        isOpen={leaving !== null}
+        onOpenChange={(open) => {
+          if (!open && !pending) {
+            setLeaving(null)
+            setLeaveError(null)
+          }
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t("leave.title", { name: leaving?.name ?? "" })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>{t("leave.body")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {leaveError ? (
+          <Alert variant="destructive" role="alert">
+            <AlertDescription data-testid="workspace-leave-error">
+              {leaveError.error === "upcoming-sessions"
+                ? t("leave.error.upcoming-sessions", {
+                    count: leaveError.upcomingSessions ?? 1,
+                  })
+                : t(`leave.error.${leaveError.error}`)}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        <AlertDialogFooter>
+          <AlertDialogCancel isDisabled={pending}>
+            {t("leave.cancel")}
+          </AlertDialogCancel>
+          <Button
+            variant="destructive"
+            onPress={confirmLeave}
+            isDisabled={
+              pending ||
+              leaveError?.error === "upcoming-sessions" ||
+              leaveError?.error === "owner"
+            }
+            data-testid="workspace-leave-confirm"
+          >
+            {pending ? t("leave.working") : t("leave.confirm")}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialog>
     </ul>
   )
 }

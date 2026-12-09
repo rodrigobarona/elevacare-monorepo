@@ -24,34 +24,49 @@
       ],
       "detail": "/space/settings and /account/settings both edit the photo, name and language stored on the user, with different wording for the same card. Time zone, theme and notifications exist only in the Space; password, two-step verification, passkeys, Google and devices only in /account. /account/privacy only describes three controls and links to /space/privacy. A member cannot tell which page is the real one, and asks whether she must set things up twice.",
       "recommendation": "One home for everything about the person: /account. Pages: Profile (photo, name, email, language, time zone, appearance), Notifications, Security, Privacy, Workspaces, and Billing only for practices and clinics. /space/settings and /space/privacy redirect there, and the Space sidebar keeps Settings and Privacy under an 'Account' group that opens /account.",
-      "references": ["12-account-settings/02", "12-account-settings/03"]
+      "references": [
+        "12-account-settings/02",
+        "12-account-settings/03"
+      ]
     },
     {
       "id": "ACC-02",
       "severity": "P1",
       "lens": "trust",
       "title": "Notification switches promise choices Eleva does not honour",
-      "evidence": ["07-old-space-settings.desktop.jpg"],
+      "evidence": [
+        "07-old-space-settings.desktop.jpg"
+      ],
       "detail": "The grid lets a member untick Payments and System, but those messages are always sent (REQUIRED_NOTIFICATION_CATEGORIES). It offers SMS and quiet hours, but texts need a verified phone number that nothing collects, and quiet hours only apply to texts. The Marketing row changes nothing: news emails follow the marketing consent on the Privacy page. A member can turn off session emails, which carry her join link.",
       "recommendation": "Show only real choices. Sessions and reminders: email and in-app switches that save at once (the backend honours them). Payments and Account and security: switches that are on and locked, marked 'Always on'. Point news from Eleva to the Privacy page. Bring back text messages and quiet hours together with adding and verifying a mobile number.",
-      "references": ["12-account-settings/01", "10-member-space/10"]
+      "references": [
+        "12-account-settings/01",
+        "10-member-space/10"
+      ]
     },
     {
       "id": "ACC-03",
       "severity": "P1",
       "lens": "trust",
       "title": "Sign-up does not record Terms and Privacy acceptance",
-      "evidence": ["08-old-space-privacy.desktop.jpg"],
+      "evidence": [
+        "08-old-space-privacy.desktop.jpg"
+      ],
       "detail": "Consents are written by the booking funnel and guest activation only. A person who signs up and has not booked has no Terms or Privacy row, so the old page showed 'Grant' next to Terms of use and Privacy notice for a signed-up member. The new page shows 'Updated {date}' with a Read link in that case, but the record itself is missing.",
       "recommendation": "Record terms and privacy (current CONSENT_DOCUMENT_VERSION) when the account is created, from the sign-up screen's agreement, through @eleva/compliance with audit. Then 'What you agreed to' shows 'Agreed on {date}' for everyone. Needs legal review of the sign-up wording.",
-      "references": ["10-member-space/08"]
+      "references": [
+        "10-member-space/08"
+      ]
     },
     {
       "id": "ACC-04",
       "severity": "P2",
       "lens": "ux",
       "title": "Security mixed into profile, with raw device strings and a hidden 2FA step",
-      "evidence": ["01-profile.desktop.jpg", "01-profile.mobile.jpg"],
+      "evidence": [
+        "01-profile.desktop.jpg",
+        "01-profile.mobile.jpg"
+      ],
       "detail": "Password, two-factor, passkeys, Google and sessions are one card under the profile. The password form shows to people who sign in with Google or an email link. 'Enable authenticator' silently uses the current-password field and prints a raw otpauth URI. Sessions list 29 'Mozilla/5.0 (Windows NT 10.0…' strings with 'Revoke', no 'this device' and no way to sign out of all others.",
       "recommendation": "A Security page: Password (or one line saying none is needed), Two-step verification as a short dialog (password, setup key with copy and an app link, backup codes, code), Passkeys with a list and an empty state, Google, and 'Where you're signed in' with 'Chrome on macOS', 'This device', last active, 'Sign out' and 'Sign out of all other devices'.",
       "references": [
@@ -85,7 +100,9 @@
       "severity": "P2",
       "lens": "ux",
       "title": "Billing offers expert and clinic plans to members",
-      "evidence": ["05-billing.desktop.jpg"],
+      "evidence": [
+        "05-billing.desktop.jpg"
+      ],
       "detail": "A member with no practice sees Expert Community, Top Expert (pre-selected), Clinic Starter and Clinic Growth, and 'Start an embedded Stripe Checkout session'. Plan names and descriptions are hard-coded in English.",
       "recommendation": "Show Billing only to people with an expert practice or a clinic; a member who opens the address sees that receipts live in her Space with a link to Payments. Plan copy, translations and moving plans into practice settings follow in the expert consistency pass.",
       "references": []
@@ -100,7 +117,10 @@
       ],
       "detail": "Health data, news and AI each showed long paragraphs and a bullet list under the switch, so the Privacy page read as a legal wall.",
       "recommendation": "Layered notice: each row shows the purpose, what it covers and what turning it on means in one line (health data names 'health information' and who uses it); a 'Details' dialog holds the bullets and the link to the full notice. News needs no Details.",
-      "references": ["12-account-settings/11", "12-account-settings/12"]
+      "references": [
+        "12-account-settings/11",
+        "12-account-settings/12"
+      ]
     }
   ],
   "references": [
@@ -247,6 +267,18 @@
       "why": "Every switch says what changes for you in a few words; nothing explains the mechanics on the page.",
       "apply": "Keep the visible line to the consequence ('You need this on to book', 'Off unless you turn it on'); no Details for simple choices like news.",
       "query": "privacy settings with consent toggles and a learn more link that opens details"
+    },
+    {
+      "id": "12-account-settings/13",
+      "file": "img/13-hilos-leave-workspace-dialog.jpg",
+      "app": "hilos",
+      "platform": "web",
+      "type": "screen",
+      "mobbin_url": "https://mobbin.com/screens/f5681fb0-2a10-4429-8660-e2c5f22408a8?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp",
+      "pattern": "Leaving a workspace asks once, naming it and saying what you lose",
+      "why": "'Leave {workspace}?' with one sentence on what goes and a note for owners; Cancel and a red 'Leave workspace' button.",
+      "apply": "11.10: 'Leave {clinic}?' on the account's Workspaces page says access and bookable services go, the account and Space stay, and an admin can invite you back; Stay / Leave clinic. When sessions are still booked the dialog says how many and keeps Leave off.",
+      "query": "leave workspace confirmation dialog"
     }
   ],
   "judging_criteria": [

@@ -161,6 +161,8 @@ import {
   InviteTeamMemberRequestSchema,
   InviteTeamMemberResponseSchema,
   RemoveTeamMemberResponseSchema,
+  ChangeTeamMemberRoleRequestSchema,
+  ChangeTeamMemberRoleResponseSchema,
   SeatLimitReachedErrorSchema,
   TeamMemberErrorSchema,
   TeamMembersResponseSchema,
@@ -4315,7 +4317,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
           operationId: "removeTeamMember",
           summary: "Remove someone from the clinic",
           description:
-            "Requires members:manage in the active team org and a revocable credential. The person loses access to the clinic, their services in it are unpublished in the same transaction and they take no new booking there; the Stripe seat count is then synced. Only the owner removes an admin (403 OWNER_REQUIRED). 409 CANNOT_REMOVE_OWNER, 409 CANNOT_REMOVE_SELF, and 409 MEMBER_HAS_UPCOMING_SESSIONS while the member has sessions booked (upcomingSessions: they have to be done or cancelled first) or a slot someone is paying for right now (pendingBookings: try again in a few minutes). Audited as membership.removed.",
+            "Requires members:manage in the active team org and a revocable credential. The person loses access to the clinic, their services in it are unpublished in the same transaction and they take no new booking there; the Stripe seat count is then synced. The owner and the admins may remove an admin. 409 CANNOT_REMOVE_OWNER, 409 CANNOT_REMOVE_SELF (to go yourself, POST /teams/{teamId}/leave), and 409 MEMBER_HAS_UPCOMING_SESSIONS while the member has sessions booked (upcomingSessions: they have to be done or cancelled first) or a slot someone is paying for right now (pendingBookings: try again in a few minutes). Audited as membership.removed.",
           tags: ["Teams"],
           requestParams: {
             path: z.object({
@@ -4344,13 +4346,84 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
             },
           },
         },
+        patch: {
+          operationId: "changeTeamMemberRole",
+          summary: "Make someone an admin, or an expert",
+          description:
+            "Requires members:manage in the active team org and a revocable credential. role admin lets the person manage the team, the clinic profile and billing; role member (shown as Expert) offers services and runs sessions. The owner and the admins may change any role but the owner's (409 CANNOT_CHANGE_OWNER) and their own (409 CANNOT_CHANGE_OWN_ROLE). The seat count does not change: a seat follows published services, whatever the role. changed false when the person already had that role. Audited as membership.role_changed.",
+          tags: ["Teams"],
+          requestParams: {
+            path: z.object({
+              teamId: z.string().uuid(),
+              memberId: z.string().uuid(),
+            }),
+          },
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": { schema: ChangeTeamMemberRoleRequestSchema },
+            },
+          },
+          responses: {
+            ...stdWithNotFound,
+            "200": {
+              description: "Role saved",
+              content: {
+                "application/json": {
+                  schema: ChangeTeamMemberRoleResponseSchema,
+                },
+              },
+            },
+            "403": {
+              description:
+                "teamId is not the caller's active team org, or the caller no longer manages it (MANAGER_REQUIRED)",
+              content: { "application/json": { schema: ErrorSchema } },
+            },
+            "409": {
+              description: "CANNOT_CHANGE_OWNER or CANNOT_CHANGE_OWN_ROLE",
+              content: {
+                "application/json": { schema: TeamMemberErrorSchema },
+              },
+            },
+          },
+        },
+      },
+      "/teams/{teamId}/leave": {
+        post: {
+          operationId: "leaveTeam",
+          summary: "Leave the clinic",
+          description:
+            "Any member of the clinic, for themself, with a revocable credential; teamId must be the caller's active team org. The caller loses access to the clinic, their services in it are unpublished in the same transaction, and the Stripe seat count is then synced. Their Eleva account and Space stay as they are. 409 OWNER_CANNOT_LEAVE: the owner stays with the clinic. 409 MEMBER_HAS_UPCOMING_SESSIONS while the caller has sessions booked in the clinic (upcomingSessions) or a slot someone is paying for right now (pendingBookings). Audited as membership.removed with left true.",
+          tags: ["Teams"],
+          requestParams: { path: z.object({ teamId: z.string().uuid() }) },
+          responses: {
+            ...stdWithNotFound,
+            "200": {
+              description: "Left",
+              content: {
+                "application/json": { schema: RemoveTeamMemberResponseSchema },
+              },
+            },
+            "403": {
+              description: "teamId is not the caller's active team org",
+              content: { "application/json": { schema: ErrorSchema } },
+            },
+            "409": {
+              description:
+                "OWNER_CANNOT_LEAVE or MEMBER_HAS_UPCOMING_SESSIONS (with upcomingSessions and pendingBookings)",
+              content: {
+                "application/json": { schema: TeamMemberErrorSchema },
+              },
+            },
+          },
+        },
       },
       "/teams/{teamId}/invitations": {
         post: {
           operationId: "inviteTeamMember",
           summary: "Invite someone to the clinic by email",
           description:
-            "Requires members:manage in the active team org and a revocable credential. Creates an invitation valid for 7 days and emails its link, naming the clinic and who invites; the invited person accepts or declines it from their Eleva account. Role is admin (manages the clinic) or member (an expert working in it); only the owner invites an admin (403 OWNER_REQUIRED) and ownership is never invited. Sending to an address that already has a pending invitation renews it (200, resent true) and emails the same link again. A clinic emails one address at most once in eight hours, also after a withdrawal (429 INVITATION_RECENTLY_SENT with retryAfterSeconds and a Retry-After header), invites at most 50 different addresses in 24 hours (429 INVITATION_DAILY_LIMIT), and cannot invite an address that declined its invitation until 30 days after that invitation would have expired (409 INVITATION_DECLINED). emailSent false means the invitation exists but no email left (the address is suppressed, or the mail provider failed): call again after the eight hours. 409 ALREADY_MEMBER, 409 MEMBER_LIMIT_REACHED (200 people including pending invitations). Audited as invitation.invited.",
+            "Requires members:manage in the active team org and a revocable credential. Creates an invitation valid for 7 days and emails its link, naming the clinic and who invites; the invited person accepts or declines it from their Eleva account. Role is admin (manages the clinic) or member (an expert working in it); the owner and the admins may invite an admin, and ownership is never invited. Sending to an address that already has a pending invitation renews it (200, resent true) and emails the same link again. A clinic emails one address at most once in eight hours, also after a withdrawal (429 INVITATION_RECENTLY_SENT with retryAfterSeconds and a Retry-After header), invites at most 50 different addresses in 24 hours (429 INVITATION_DAILY_LIMIT), and cannot invite an address that declined its invitation until 30 days after that invitation would have expired (409 INVITATION_DECLINED). emailSent false means the invitation exists but no email left (the address is suppressed, or the mail provider failed): call again after the eight hours. 409 ALREADY_MEMBER, 409 MEMBER_LIMIT_REACHED (200 people including pending invitations). Audited as invitation.invited.",
           tags: ["Teams"],
           requestParams: { path: z.object({ teamId: z.string().uuid() }) },
           requestBody: {
@@ -4404,7 +4477,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
           operationId: "cancelTeamInvitation",
           summary: "Withdraw a pending invitation",
           description:
-            "Requires members:manage in the active team org and a revocable credential. The invitation's link stops working. Only the owner withdraws an invitation to be an admin (403 OWNER_REQUIRED). 404 INVITATION_NOT_FOUND when it is not pending in this clinic (already answered, withdrawn or unknown). Audited as invitation.revoked.",
+            "Requires members:manage in the active team org and a revocable credential. The invitation's link stops working. 404 INVITATION_NOT_FOUND when it is not pending in this clinic (already answered, withdrawn or unknown). Audited as invitation.revoked.",
           tags: ["Teams"],
           requestParams: {
             path: z.object({

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import {
   ApiClientError,
+  ChangeTeamMemberRoleRequestSchema,
   InviteTeamMemberRequestSchema,
   TeamMemberErrorSchema,
 } from "@eleva/api-client"
@@ -28,7 +29,6 @@ export type InviteError =
   | "validation"
   | "already-member"
   | "limit"
-  | "owner-required"
   | "recently-sent"
   | "declined"
   | "daily-limit"
@@ -41,7 +41,6 @@ export type InviteResult =
 const INVITE_ERRORS: Partial<Record<string, InviteError>> = {
   ALREADY_MEMBER: "already-member",
   MEMBER_LIMIT_REACHED: "limit",
-  OWNER_REQUIRED: "owner-required",
   INVITATION_RECENTLY_SENT: "recently-sent",
   INVITATION_DECLINED: "declined",
   INVITATION_DAILY_LIMIT: "daily-limit",
@@ -80,7 +79,7 @@ const IdSchema = z.string().uuid()
 
 export type WithdrawResult =
   | { ok: true }
-  | { ok: false; error: "gone" | "owner-required" | "failed" }
+  | { ok: false; error: "gone" | "failed" }
 
 /** Withdraw a pending invitation: its link stops working. */
 export async function withdrawInvitation(
@@ -94,11 +93,7 @@ export async function withdrawInvitation(
     try {
       await api.teams.cancelInvitation(session.orgId, id.data)
     } catch (err) {
-      const code = refusal(err)?.code
-      if (code === "OWNER_REQUIRED") {
-        return { ok: false, error: "owner-required" }
-      }
-      if (code !== "INVITATION_NOT_FOUND") throw err
+      if (refusal(err)?.code !== "INVITATION_NOT_FOUND") throw err
       // Answered or withdrawn meanwhile: refresh so the row goes away.
       revalidateMembers(session.orgSlug)
       return { ok: false, error: "gone" }
@@ -116,7 +111,6 @@ export type RemoveError =
   | "pending-bookings"
   | "owner"
   | "self"
-  | "owner-required"
   | "failed"
 
 export type RemoveResult =
@@ -128,7 +122,6 @@ const REMOVE_ERRORS: Partial<Record<string, RemoveError>> = {
   MEMBER_HAS_UPCOMING_SESSIONS: "upcoming-sessions",
   CANNOT_REMOVE_OWNER: "owner",
   CANNOT_REMOVE_SELF: "self",
-  OWNER_REQUIRED: "owner-required",
 }
 
 /** Remove someone from the clinic. */
@@ -160,6 +153,53 @@ export async function removeMember(memberId: string): Promise<RemoveResult> {
     return { ok: true }
   } catch (err) {
     console.error("[team] removeMember failed", err)
+    return { ok: false, error: "failed" }
+  }
+}
+
+export type RoleError = "owner" | "self" | "failed"
+
+export type RoleResult =
+  | { ok: true; changed: boolean }
+  | { ok: false; error: "gone" | RoleError }
+
+const ROLE_ERRORS: Partial<Record<string, RoleError>> = {
+  CANNOT_CHANGE_OWNER: "owner",
+  CANNOT_CHANGE_OWN_ROLE: "self",
+}
+
+/** Make someone an admin, or an expert (`member`). */
+export async function changeMemberRole(
+  memberId: string,
+  role: string
+): Promise<RoleResult> {
+  const id = IdSchema.safeParse(memberId)
+  const body = ChangeTeamMemberRoleRequestSchema.safeParse({ role })
+  if (!id.success || !body.success) return { ok: false, error: "failed" }
+  try {
+    const session = await requireWorkspaceSession("members:manage")
+    const api = await getWorkspaceApiClient()
+    try {
+      const result = await api.teams.changeMemberRole(
+        session.orgId,
+        id.data,
+        body.data
+      )
+      revalidateMembers(session.orgSlug)
+      return { ok: true, changed: result.changed }
+    } catch (err) {
+      const refused = refusal(err)
+      if (refused?.code === "MEMBER_NOT_FOUND") {
+        // Removed or left meanwhile: refresh so the row goes away.
+        revalidateMembers(session.orgSlug)
+        return { ok: false, error: "gone" }
+      }
+      const known = ROLE_ERRORS[refused?.code ?? ""]
+      if (!known) throw err
+      return { ok: false, error: known }
+    }
+  } catch (err) {
+    console.error("[team] changeMemberRole failed", err)
     return { ok: false, error: "failed" }
   }
 }
