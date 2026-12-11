@@ -45,12 +45,15 @@ export function BillingPanel({
   returnedFromCheckout,
   stripePublishableKey,
   termsHref,
+  contactEmail,
 }: {
   billing: TeamBilling
   teamBase: string
   returnedFromCheckout: boolean
   stripePublishableKey: string
   termsHref: string
+  /** Where a clinic on the largest plan writes for more seats (F-06). */
+  contactEmail: string
 }) {
   const t = useTranslations("billing")
   const { subscription, seats, plans, invoices } = billing
@@ -61,6 +64,10 @@ export function BillingPanel({
   const currentPlan = current
     ? plans.find((plan) => plan.tier === current.tier)
     : undefined
+  // No published plan is bigger: more seats are agreed with us (F-06).
+  const onLargestPlan =
+    currentPlan !== undefined &&
+    !plans.some((plan) => plan.includedSeats > currentPlan.includedSeats)
 
   return (
     <div className="space-y-8">
@@ -91,6 +98,7 @@ export function BillingPanel({
         inUse={seats.inUse}
         included={seats.included}
         teamHref={`${teamBase}/members`}
+        contactEmail={onLargestPlan ? contactEmail : null}
       />
 
       <section
@@ -624,10 +632,12 @@ function Seats({
   inUse,
   included,
   teamHref,
+  contactEmail,
 }: {
   inUse: number
   included: number
   teamHref: string
+  contactEmail: string | null
 }) {
   const t = useTranslations("billing.seats")
   const share = Math.min(100, Math.round((inUse / included) * 100))
@@ -651,6 +661,22 @@ function Seats({
         />
       </div>
       <p className="text-sm text-muted-foreground">{t("help")}</p>
+      {contactEmail ? (
+        <p className="text-sm" data-testid="billing-seats-contact">
+          {t.rich("more", {
+            included,
+            email: contactEmail,
+            link: (chunks) => (
+              <a
+                href={`mailto:${contactEmail}`}
+                className="font-medium underline underline-offset-4"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
+        </p>
+      ) : null}
       <Link
         href={teamHref}
         className="inline-block text-sm font-medium underline underline-offset-4"

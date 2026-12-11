@@ -994,8 +994,8 @@ asks them. Sizes are estimates: S is under a day, M one to two days, L more.</li
 </tr>
 <tr>
 <td>11 Clinics</td>
-<td>Slices 11.1 to 11.7 merged: clinic profile, invitations, the Team page, the seat limit, the Verification page, the decision notice, the Overview card, a seat item on every clinic subscription.</td>
-<td>11 slices (section 6): billing, sessions, schedule, settings, the public page. 11.8 waits on the operator (O-8). Four items wait on a person.</td>
+<td>Slices 11.1 to 11.8 and 11.10 merged: clinic profile, invitations, the Team page, the seat limit, the Verification page, the decision notice, the Overview card, a seat item on every clinic subscription, the Billing page, changing a role and leaving. 11.9 built.</td>
+<td>8 slices (section 6): people notices, sessions, schedule, settings, the public page. Four items wait on a person.</td>
 </tr>
 <tr>
 <td>12 Staff console</td>
@@ -1676,7 +1676,7 @@ them are slices here (12.8, 13.14, 13.32).</p>
 </tr>
 <tr>
 <td>11.8</td>
-<td><strong>Built (11.8).</strong> The clinic&#39;s Billing page</td>
+<td><strong>Merged (#495).</strong> The clinic&#39;s Billing page</td>
 <td><code>/team/{slug}/billing</code>: plan, seats in use, checkout in the page, invoices. Where a plan change happens (Stripe&#39;s portal or our server) is tried in test mode first (section 11).</td>
 <td>11.7 (merged), O-8, C-02, A-03</td>
 <td>M</td>
@@ -1685,7 +1685,7 @@ them are slices here (12.8, 13.14, 13.32).</p>
 </tr>
 <tr>
 <td>11.9</td>
-<td>&quot;No seat left&quot; points to Billing</td>
+<td><strong>Built (11.9).</strong> &quot;No seat left&quot; points to Billing</td>
 <td>A link from the Team page and from the expert&#39;s message, saying what a bigger plan gives.</td>
 <td>11.8</td>
 <td>S</td>
@@ -1694,7 +1694,7 @@ them are slices here (12.8, 13.14, 13.32).</p>
 </tr>
 <tr>
 <td>11.10</td>
-<td>Change a role; leave a clinic</td>
+<td><strong>Merged (#494).</strong> Change a role; leave a clinic</td>
 <td>Two endpoints and the Team page actions.</td>
 <td>F-07</td>
 <td>M</td>

@@ -77,6 +77,20 @@ export const CLINIC_PLAN_TIERS = Object.keys(
   CLINIC_SEAT_CAPS
 ) as ClinicPlanTier[]
 
+/**
+ * The next plan up from `tier` and how many seats it includes, or null on
+ * the largest published plan (more than that is agreed per clinic, F-06).
+ * What a "no seat left" message offers (11.9).
+ */
+export function largerClinicPlan(
+  tier: ClinicPlanTier
+): { tier: ClinicPlanTier; cap: number } | null {
+  const larger = CLINIC_PLAN_TIERS.filter(
+    (plan) => CLINIC_SEAT_CAPS[plan] > CLINIC_SEAT_CAPS[tier]
+  ).sort((a, b) => CLINIC_SEAT_CAPS[a] - CLINIC_SEAT_CAPS[b])[0]
+  return larger ? { tier: larger, cap: CLINIC_SEAT_CAPS[larger] } : null
+}
+
 export function isClinicPlanTier(tier: string | null | undefined): boolean {
   return (
     tier !== null && tier !== undefined && Object.hasOwn(CLINIC_SEAT_CAPS, tier)

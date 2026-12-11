@@ -364,6 +364,13 @@ test.describe("Phase 11.2 — the clinic's Team page", () => {
       await expect(seats).toContainText(
         "A seat frees up when an expert unpublishes their last service or leaves the team"
       )
+      // 11.9: a full Starter clinic is told what Growth gives, with a way there.
+      await expect(full.getByTestId("team-seats-upgrade")).toContainText(
+        "move to Growth: it includes 20 seats"
+      )
+      await expect(
+        full.getByRole("link", { name: "See plans" })
+      ).toHaveAttribute("href", `/team/${teamSlug}/billing`)
       await seats.scrollIntoViewIfNeeded()
       await shot(full, "11-team-seats-full.desktop")
       await full.context().close()

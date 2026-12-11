@@ -12,7 +12,9 @@ import {
   humanApiMessage,
   mapExpertApiError,
   offerInvariantViolations,
+  seatLimitDetails,
 } from "@/lib/map-api-error"
+import { largerClinicPlan, type ClinicPlanTier } from "@eleva/billing/server"
 import type { PublishViolation } from "@eleva/scheduling/publish-event-type"
 import { revalidateExpertWorkspace } from "@/lib/revalidate-workspace"
 
@@ -24,7 +26,15 @@ type ActionResult =
       message?: string
       details?: unknown
       publishViolations?: PublishViolation[]
+      /** A full clinic: its plan, and the next plan up when there is one. */
+      seatLimit?: SeatLimit
     }
+
+export interface SeatLimit {
+  plan: ClinicPlanTier
+  cap: number
+  larger: { tier: ClinicPlanTier; cap: number } | null
+}
 
 export interface EventTypeFormData {
   slug: string
@@ -258,8 +268,14 @@ export async function togglePublishAction(
       error,
       message: error === "offer-invariant" ? humanApiMessage(err) : undefined,
       publishViolations: offerInvariantViolations(err),
+      seatLimit: seatLimitOf(err),
     }
   }
+}
+
+function seatLimitOf(err: unknown): SeatLimit | undefined {
+  const details = seatLimitDetails(err)
+  return details && { ...details, larger: largerClinicPlan(details.plan) }
 }
 
 export async function deleteEventTypeAction(

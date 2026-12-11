@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server"
 import { resolveTeamWorkspaceBase } from "@eleva/auth/org-routing"
 import { getSessionForOrg } from "@eleva/auth/server"
 import { env, resolveGatewayUrl } from "@eleva/config/env"
+import { LEGAL_ENTITY } from "@eleva/config/legal-entity"
 import { getWorkspaceApiClient } from "@eleva/dashboard/workspace-api"
 import { PageHeader } from "@eleva/ui/components/page-header"
 import { BillingPanel } from "./billing-panel"
@@ -37,6 +38,7 @@ export default async function TeamBillingPage({
         returnedFromCheckout={Boolean(query.checkout_session_id)}
         stripePublishableKey={env().STRIPE_PUBLISHABLE_KEY ?? ""}
         termsHref={`${resolveGatewayUrl()}/legal/terms`}
+        contactEmail={LEGAL_ENTITY.supportEmail}
       />
     </div>
   )
