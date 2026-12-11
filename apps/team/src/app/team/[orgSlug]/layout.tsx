@@ -48,6 +48,12 @@ export default async function TeamAdminLayout({
             needs: "members:manage",
           },
           {
+            title: t("billing"),
+            url: `${base}/billing`,
+            icon: "CreditCardIcon",
+            needs: "billing:manage_org",
+          },
+          {
             title: t("verification"),
             url: `${base}/verification`,
             icon: "ShieldIcon",

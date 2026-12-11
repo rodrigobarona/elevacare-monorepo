@@ -2,7 +2,8 @@
   "nav": {
     "overview": "Overview",
     "team": "Team",
-    "verification": "Verification"
+    "verification": "Verification",
+    "billing": "Billing"
   },
   "dashboard": {
     "title": "Your clinic",
@@ -207,5 +208,105 @@
       "headingRefused": "Want to send your new details again?",
       "refusedHelp": "Correct what we could not confirm and send it. Your clinic stays verified while we check."
     }
+  },
+  "billing": {
+    "title": "Billing",
+    "description": "Your clinic's plan, the expert seats you use and your invoices.",
+    "plan": {
+      "clinic_starter": "Starter",
+      "clinic_growth": "Growth"
+    },
+    "status": {
+      "active": "Active",
+      "trialing": "Trial",
+      "past_due": "Payment due",
+      "incomplete": "Waiting for payment"
+    },
+    "notice": {
+      "confirming": {
+        "title": "Thank you, we're confirming your payment",
+        "body": "Stripe usually confirms it within a minute. Your plan shows here as soon as it does.",
+        "refresh": "Check again"
+      },
+      "pastDue": {
+        "title": "Your last payment didn't go through",
+        "body": "Your clinic keeps working while Stripe tries again. Update your card in Payment details so nothing is interrupted."
+      },
+      "ending": {
+        "title": "Your plan ends on {date}",
+        "body": "You can keep it from Payment details until then."
+      }
+    },
+    "current": {
+      "price": "{base} a month, plus {seat} for each expert seat",
+      "renews": "Renews on {date}.",
+      "change": "Change plan",
+      "payment": "Payment details",
+      "paymentHelp": "Payment details opens Stripe, our payment provider, where you can update your card and billing address or cancel your plan."
+    },
+    "portal": {
+      "opening": "Opening…",
+      "failed": "We couldn't open your payment details. Please try again in a moment."
+    },
+    "change": {
+      "title": "Move from {from} to {to}",
+      "includes": "Up to {seats} expert seats.",
+      "summary": {
+        "plan": "{plan} plan",
+        "seats": "{count, plural, one {# expert seat} other {# expert seats}} × {price}",
+        "total": "Monthly total, before VAT"
+      },
+      "proration": "Nothing is charged today. Stripe works out the difference by the day and adds it to your next invoice.",
+      "cancel": "Keep my plan",
+      "confirm": "Move to {plan}",
+      "confirming": "Changing your plan…",
+      "done": "Your clinic is moving to {plan}. It can take a moment to show here.",
+      "error": {
+        "too-small": "{inUse, plural, one {# expert in your clinic has} other {# experts in your clinic have}} a published service, and this plan has room for {included}. A seat frees up when an expert unpublishes their services or leaves the team.",
+        "unchanged": "Your clinic is already on this plan.",
+        "no-plan": "Your clinic doesn't have an active plan to change. Refresh the page to choose one.",
+        "failed": "We couldn't change your plan. Nothing was changed; please try again in a moment."
+      }
+    },
+    "choose": {
+      "title": "Choose your clinic's plan",
+      "description": "You pay for the plan and for each expert seat in use, up to the plan's limit. A seat is taken when an expert in your clinic publishes their first service, so you never type a number.",
+      "includes": "Up to {seats} expert seats",
+      "tooSmall": "Up to {seats} seats, and your clinic uses {inUse}",
+      "tax": "VAT is added at payment, based on your billing address. You can add your company's VAT number there.",
+      "continue": "Continue to payment",
+      "starting": "Opening payment…",
+      "unavailable": "Plans can't be shown right now. Please try again in a few minutes.",
+      "error": {
+        "has-plan": "Your clinic already has a plan. Refresh the page to see it.",
+        "failed": "We couldn't open the payment. Nothing was charged; please try again in a moment.",
+        "payment-pending": "Stripe is still processing a payment for your clinic. Your plan shows here once it's confirmed; if it doesn't go through, you can choose a plan again within a day."
+      },
+      "terms": "Your plan renews every month. If you cancel, it keeps working until the end of the month you paid for. Read our <link>terms</link>.",
+      "back": "Choose another plan"
+    },
+    "seats": {
+      "title": "Expert seats",
+      "inUse": "{inUse} of {included} seats in use",
+      "help": "A seat is taken when an expert in your clinic has a published service, and frees up when they unpublish or leave.",
+      "link": "See your team"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "empty": "Your invoices will show here after your first payment.",
+      "date": "Date",
+      "number": "Number",
+      "status": "Status",
+      "amount": "Amount",
+      "open": "Open invoice",
+      "view": "View",
+      "viewLabel": "invoice of {date}",
+      "state": {
+        "paid": "Paid",
+        "open": "Due",
+        "uncollectible": "Not paid"
+      }
+    },
+    "newTab": "(opens in a new tab)"
   }
 }

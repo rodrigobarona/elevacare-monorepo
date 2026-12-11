@@ -163,6 +163,13 @@ import {
   RemoveTeamMemberResponseSchema,
   ChangeTeamMemberRoleRequestSchema,
   ChangeTeamMemberRoleResponseSchema,
+  ChangeTeamPlanRequestSchema,
+  ChangeTeamPlanResponseSchema,
+  TeamBillingCheckoutRequestSchema,
+  TeamBillingCheckoutResponseSchema,
+  TeamBillingErrorSchema,
+  TeamBillingPortalResponseSchema,
+  TeamBillingSchema,
   SeatLimitReachedErrorSchema,
   TeamMemberErrorSchema,
   TeamMembersResponseSchema,
@@ -4414,6 +4421,133 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
                 "OWNER_CANNOT_LEAVE or MEMBER_HAS_UPCOMING_SESSIONS (with upcomingSessions and pendingBookings)",
               content: {
                 "application/json": { schema: TeamMemberErrorSchema },
+              },
+            },
+          },
+        },
+      },
+      "/teams/{teamId}/billing": {
+        get: {
+          operationId: "getTeamBilling",
+          summary: "The clinic's plan, seats, plans and invoices",
+          description:
+            "Requires billing:manage_org in the active team org (the owner and the admins); teamId must be the caller's active team org. Answers the clinic's newest subscription (null before the first; status incomplete while its first payment is pending), seats in use (experts with a published service) against what the current plan includes (Starter's 5 without a current plan), the two clinic plans as Stripe prices them (minor units per interval) and the last twelve Stripe invoices without drafts or voided ones. A new clinic starts with an unpaid Starter subscription (status incomplete) that is not a plan yet.",
+          tags: ["Teams"],
+          requestParams: { path: z.object({ teamId: z.string().uuid() }) },
+          responses: {
+            ...stdWithNotFound,
+            "200": {
+              description: "Billing summary",
+              content: { "application/json": { schema: TeamBillingSchema } },
+            },
+            "403": {
+              description:
+                "Missing billing:manage_org, or teamId is not the caller's active team org",
+              content: { "application/json": { schema: ErrorSchema } },
+            },
+          },
+        },
+      },
+      "/teams/{teamId}/billing/checkout": {
+        post: {
+          operationId: "startTeamBillingCheckout",
+          summary: "Start Embedded Checkout for the clinic's first plan",
+          description:
+            "Requires billing:manage_org in the active team org and a revocable credential. Answers a Stripe Embedded Checkout session (mount its clientSecret with Stripe.js) for clinic_starter or clinic_growth, with automatic tax and the buyer's VAT number saved on the clinic's customer. Unpaid attempts without a card are cancelled first and every other open Checkout for a clinic plan is expired, so only one attempt can be paid. Stripe returns to the clinic's Billing page; the server builds that address and the request names none. The plan is active once Stripe confirms the first payment (webhook), not when Checkout closes. 409 SUBSCRIPTION_EXISTS while a plan is current (change it with POST /teams/{teamId}/billing/plan), 409 PAYMENT_PENDING while Stripe still processes a first payment, 409 NO_STRIPE_CUSTOMER, 503 PLAN_NOT_FOUND when the plan is missing from Stripe. Audited as billing_checkout.session_created.",
+          tags: ["Teams"],
+          requestParams: { path: z.object({ teamId: z.string().uuid() }) },
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": { schema: TeamBillingCheckoutRequestSchema },
+            },
+          },
+          responses: {
+            ...stdWithNotFound,
+            "200": {
+              description: "Checkout session",
+              content: {
+                "application/json": {
+                  schema: TeamBillingCheckoutResponseSchema,
+                },
+              },
+            },
+            "403": {
+              description:
+                "Missing billing:manage_org, or teamId is not the caller's active team org",
+              content: { "application/json": { schema: ErrorSchema } },
+            },
+            "409": {
+              description:
+                "SUBSCRIPTION_EXISTS, PAYMENT_PENDING or NO_STRIPE_CUSTOMER",
+              content: {
+                "application/json": { schema: TeamBillingErrorSchema },
+              },
+            },
+          },
+        },
+      },
+      "/teams/{teamId}/billing/plan": {
+        post: {
+          operationId: "changeTeamPlan",
+          summary: "Move the clinic to the other plan",
+          description:
+            "Requires billing:manage_org in the active team org and a revocable credential. Moves the clinic's current subscription to tier, the seat item included at the seats in use; Stripe prorates the difference by the day onto the next invoice and charges nothing now. The new plan shows here once Stripe's webhook arrives. 409 PLAN_TOO_SMALL when more seats are in use than tier includes (with seatsInUse and included; nothing changes), 409 PLAN_UNCHANGED, 409 NO_SUBSCRIPTION (start one with POST /teams/{teamId}/billing/checkout). Audited as billing_subscription.updated.",
+          tags: ["Teams"],
+          requestParams: { path: z.object({ teamId: z.string().uuid() }) },
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": { schema: ChangeTeamPlanRequestSchema },
+            },
+          },
+          responses: {
+            ...stdWithNotFound,
+            "200": {
+              description: "Plan change sent to Stripe",
+              content: {
+                "application/json": { schema: ChangeTeamPlanResponseSchema },
+              },
+            },
+            "403": {
+              description:
+                "Missing billing:manage_org, or teamId is not the caller's active team org",
+              content: { "application/json": { schema: ErrorSchema } },
+            },
+            "409": {
+              description: "PLAN_TOO_SMALL, PLAN_UNCHANGED or NO_SUBSCRIPTION",
+              content: {
+                "application/json": { schema: TeamBillingErrorSchema },
+              },
+            },
+          },
+        },
+      },
+      "/teams/{teamId}/billing/portal": {
+        post: {
+          operationId: "openTeamBillingPortal",
+          summary: "Open Stripe's billing portal for the clinic",
+          description:
+            "Requires billing:manage_org in the active team org and a revocable credential. Answers a short-lived Stripe customer portal link for the card, the billing details, invoices and cancelling; it returns to the clinic's Billing page. Plan changes are not made there: Stripe's portal cannot update a subscription with more than one item. 409 NO_STRIPE_CUSTOMER. Audited as billing_portal.session_minted.",
+          tags: ["Teams"],
+          requestParams: { path: z.object({ teamId: z.string().uuid() }) },
+          responses: {
+            ...stdWithNotFound,
+            "200": {
+              description: "Portal link",
+              content: {
+                "application/json": { schema: TeamBillingPortalResponseSchema },
+              },
+            },
+            "403": {
+              description:
+                "Missing billing:manage_org, or teamId is not the caller's active team org",
+              content: { "application/json": { schema: ErrorSchema } },
+            },
+            "409": {
+              description: "NO_STRIPE_CUSTOMER",
+              content: {
+                "application/json": { schema: TeamBillingErrorSchema },
               },
             },
           },

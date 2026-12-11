@@ -32,6 +32,45 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-11: 11.8 The clinic's Billing page (active)
+
+- **What shipped.** `/team/{slug}/billing` shows the clinic's plan, the expert seats in use against
+  the plan's limit, and the last twelve Stripe invoices. A clinic without a plan chooses Starter or
+  Growth (cards in a React Aria radio group, the monthly total before VAT, a line on renewal and
+  cancel-at-period-end with the terms) and pays in Stripe's Embedded Checkout inside the page. The
+  API is `GET /teams/{teamId}/billing` and `POST .../billing/{checkout,plan,portal}`
+  (`billing:manage_org`, rate-limited, in the OpenAPI spec), over `@eleva/billing`
+  `clinic-billing.ts`.
+- **Plan changes run on our server, not Stripe's portal.** Stripe's portal cannot update a
+  subscription with more than one item, and a clinic plan has two (the plan and the per-seat
+  price). `changeClinicPlan` calls `swapSubscriptionTier`, which now refuses a plan smaller than the
+  seats in use (`PLAN_TOO_SMALL`, counted under the seat lock). Stripe prorates by the day onto the
+  next invoice; nothing is charged at once (A-03). The portal stays for the card, the billing
+  address and cancelling (at period end).
+- **One plan per clinic.** Checkout runs under the clinic's seat lock. It is refused when Stripe has
+  a current clinic plan (`SUBSCRIPTION_EXISTS`, even before the webhook lands) or a first payment
+  still processing (`PAYMENT_PENDING`); it cancels unpaid attempts that have no card; it expires
+  every other open clinic Checkout; and it closes its own session if an earlier one was paid
+  meanwhile. All audited (`billing_subscription.canceled`, `billing_checkout.expired`).
+- **Provisioning finding.** Every new clinic gets an unpaid `clinic_starter` subscription with an
+  open €99 invoice that nobody can pay (no card). The page hides it and Checkout cancels it. Whether
+  provisioning should create it at all is a follow-up.
+- **Stripe.js change.** `stripe.initEmbeddedCheckout()` was removed by Stripe; the shared helper in
+  `@eleva/billing/embedded` now calls `createEmbeddedCheckoutPage()`. This also repairs the account
+  billing page, which used the same helper. Checkout is branded with `branding_settings` (white,
+  teal-700 button), because the page's CSS does not reach Stripe's iframe.
+- **Research and panel.** Mobbin references 11-team/14 to 17. Judges after two rounds: UI 8.5, UX
+  and writing 8.7, trust, legal and accessibility 8.5. Captures in
+  `design-audit/captures/11.8-team-billing/11-team/`.
+- **Proof.** Domain tests (17), route tests (12), and the opt-in `e2e/team-billing.spec.ts` against
+  Stripe test mode with webhooks forwarded: keyboard plan choice, Checkout opened twice with only one
+  session left open, the plan shown after the webhook, the move to Growth, the portal. Paying inside
+  Checkout's own form is not automated (Stripe keeps it on "Processing" in an automated browser);
+  the test makes the paid subscription through Stripe's test API instead. A human payment in the
+  form on staging is still owed.
+- **Out of scope.** Annual plans, a plan cache, and checking `returnUrl` on the older
+  `/billing/checkout` and `/billing/portal` routes, which accept any address.
+
 ### 2026-12-09: 11.10 Change a role, leave a clinic (active)
 
 - **What shipped.** `PATCH /teams/{teamId}/members/{memberId}` makes someone an admin or an expert

@@ -6,6 +6,13 @@ import {
   type TeamMemberErrorCode,
 } from "@eleva/auth"
 import { TeamSummarySchema } from "@eleva/api-client"
+import {
+  ClinicBillingError,
+  PlanTooSmallError,
+  type ClinicBillingErrorCode,
+} from "@eleva/billing/server"
+import { resolveGatewayUrl } from "@eleva/config/env"
+import { teamWorkspaceBase } from "@eleva/config/routing"
 import { describeError } from "@eleva/observability"
 import {
   apiAuthFailure,
@@ -42,13 +49,21 @@ const TEAM_MEMBER_STATUS: Record<TeamMemberErrorCode, number> = {
   MEMBER_HAS_UPCOMING_SESSIONS: 409,
 }
 
-export type TeamCaller = { orgId: string; userId: string }
+export type TeamCaller = {
+  orgId: string
+  userId: string
+  orgSlug: string | null
+}
 
 /**
  * What a /teams route asks of its caller. `membership` is any member of
  * the clinic, whatever their role (leaving is everyone's right).
  */
-type TeamCapability = "clinic:manage" | "members:manage" | "membership"
+type TeamCapability =
+  | "clinic:manage"
+  | "members:manage"
+  | "billing:manage_org"
+  | "membership"
 
 /**
  * Clinic admin auth shared by every /teams/{teamId} route: the capability
@@ -100,7 +115,11 @@ export async function requireTeamCaller(
       { status: 403, headers }
     )
   }
-  return { orgId: session.orgId, userId: session.user.id }
+  return {
+    orgId: session.orgId,
+    userId: session.user.id,
+    orgSlug: session.orgSlug ?? null,
+  }
 }
 
 export function teamResponse(
@@ -172,4 +191,47 @@ export function teamErrorResponse(
   }
   console.error(`[teams] ${operation} failed`, describeError(err))
   return secureJson({ error: "internal" }, { status: 500, headers })
+}
+
+const CLINIC_BILLING_STATUS: Record<ClinicBillingErrorCode, number> = {
+  NO_STRIPE_CUSTOMER: 409,
+  SUBSCRIPTION_EXISTS: 409,
+  PAYMENT_PENDING: 409,
+  NO_SUBSCRIPTION: 409,
+  PLAN_UNCHANGED: 409,
+  PLAN_NOT_FOUND: 503,
+}
+
+/** A /teams/{teamId}/billing refusal, with a deterministic code. */
+export function teamBillingErrorResponse(
+  err: unknown,
+  headers: Record<string, string>,
+  operation: string
+): Response {
+  if (err instanceof ClinicBillingError) {
+    return secureJson(
+      { error: err.code, code: err.code },
+      { status: CLINIC_BILLING_STATUS[err.code], headers }
+    )
+  }
+  if (err instanceof PlanTooSmallError) {
+    return secureJson(
+      {
+        error: "PLAN_TOO_SMALL",
+        code: "PLAN_TOO_SMALL",
+        seatsInUse: err.seatsInUse,
+        included: err.included,
+      },
+      { status: 409, headers }
+    )
+  }
+  // Stripe's own message stays in the log: it can name ids and amounts.
+  console.error(`[teams] billing ${operation} failed`, describeError(err))
+  return secureJson({ error: "internal" }, { status: 500, headers })
+}
+
+/** Where Stripe sends the clinic admin back: the clinic's Billing page. */
+export function teamBillingUrl(caller: TeamCaller): string | null {
+  if (!caller.orgSlug) return null
+  return `${resolveGatewayUrl().replace(/\/+$/, "")}${teamWorkspaceBase(caller.orgSlug)}/billing`
 }

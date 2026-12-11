@@ -46,4 +46,27 @@ function RadioGroupItem({ className, children, ...props }: RadioProps) {
   )
 }
 
-export { RadioGroup, RadioGroupItem }
+/**
+ * A whole card as one radio: plan pickers and other choices that need a
+ * few lines each. Arrow keys move between cards; the selected one shows a
+ * primary border.
+ */
+function RadioCard({ className, ...props }: RadioProps) {
+  return (
+    <RadioPrimitive
+      data-slot="radio-card"
+      className={composeRenderProps(className, (className) =>
+        cn(
+          "cursor-pointer rounded-xl border p-4 transition-colors outline-none",
+          "hover:border-foreground/40 data-focus-visible:ring-3 data-focus-visible:ring-ring/30",
+          "data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-selected:hover:border-primary",
+          "data-disabled:cursor-not-allowed data-disabled:bg-muted/50 data-disabled:text-muted-foreground data-disabled:hover:border-border",
+          className
+        )
+      )}
+      {...props}
+    />
+  )
+}
+
+export { RadioCard, RadioGroup, RadioGroupItem }

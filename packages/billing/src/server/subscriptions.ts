@@ -4,7 +4,13 @@ import { withAudit } from "@eleva/audit"
 import { countBillableSeats, main, withPlatformAdminContext } from "@eleva/db"
 import { eq } from "drizzle-orm"
 import { stripe } from "./client"
-import { SEAT_PRICE_TYPE } from "./seat-cap"
+import {
+  CLINIC_SEAT_CAPS,
+  PlanTooSmallError,
+  SEAT_PRICE_TYPE,
+  isClinicPlanTier,
+  type ClinicPlanTier,
+} from "./seat-cap"
 import { withSharedSeatLock } from "./seats"
 
 /**
@@ -191,12 +197,16 @@ export function checkoutIdempotencyKey(
     actorUserId: string
     returnUrl: string
     items: Array<{ price: string; quantity: number }>
+    /** A caller that dedupes on its own names each attempt. */
+    attempt?: string
   },
   now: number = Date.now()
 ): string {
-  const attempt = Math.floor(now / CHECKOUT_ATTEMPT_MS)
+  const attempt = input.attempt ?? Math.floor(now / CHECKOUT_ATTEMPT_MS)
   const request = createHash("sha256")
-    .update(JSON.stringify([input.returnUrl, input.items, attempt]))
+    // v2: Checkout sessions now carry branding_settings; a key made for the
+    // old request shape must not collide with the new one at deploy time.
+    .update(JSON.stringify(["v2", input.returnUrl, input.items, attempt]))
     .digest("hex")
     .slice(0, 16)
   return `checkout_${input.orgId}_${input.tier}_${input.actorUserId}_${request}`
@@ -208,6 +218,8 @@ export async function createSubscriptionCheckoutSession(input: {
   orgId: string
   actorUserId: string
   returnUrl: string
+  /** See `checkoutIdempotencyKey`. */
+  attempt?: string
 }): Promise<{ id: string; clientSecret: string }> {
   const itemResult = await buildSubscriptionItems({
     tier: input.tier,
@@ -234,6 +246,13 @@ export async function createSubscriptionCheckoutSession(input: {
       // company name, the address, and with them the VAT number) is not
       // saved on that customer.
       customer_update: { name: "auto", address: "auto" },
+      // Embedded Checkout cannot take the page's CSS (Stripe's iframe):
+      // white like the card it sits in, the button in Eleva's teal-700.
+      branding_settings: {
+        background_color: "#FFFFFF",
+        button_color: "#006D77",
+        border_style: "rounded",
+      },
       metadata: {
         eleva_org_id: input.orgId,
         eleva_tier: input.tier,
@@ -335,6 +354,22 @@ async function swapTierUnderSeatLock(input: {
   newTier: ProductTier
   orgId: string
 }): Promise<Stripe.Subscription | null> {
+  // Counted under the seat lock, so no seat is taken between this check
+  // and the change: a clinic never moves to a plan smaller than its team.
+  const seats = isClinicPlanTier(input.newTier)
+    ? await countBillableSeats(input.orgId)
+    : null
+  if (seats !== null) {
+    const included = CLINIC_SEAT_CAPS[input.newTier as ClinicPlanTier]
+    if (seats > included) {
+      throw new PlanTooSmallError(
+        seats,
+        included,
+        input.newTier as ClinicPlanTier
+      )
+    }
+  }
+
   const newPriceId = await findTierPrice(input.newTier)
   if (!newPriceId) return null
 
@@ -359,11 +394,10 @@ async function swapTierUnderSeatLock(input: {
 
   const newSeatPriceId = await findSeatPrice(input.newTier)
   if (newSeatPriceId) {
-    const seats = await countBillableSeats(input.orgId)
     items.push({
       ...(currentSeatItem ? { id: currentSeatItem.id } : {}),
       price: newSeatPriceId,
-      quantity: seats,
+      quantity: seats ?? (await countBillableSeats(input.orgId)),
     })
   } else if (currentSeatItem) {
     items.push({ id: currentSeatItem.id, deleted: true })
