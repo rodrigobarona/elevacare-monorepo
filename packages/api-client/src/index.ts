@@ -1107,6 +1107,96 @@ export const ChangeTeamMemberRoleResponseSchema = z.object({
   changed: z.boolean(),
 })
 
+/** The two clinic plans: Starter includes 5 seats, Growth 20. */
+export const ClinicPlanTierSchema = z.enum(["clinic_starter", "clinic_growth"])
+
+export const TeamBillingSchema = z.object({
+  /** The clinic's current plan; otherwise an attempt still waiting for its first payment; null when there is neither. */
+  subscription: z
+    .object({
+      tier: ClinicPlanTierSchema,
+      /** Stripe's status: active, trialing, past_due, or incomplete while the first payment is pending. */
+      status: z.string(),
+      currentPeriodEnd: z.string().datetime().nullable(),
+      cancelAtPeriodEnd: z.boolean(),
+    })
+    .nullable(),
+  /** inUse: experts with a published service. included: what the current plan covers (Starter's 5 without a plan). */
+  seats: z.object({
+    inUse: z.number().int().nonnegative(),
+    included: z.number().int().positive(),
+  }),
+  plans: z.array(
+    z.object({
+      tier: ClinicPlanTierSchema,
+      includedSeats: z.number().int().positive(),
+      currency: z.string(),
+      /** Minor units (cents) per interval. */
+      baseAmount: z.number().int().nonnegative(),
+      seatAmount: z.number().int().nonnegative(),
+      interval: z.string(),
+    })
+  ),
+  /** The last twelve Stripe invoices, newest first, without drafts or voided ones. */
+  invoices: z.array(
+    z.object({
+      id: z.string(),
+      number: z.string().nullable(),
+      createdAt: z.string().datetime(),
+      status: z.enum(["paid", "open", "uncollectible"]),
+      total: z.number().int(),
+      currency: z.string(),
+      url: z.string().url().nullable(),
+    })
+  ),
+})
+
+export const TeamBillingCheckoutRequestSchema = z
+  .object({ tier: ClinicPlanTierSchema })
+  .strict()
+
+export const TeamBillingCheckoutResponseSchema = z.object({
+  sessionId: z.string(),
+  clientSecret: z.string(),
+})
+
+export const ChangeTeamPlanRequestSchema = z
+  .object({ tier: ClinicPlanTierSchema })
+  .strict()
+
+export const ChangeTeamPlanResponseSchema = z.object({
+  tier: ClinicPlanTierSchema,
+  status: z.string(),
+})
+
+export const TeamBillingPortalResponseSchema = z.object({
+  url: z.string().url(),
+})
+
+export const TeamBillingErrorSchema = z.object({
+  error: z.string(),
+  code: z.enum([
+    "NO_STRIPE_CUSTOMER",
+    "SUBSCRIPTION_EXISTS",
+    "PAYMENT_PENDING",
+    "NO_SUBSCRIPTION",
+    "PLAN_UNCHANGED",
+    "PLAN_NOT_FOUND",
+    "PLAN_TOO_SMALL",
+  ]),
+  /** PLAN_TOO_SMALL: seats in use and what the asked plan includes. */
+  seatsInUse: z.number().int().nonnegative().optional(),
+  included: z.number().int().positive().optional(),
+})
+
+export type ClinicPlanTier = z.infer<typeof ClinicPlanTierSchema>
+export type TeamBilling = z.infer<typeof TeamBillingSchema>
+export type TeamBillingCheckoutRequest = z.infer<
+  typeof TeamBillingCheckoutRequestSchema
+>
+export type ChangeTeamPlanRequest = z.infer<typeof ChangeTeamPlanRequestSchema>
+export type TeamBillingError = z.infer<typeof TeamBillingErrorSchema>
+
 export const CrmContactSchema = z.object({
   id: z.string().uuid(),
   source: z.enum(["member", "lead"]),
@@ -4634,6 +4724,43 @@ export function createApiClient(options: ApiClientOptions) {
           `/teams/${encodeURIComponent(teamId)}/leave`
         )
         return RemoveTeamMemberResponseSchema.parse(raw)
+      },
+      /** Plan, seats in use, plans to choose from and past invoices. */
+      async getBilling(teamId: string) {
+        const raw = await request<unknown>(
+          "GET",
+          `/teams/${encodeURIComponent(teamId)}/billing`
+        )
+        return TeamBillingSchema.parse(raw)
+      },
+      /** Embedded Checkout for the clinic's first plan. */
+      async startBillingCheckout(
+        teamId: string,
+        data: TeamBillingCheckoutRequest
+      ) {
+        const raw = await request<unknown>(
+          "POST",
+          `/teams/${encodeURIComponent(teamId)}/billing/checkout`,
+          data
+        )
+        return TeamBillingCheckoutResponseSchema.parse(raw)
+      },
+      /** Moves the current plan; the difference is prorated. */
+      async changePlan(teamId: string, data: ChangeTeamPlanRequest) {
+        const raw = await request<unknown>(
+          "POST",
+          `/teams/${encodeURIComponent(teamId)}/billing/plan`,
+          data
+        )
+        return ChangeTeamPlanResponseSchema.parse(raw)
+      },
+      /** A Stripe portal link for the card and billing details. */
+      async openBillingPortal(teamId: string) {
+        const raw = await request<unknown>(
+          "POST",
+          `/teams/${encodeURIComponent(teamId)}/billing/portal`
+        )
+        return TeamBillingPortalResponseSchema.parse(raw)
       },
     },
     crm: {

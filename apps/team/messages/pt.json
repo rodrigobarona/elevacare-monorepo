@@ -2,7 +2,8 @@
   "nav": {
     "overview": "Visão geral",
     "team": "Equipa",
-    "verification": "Verificação"
+    "verification": "Verificação",
+    "billing": "Faturação"
   },
   "dashboard": {
     "title": "A sua clínica",
@@ -207,5 +208,105 @@
       "headingRefused": "Quer enviar os novos dados outra vez?",
       "refusedHelp": "Corrija o que não conseguimos confirmar e envie. A clínica continua verificada enquanto confirmamos."
     }
+  },
+  "billing": {
+    "title": "Faturação",
+    "description": "O plano da sua clínica, os lugares de especialista que usa e as suas faturas.",
+    "plan": {
+      "clinic_starter": "Starter",
+      "clinic_growth": "Growth"
+    },
+    "status": {
+      "active": "Ativo",
+      "trialing": "Período de experiência",
+      "past_due": "Pagamento em falta",
+      "incomplete": "À espera de pagamento"
+    },
+    "notice": {
+      "confirming": {
+        "title": "Obrigado, estamos a confirmar o seu pagamento",
+        "body": "A Stripe costuma confirmá-lo em menos de um minuto. O seu plano aparece aqui logo que isso aconteça.",
+        "refresh": "Verificar de novo"
+      },
+      "pastDue": {
+        "title": "O seu último pagamento não foi concluído",
+        "body": "A sua clínica continua a funcionar enquanto a Stripe tenta de novo. Atualize o cartão em Dados de pagamento para que nada seja interrompido."
+      },
+      "ending": {
+        "title": "O seu plano termina a {date}",
+        "body": "Até lá, pode mantê-lo em Dados de pagamento."
+      }
+    },
+    "current": {
+      "price": "{base} por mês, mais {seat} por cada lugar de especialista",
+      "renews": "Renova a {date}.",
+      "change": "Mudar de plano",
+      "payment": "Dados de pagamento",
+      "paymentHelp": "Dados de pagamento abre a Stripe, o nosso fornecedor de pagamentos, onde pode atualizar o cartão e a morada de faturação ou cancelar o plano."
+    },
+    "portal": {
+      "opening": "A abrir…",
+      "failed": "Não foi possível abrir os seus dados de pagamento. Tente de novo daqui a pouco."
+    },
+    "change": {
+      "title": "Mudar de {from} para {to}",
+      "includes": "Até {seats} lugares de especialista.",
+      "summary": {
+        "plan": "Plano {plan}",
+        "seats": "{count, plural, one {# lugar de especialista} other {# lugares de especialista}} × {price}",
+        "total": "Total mensal, sem IVA"
+      },
+      "proration": "Hoje não é cobrado nada. A Stripe calcula a diferença ao dia e soma-a à sua próxima fatura.",
+      "cancel": "Manter o meu plano",
+      "confirm": "Mudar para {plan}",
+      "confirming": "A mudar o seu plano…",
+      "done": "A sua clínica está a mudar para o plano {plan}. Pode demorar um momento a aparecer aqui.",
+      "error": {
+        "too-small": "{inUse, plural, one {# especialista da sua clínica tem} other {# especialistas da sua clínica têm}} um serviço publicado e este plano tem lugar para {included}. Um lugar fica livre quando um especialista deixa de ter serviços publicados ou sai da equipa.",
+        "unchanged": "A sua clínica já está neste plano.",
+        "no-plan": "A sua clínica não tem um plano ativo para mudar. Atualize a página para escolher um.",
+        "failed": "Não foi possível confirmar a mudança de plano. Atualize a página para ver o seu plano atual antes de tentar de novo."
+      }
+    },
+    "choose": {
+      "title": "Escolha o plano da sua clínica",
+      "description": "Paga o plano e cada lugar de especialista ocupado, até ao limite do plano. Um lugar fica ocupado quando um especialista da sua clínica publica o primeiro serviço, por isso nunca tem de indicar um número.",
+      "includes": "Até {seats} lugares de especialista",
+      "tooSmall": "Até {seats} lugares e a sua clínica usa {inUse}",
+      "tax": "O IVA é acrescentado no pagamento, de acordo com a sua morada de faturação. Pode indicar aí o NIF da sua empresa.",
+      "continue": "Continuar para o pagamento",
+      "starting": "A abrir o pagamento…",
+      "unavailable": "Não é possível mostrar os planos neste momento. Tente de novo daqui a alguns minutos.",
+      "error": {
+        "has-plan": "A sua clínica já tem um plano. Atualize a página para o ver.",
+        "failed": "Não foi possível abrir o pagamento. Nada foi cobrado; tente de novo daqui a pouco.",
+        "payment-pending": "A Stripe ainda está a processar um pagamento da sua clínica. O plano aparece aqui logo que seja confirmado; se não for concluído, pode voltar a escolher um plano dentro de um dia."
+      },
+      "terms": "O plano renova-se todos os meses. Se cancelar, continua a funcionar até ao fim do mês que já pagou. Leia os nossos <link>termos</link>.",
+      "back": "Escolher outro plano"
+    },
+    "seats": {
+      "title": "Lugares de especialista",
+      "inUse": "{inUse} de {included} lugares ocupados",
+      "help": "Um lugar fica ocupado quando um especialista da sua clínica tem um serviço publicado, e fica livre quando deixa de o ter ou sai da equipa.",
+      "link": "Ver a sua equipa"
+    },
+    "invoices": {
+      "title": "Faturas",
+      "empty": "As suas faturas aparecem aqui depois do primeiro pagamento.",
+      "date": "Data",
+      "number": "Número",
+      "status": "Estado",
+      "amount": "Valor",
+      "open": "Abrir fatura",
+      "view": "Ver",
+      "viewLabel": "fatura de {date}",
+      "state": {
+        "paid": "Paga",
+        "open": "Por pagar",
+        "uncollectible": "Não paga"
+      }
+    },
+    "newTab": "(abre num novo separador)"
   }
 }

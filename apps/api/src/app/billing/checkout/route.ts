@@ -3,6 +3,7 @@ import {
   type BillingCheckoutResponse,
 } from "@eleva/api-client"
 import {
+  CLINIC_PLAN_TIERS,
   createSubscriptionCheckoutSession,
   getBillingCustomerForOrg,
 } from "@eleva/billing/server"
@@ -66,6 +67,19 @@ export async function POST(request: Request): Promise<Response> {
     return secureJson(
       { error: "validation", issues: parsed.error.issues },
       { status: 422, headers }
+    )
+  }
+
+  // A clinic plan is bought only through POST /teams/{teamId}/billing/checkout,
+  // which keeps one payable attempt per clinic and checks the seats.
+  if ((CLINIC_PLAN_TIERS as readonly string[]).includes(parsed.data.tier)) {
+    return secureJson(
+      {
+        error: "use_team_billing",
+        message:
+          "Clinic plans are bought with POST /teams/{teamId}/billing/checkout.",
+      },
+      { status: 409, headers }
     )
   }
 

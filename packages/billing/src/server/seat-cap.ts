@@ -119,6 +119,22 @@ export async function getClinicSeatAllowance(
   return { plan, cap: CLINIC_SEAT_CAPS[plan] }
 }
 
+/**
+ * A clinic asked for a plan that includes fewer seats than it uses now
+ * (moving from Growth to Starter with more than 5 experts publishing).
+ * Nothing changes; the clinic frees seats first.
+ */
+export class PlanTooSmallError extends Error {
+  constructor(
+    readonly seatsInUse: number,
+    readonly included: number,
+    readonly plan: ClinicPlanTier
+  ) {
+    super("PLAN_TOO_SMALL")
+    this.name = "PlanTooSmallError"
+  }
+}
+
 /** The clinic's plan has no seat left for one more publishing member. */
 export class SeatLimitReachedError extends Error {
   constructor(

@@ -7,12 +7,6 @@ export interface EmbeddedCheckout {
   destroy: () => void
 }
 
-interface StripeWithEmbeddedCheckout {
-  initEmbeddedCheckout: (options: {
-    fetchClientSecret: () => Promise<string>
-  }) => Promise<EmbeddedCheckout>
-}
-
 export async function initElevaEmbeddedCheckout(input: {
   publishableKey: string
   clientSecret: string
@@ -20,8 +14,9 @@ export async function initElevaEmbeddedCheckout(input: {
   const stripe = await loadStripe(input.publishableKey)
   if (!stripe) throw new Error("Stripe failed to load")
 
-  const embeddedStripe = stripe as unknown as StripeWithEmbeddedCheckout
-  return embeddedStripe.initEmbeddedCheckout({
+  // Stripe.js renamed `initEmbeddedCheckout` to `createEmbeddedCheckoutPage`
+  // and now throws on the old name ("has been removed").
+  return stripe.createEmbeddedCheckoutPage({
     fetchClientSecret: async () => input.clientSecret,
   })
 }

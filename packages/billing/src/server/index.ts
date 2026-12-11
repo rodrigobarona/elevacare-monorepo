@@ -49,7 +49,23 @@ export {
 } from "./seats"
 export type { SeatSyncSweepResult, SyncSeatQuantityResult } from "./seats"
 export {
+  ClinicBillingError,
+  changeClinicPlan,
+  getClinicBilling,
+  openClinicBillingPortal,
+  startClinicCheckout,
+} from "./clinic-billing"
+export type {
+  ClinicBilling,
+  ClinicBillingErrorCode,
+  ClinicInvoice,
+  ClinicPlanOption,
+  ClinicSubscription,
+} from "./clinic-billing"
+export {
+  CLINIC_PLAN_TIERS,
   CLINIC_SEAT_CAPS,
+  PlanTooSmallError,
   SeatLimitReachedError,
   assertSeatAvailable,
   clinicPlanTier,
