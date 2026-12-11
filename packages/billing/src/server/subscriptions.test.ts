@@ -265,6 +265,7 @@ describe("swapSubscriptionTier", () => {
 
   it("refuses a clinic plan that includes fewer seats than are in use", async () => {
     seedCatalogue()
+    fake.subscriptions.retrieve.mockResolvedValue({ items: { data: [] } })
     seats(6)
     const change = swapSubscriptionTier({
       subscriptionId: "sub_1",
@@ -277,9 +278,30 @@ describe("swapSubscriptionTier", () => {
       included: 5,
       plan: "clinic_starter",
     })
-    // Checked under the lock, and Stripe is never asked.
+    // Checked under the lock, and nothing changes in Stripe.
     expect(locked).toEqual(["org_1"])
-    expect(fake.subscriptions.retrieve).not.toHaveBeenCalled()
+    expect(fake.subscriptions.update).not.toHaveBeenCalled()
+  })
+
+  it("lets the caller refuse from Stripe's live subscription, under the lock", async () => {
+    seedCatalogue()
+    const live = { id: "sub_1", items: { data: [] } }
+    fake.subscriptions.retrieve.mockResolvedValue(live)
+    seats(1)
+    const seen: unknown[] = []
+    await expect(
+      swapSubscriptionTier({
+        subscriptionId: "sub_1",
+        newTier: "clinic_growth",
+        orgId: "org_1",
+        check: (current) => {
+          seen.push(current)
+          throw new Error("PLAN_UNCHANGED")
+        },
+      })
+    ).rejects.toThrow("PLAN_UNCHANGED")
+    expect(seen).toEqual([live])
+    expect(locked).toEqual(["org_1"])
     expect(fake.subscriptions.update).not.toHaveBeenCalled()
   })
 

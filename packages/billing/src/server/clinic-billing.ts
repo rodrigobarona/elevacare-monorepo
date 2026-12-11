@@ -469,23 +469,24 @@ export async function changeClinicPlan(input: {
 }): Promise<{ tier: ClinicPlanTier; status: string }> {
   const mirrored = await getClinicSubscription(input.orgId)
   if (!mirrored) throw new ClinicBillingError("NO_SUBSCRIPTION")
-  // Stripe's own state, not the webhook mirror: a change made a moment ago
-  // may not have reached our database yet.
-  const live = await stripe().subscriptions.retrieve(
-    mirrored.stripeSubscriptionId
-  )
-  const liveTier = live.metadata?.eleva_tier
-  if (!isCurrent(live) || !isClinicPlanTier(liveTier)) {
-    throw new ClinicBillingError("NO_SUBSCRIPTION")
-  }
-  const current = { stripeSubscriptionId: live.id, tier: liveTier }
-  if (current.tier === input.tier) {
-    throw new ClinicBillingError("PLAN_UNCHANGED")
-  }
+  // Decided under the seat lock from Stripe's live subscription, not the
+  // webhook mirror: a change made a moment ago (or by a request running at
+  // the same time) may not have reached our database yet.
+  let fromTier: ClinicPlanTier | null = null
   const updated = await swapSubscriptionTier({
-    subscriptionId: current.stripeSubscriptionId,
+    subscriptionId: mirrored.stripeSubscriptionId,
     newTier: input.tier,
     orgId: input.orgId,
+    check: (live) => {
+      const liveTier = live.metadata?.eleva_tier
+      if (!isCurrent(live) || !isClinicPlanTier(liveTier)) {
+        throw new ClinicBillingError("NO_SUBSCRIPTION")
+      }
+      if (liveTier === input.tier) {
+        throw new ClinicBillingError("PLAN_UNCHANGED")
+      }
+      fromTier = liveTier as ClinicPlanTier
+    },
   })
   if (!updated) throw new ClinicBillingError("PLAN_NOT_FOUND")
 
@@ -498,7 +499,7 @@ export async function changeClinicPlan(input: {
         entityId: updated.id,
         payload: {
           stripeSubscriptionId: updated.id,
-          fromTier: current.tier,
+          fromTier,
           toTier: input.tier,
         },
       })

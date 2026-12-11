@@ -345,6 +345,12 @@ export async function swapSubscriptionTier(input: {
   subscriptionId: string
   newTier: ProductTier
   orgId: string
+  /**
+   * Runs under the lock on Stripe's live subscription, before anything
+   * changes: throw to refuse (a plan already moved by a request a moment
+   * earlier, a subscription no longer current).
+   */
+  check?: (current: Stripe.Subscription) => void
 }): Promise<Stripe.Subscription | null> {
   return withSharedSeatLock(input.orgId, () => swapTierUnderSeatLock(input))
 }
@@ -353,7 +359,15 @@ async function swapTierUnderSeatLock(input: {
   subscriptionId: string
   newTier: ProductTier
   orgId: string
+  check?: (current: Stripe.Subscription) => void
 }): Promise<Stripe.Subscription | null> {
+  // Stripe's live state first: two requests at once must not both see the
+  // old plan and both apply (and audit) the same change.
+  const subscription = await stripe().subscriptions.retrieve(
+    input.subscriptionId
+  )
+  input.check?.(subscription)
+
   // Counted under the seat lock, so no seat is taken between this check
   // and the change: a clinic never moves to a plan smaller than its team.
   const seats = isClinicPlanTier(input.newTier)
@@ -372,10 +386,6 @@ async function swapTierUnderSeatLock(input: {
 
   const newPriceId = await findTierPrice(input.newTier)
   if (!newPriceId) return null
-
-  const subscription = await stripe().subscriptions.retrieve(
-    input.subscriptionId
-  )
 
   const isSeatItem = (item: Stripe.SubscriptionItem) =>
     item.price.metadata?.eleva_price_type === SEAT_PRICE_TYPE

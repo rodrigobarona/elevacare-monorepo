@@ -149,6 +149,14 @@ beforeEach(() => {
   vi.clearAllMocks()
   emitted.length = 0
   auditOptions.length = 0
+  // The real swap runs `check` on Stripe's live subscription under the
+  // lock before changing anything.
+  subscriptions.swapSubscriptionTier.mockImplementation(
+    async (args: { check?: (live: unknown) => void }) => {
+      args.check?.(await fake.subscriptions.retrieve("sub_1"))
+      return { id: "sub_1", status: "active" }
+    }
+  )
   state.subscriptionRows = []
   state.seats = 0
   state.customer = { stripeCustomerId: "cus_1" }
@@ -452,10 +460,6 @@ describe("changeClinicPlan", () => {
 
   it("moves the current plan and records who did it", async () => {
     subscription("clinic_starter", "active")
-    subscriptions.swapSubscriptionTier.mockResolvedValue({
-      id: "sub_1",
-      status: "active",
-    })
     await expect(changeClinicPlan(input)).resolves.toEqual({
       tier: "clinic_growth",
       status: "active",
@@ -464,6 +468,7 @@ describe("changeClinicPlan", () => {
       subscriptionId: "sub_1",
       newTier: "clinic_growth",
       orgId: "org_1",
+      check: expect.any(Function),
     })
     expect(emitted).toEqual([
       expect.objectContaining({
@@ -487,10 +492,6 @@ describe("changeClinicPlan", () => {
       status: "active",
       metadata: { eleva_tier: "clinic_starter" },
     })
-    subscriptions.swapSubscriptionTier.mockResolvedValue({
-      id: "sub_1",
-      status: "active",
-    })
     await changeClinicPlan(input)
     expect(emitted).toEqual([
       expect.objectContaining({
@@ -502,11 +503,19 @@ describe("changeClinicPlan", () => {
     ])
   })
 
-  it("refuses the plan the clinic is already on", async () => {
-    subscription("clinic_growth", "active")
+  it("refuses the plan the clinic is already on, read under the lock", async () => {
+    // The mirror still says Starter; a request a moment earlier already
+    // moved Stripe to Growth.
+    subscription("clinic_starter", "active")
+    fake.subscriptions.retrieve.mockResolvedValue({
+      id: "sub_1",
+      status: "active",
+      metadata: { eleva_tier: "clinic_growth" },
+    })
     await expect(changeClinicPlan(input)).rejects.toMatchObject({
       code: "PLAN_UNCHANGED",
     })
+    expect(emitted).toEqual([])
   })
 
   it("refuses without a current plan", async () => {
@@ -514,7 +523,6 @@ describe("changeClinicPlan", () => {
     await expect(changeClinicPlan(input)).rejects.toMatchObject({
       code: "NO_SUBSCRIPTION",
     })
-    expect(subscriptions.swapSubscriptionTier).not.toHaveBeenCalled()
     expect(emitted).toEqual([])
   })
 })
