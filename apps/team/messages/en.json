@@ -265,7 +265,7 @@
         "too-small": "{inUse, plural, one {# expert in your clinic has} other {# experts in your clinic have}} a published service, and this plan has room for {included}. A seat frees up when an expert unpublishes their services or leaves the team.",
         "unchanged": "Your clinic is already on this plan.",
         "no-plan": "Your clinic doesn't have an active plan to change. Refresh the page to choose one.",
-        "failed": "We couldn't change your plan. Nothing was changed; please try again in a moment."
+        "failed": "We couldn't confirm your plan change. Refresh the page to see your current plan before trying again."
       }
     },
     "choose": {

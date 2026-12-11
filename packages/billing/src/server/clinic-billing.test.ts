@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { fake, emitted, state } = vi.hoisted(() => ({
+const { fake, emitted, auditOptions, state } = vi.hoisted(() => ({
   fake: {
     products: { search: vi.fn() },
     prices: { list: vi.fn() },
     invoices: { list: vi.fn() },
-    subscriptions: { list: vi.fn(), cancel: vi.fn() },
+    subscriptions: { list: vi.fn(), cancel: vi.fn(), retrieve: vi.fn() },
     checkout: { sessions: { list: vi.fn(), expire: vi.fn() } },
   },
   emitted: [] as unknown[],
+  auditOptions: [] as unknown[],
   state: {
     subscriptionRows: [] as Array<Record<string, unknown>>,
     seats: 0,
@@ -45,9 +46,12 @@ vi.mock("@eleva/db", () => {
 })
 vi.mock("@eleva/audit", () => ({
   withAudit: async (
-    _options: unknown,
+    options: unknown,
     fn: (tx: unknown, ctx: { emit: (event: unknown) => void }) => unknown
-  ) => fn({}, { emit: (event) => void emitted.push(event) }),
+  ) => {
+    auditOptions.push(options)
+    return fn({}, { emit: (event) => void emitted.push(event) })
+  },
 }))
 const subscriptions = vi.hoisted(() => ({
   createSubscriptionCheckoutSession: vi.fn(),
@@ -69,8 +73,15 @@ import {
   getClinicBilling,
   startClinicCheckout,
 } from "./clinic-billing"
+import { PlanTooSmallError } from "./seat-cap"
 
 function subscription(tier: string, status: string) {
+  // Stripe's live copy agrees with the mirror unless a test says otherwise.
+  fake.subscriptions.retrieve.mockResolvedValue({
+    id: "sub_1",
+    status,
+    metadata: { eleva_tier: tier },
+  })
   state.subscriptionRows = [
     {
       tier,
@@ -137,13 +148,14 @@ function stripeSubscriptions(items: Array<Record<string, unknown>>) {
 beforeEach(() => {
   vi.clearAllMocks()
   emitted.length = 0
+  auditOptions.length = 0
   state.subscriptionRows = []
   state.seats = 0
   state.customer = { stripeCustomerId: "cus_1" }
   seedCatalogue()
   fake.invoices.list.mockImplementation(() => stripeList([]))
   stripeSubscriptions([])
-  fake.checkout.sessions.list.mockResolvedValue({ data: [] })
+  fake.checkout.sessions.list.mockImplementation(() => stripeList([]))
   subscriptions.createSubscriptionCheckoutSession.mockResolvedValue({
     id: "cs_1",
     clientSecret: "secret",
@@ -358,18 +370,18 @@ describe("startClinicCheckout", () => {
   })
 
   it("expires every other open Checkout for a clinic plan", async () => {
-    fake.checkout.sessions.list.mockResolvedValue({
-      data: [
+    fake.checkout.sessions.list.mockImplementation(() =>
+      stripeList([
         { id: "cs_1", metadata: { eleva_tier: "clinic_starter" } },
         { id: "cs_old", metadata: { eleva_tier: "clinic_growth" } },
         { id: "cs_expert", metadata: { eleva_tier: "expert_top" } },
-      ],
-    })
+      ])
+    )
     await startClinicCheckout(input)
     expect(fake.checkout.sessions.list).toHaveBeenCalledWith({
       customer: "cus_1",
       status: "open",
-      limit: 20,
+      limit: 100,
     })
     expect(fake.checkout.sessions.expire.mock.calls).toEqual([["cs_old"]])
     expect(emitted).toEqual([
@@ -400,6 +412,27 @@ describe("startClinicCheckout", () => {
     await expect(startClinicCheckout(input)).resolves.toMatchObject({
       id: "cs_2",
     })
+  })
+
+  it("refuses a plan too small for the experts already publishing", async () => {
+    state.seats = 6
+    await expect(startClinicCheckout(input)).rejects.toBeInstanceOf(
+      PlanTooSmallError
+    )
+    expect(fake.subscriptions.cancel).not.toHaveBeenCalled()
+    expect(
+      subscriptions.createSubscriptionCheckoutSession
+    ).not.toHaveBeenCalled()
+  })
+
+  it("closes its own session when the final check fails", async () => {
+    let calls = 0
+    fake.subscriptions.list.mockImplementation(() => {
+      if (calls++ === 0) return stripeList([])
+      throw new Error("Stripe is down")
+    })
+    await expect(startClinicCheckout(input)).rejects.toThrow("Stripe is down")
+    expect(fake.checkout.sessions.expire.mock.calls).toEqual([["cs_1"]])
   })
 
   it("needs the clinic's Stripe customer", async () => {
@@ -436,6 +469,31 @@ describe("changeClinicPlan", () => {
       expect.objectContaining({
         entity: "billing_subscription",
         action: "updated",
+        payload: expect.objectContaining({
+          fromTier: "clinic_starter",
+          toTier: "clinic_growth",
+        }),
+      }),
+    ])
+    expect(auditOptions).toEqual([{ orgId: "org_1", actorUserId: "user_1" }])
+  })
+
+  it("decides from Stripe's live plan, not a mirror the webhook hasn't updated", async () => {
+    // The mirror still says Growth; Stripe already moved the clinic to
+    // Starter, so moving to Growth is a real change.
+    subscription("clinic_growth", "active")
+    fake.subscriptions.retrieve.mockResolvedValue({
+      id: "sub_1",
+      status: "active",
+      metadata: { eleva_tier: "clinic_starter" },
+    })
+    subscriptions.swapSubscriptionTier.mockResolvedValue({
+      id: "sub_1",
+      status: "active",
+    })
+    await changeClinicPlan(input)
+    expect(emitted).toEqual([
+      expect.objectContaining({
         payload: expect.objectContaining({
           fromTier: "clinic_starter",
           toTier: "clinic_growth",

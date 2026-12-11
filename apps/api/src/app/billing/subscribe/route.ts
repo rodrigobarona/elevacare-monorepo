@@ -5,6 +5,7 @@ import {
 } from "@eleva/api-client"
 import { refreshSessionEntitlements } from "@eleva/auth/server"
 import {
+  PlanTooSmallError,
   createOrgSubscription,
   swapSubscriptionTier,
   stripe,
@@ -227,6 +228,17 @@ export async function POST(request: Request) {
       { headers }
     )
   } catch (err) {
+    if (err instanceof PlanTooSmallError) {
+      return secureJson(
+        {
+          error: "plan_too_small",
+          code: "PLAN_TOO_SMALL",
+          seatsInUse: err.seatsInUse,
+          included: err.included,
+        },
+        { status: 409, headers }
+      )
+    }
     const message = err instanceof Error ? err.message : String(err)
     return secureJson(
       { error: "stripe_error", message },

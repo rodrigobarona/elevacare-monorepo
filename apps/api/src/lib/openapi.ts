@@ -2541,7 +2541,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
             },
             "409": {
               description:
-                "Org has no Stripe Customer; run provisioning backfill",
+                "Org has no Stripe Customer (run provisioning backfill), or use_team_billing: clinic plans are bought with POST /teams/{teamId}/billing/checkout",
               content: { "application/json": { schema: ErrorSchema } },
             },
             "502": {
@@ -2578,7 +2578,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
             },
             "409": {
               description:
-                "Org has no Stripe Customer; run provisioning backfill",
+                "Org has no Stripe Customer (run provisioning backfill), or PLAN_TOO_SMALL: more seats in use than the clinic plan includes",
               content: { "application/json": { schema: ErrorSchema } },
             },
             "502": {
@@ -4453,7 +4453,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
           operationId: "startTeamBillingCheckout",
           summary: "Start Embedded Checkout for the clinic's first plan",
           description:
-            "Requires billing:manage_org in the active team org and a revocable credential. Answers a Stripe Embedded Checkout session (mount its clientSecret with Stripe.js) for clinic_starter or clinic_growth, with automatic tax and the buyer's VAT number saved on the clinic's customer. Unpaid attempts without a card are cancelled first and every other open Checkout for a clinic plan is expired, so only one attempt can be paid. Stripe returns to the clinic's Billing page; the server builds that address and the request names none. The plan is active once Stripe confirms the first payment (webhook), not when Checkout closes. 409 SUBSCRIPTION_EXISTS while a plan is current (change it with POST /teams/{teamId}/billing/plan), 409 PAYMENT_PENDING while Stripe still processes a first payment, 409 NO_STRIPE_CUSTOMER, 503 PLAN_NOT_FOUND when the plan is missing from Stripe. Audited as billing_checkout.session_created.",
+            "Requires billing:manage_org in the active team org and a revocable credential. Answers a Stripe Embedded Checkout session (mount its clientSecret with Stripe.js) for clinic_starter or clinic_growth, with automatic tax and the buyer's VAT number saved on the clinic's customer. Unpaid attempts without a card are cancelled first and every other open Checkout for a clinic plan is expired, so only one attempt can be paid. Stripe returns to the clinic's Billing page; the server builds that address and the request names none. The plan is active once Stripe confirms the first payment (webhook), not when Checkout closes. 409 SUBSCRIPTION_EXISTS while a plan is current (change it with POST /teams/{teamId}/billing/plan), 409 PAYMENT_PENDING while Stripe still processes a first payment, 409 PLAN_TOO_SMALL when more seats are in use than tier includes, 409 NO_STRIPE_CUSTOMER, 503 PLAN_NOT_FOUND when the plan is missing from Stripe. Audited as billing_checkout.session_created.",
           tags: ["Teams"],
           requestParams: { path: z.object({ teamId: z.string().uuid() }) },
           requestBody: {
@@ -4479,7 +4479,13 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
             },
             "409": {
               description:
-                "SUBSCRIPTION_EXISTS, PAYMENT_PENDING or NO_STRIPE_CUSTOMER",
+                "SUBSCRIPTION_EXISTS, PAYMENT_PENDING, PLAN_TOO_SMALL or NO_STRIPE_CUSTOMER",
+              content: {
+                "application/json": { schema: TeamBillingErrorSchema },
+              },
+            },
+            "503": {
+              description: "PLAN_NOT_FOUND: the plan is missing from Stripe",
               content: {
                 "application/json": { schema: TeamBillingErrorSchema },
               },
@@ -4516,6 +4522,12 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
             },
             "409": {
               description: "PLAN_TOO_SMALL, PLAN_UNCHANGED or NO_SUBSCRIPTION",
+              content: {
+                "application/json": { schema: TeamBillingErrorSchema },
+              },
+            },
+            "503": {
+              description: "PLAN_NOT_FOUND: the plan is missing from Stripe",
               content: {
                 "application/json": { schema: TeamBillingErrorSchema },
               },

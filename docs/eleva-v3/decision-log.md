@@ -34,6 +34,8 @@ Each entry should include:
 
 ### 2026-12-11: 11.8 The clinic's Billing page (active)
 
+- **Owner.** The founder (product); engineering keeps the code in `@eleva/billing`
+  (`clinic-billing.ts`).
 - **What shipped.** `/team/{slug}/billing` shows the clinic's plan, the expert seats in use against
   the plan's limit, and the last twelve Stripe invoices. A clinic without a plan chooses Starter or
   Growth (cards in a React Aria radio group, the monthly total before VAT, a line on renewal and
@@ -69,7 +71,16 @@ Each entry should include:
   the test makes the paid subscription through Stripe's test API instead. A human payment in the
   form on staging is still owed.
 - **Out of scope.** Annual plans, a plan cache, and checking `returnUrl` on the older
-  `/billing/checkout` and `/billing/portal` routes, which accept any address.
+  `/billing/checkout` and `/billing/portal` routes, which accept any address. The older
+  `/billing/checkout` now refuses clinic plans (`use_team_billing`).
+- **Follow-up: seats during a downgrade.** A downgrade counts seats under the Redis seat lock, but
+  publishing a service takes the Postgres seat lock, so an expert can publish between the count
+  and Stripe's change, and until the webhook updates our tier. The fix is a pending lower cap
+  recorded under the Postgres lock and enforced by publishing until the change settles. Not built.
+- **Follow-up: an applied change whose audit row fails.** Stripe calls run before the audit
+  transaction (never inside it). If the audit insert fails after Stripe changed, cancelled or
+  expired something, the API answers 500 and the audit row is missing; Stripe's own events still
+  record it. Recording intent first and reconciling on retry is not built.
 
 ### 2026-12-09: 11.10 Change a role, leave a clinic (active)
 

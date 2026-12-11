@@ -139,7 +139,7 @@ async function stripeCustomer(teamId: string): Promise<string> {
 async function subscribeAsCheckoutWould(
   request: APIRequestContext,
   teamId: string
-): Promise<void> {
+): Promise<string> {
   const customer = await stripeCustomer(teamId)
   const card = await stripeApi(
     request,
@@ -147,7 +147,7 @@ async function subscribeAsCheckoutWould(
     "payment_methods/pm_card_visa/attach",
     { customer }
   )
-  await stripeApi(request, "POST", "subscriptions", {
+  const created = await stripeApi(request, "POST", "subscriptions", {
     customer,
     default_payment_method: String(card.id),
     "items[0][price]": await priceId(request, "eleva_clinic_starter"),
@@ -157,6 +157,7 @@ async function subscribeAsCheckoutWould(
     "metadata[eleva_tier]": "clinic_starter",
     "metadata[eleva_org_id]": teamId,
   })
+  return String(created.id)
 }
 
 test.describe("Phase 11.8 — the clinic's Billing page", () => {
@@ -177,6 +178,7 @@ test.describe("Phase 11.8 — the clinic's Billing page", () => {
 
   let cookie = ""
   let teamId = ""
+  let createdSubscriptionId: string | null = null
   let teamSlug = ""
 
   test.beforeAll(async ({ request }) => {
@@ -202,17 +204,29 @@ test.describe("Phase 11.8 — the clinic's Billing page", () => {
   test.afterAll(async ({ request }) => {
     if (!teamId) return
     const sql = neon(process.env.DATABASE_URL!)
-    // End the test subscription in Stripe so nothing renews.
+    // End the test subscriptions in Stripe so nothing renews: the one this
+    // test made (even if its webhook never arrived) and any the mirror has.
     const rows = (await sql`
       SELECT stripe_subscription_id FROM billing_subscriptions
       WHERE org_id = ${teamId}::uuid
         AND status IN ('active', 'trialing', 'past_due', 'incomplete')
     `) as Array<{ stripe_subscription_id: string }>
-    for (const row of rows) {
-      await request.delete(
-        `https://api.stripe.com/v1/subscriptions/${row.stripe_subscription_id}`,
+    const ids = new Set(rows.map((row) => row.stripe_subscription_id))
+    if (createdSubscriptionId) ids.add(createdSubscriptionId)
+    const left: string[] = []
+    for (const id of ids) {
+      const res = await request.delete(
+        `https://api.stripe.com/v1/subscriptions/${id}`,
         { headers: { Authorization: `Bearer ${stripeKey}` } }
       )
+      // 404: already gone. Anything else keeps the clinic for a retry.
+      if (!res.ok() && res.status() !== 404) left.push(id)
+    }
+    if (left.length > 0) {
+      console.warn(
+        `[team-billing] kept clinic ${teamId}: could not cancel ${left.join(", ")}`
+      )
+      return
     }
     await sql`DELETE FROM auth.organization WHERE id = ${teamId}::uuid`
   })
@@ -291,7 +305,7 @@ test.describe("Phase 11.8 — the clinic's Billing page", () => {
       )
       .toBe(0)
 
-    await subscribeAsCheckoutWould(page.request, teamId)
+    createdSubscriptionId = await subscribeAsCheckoutWould(page.request, teamId)
     await page.goto(url)
     const plan = page.getByTestId("billing-current-plan")
     await untilWebhook(

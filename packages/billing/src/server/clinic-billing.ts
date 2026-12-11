@@ -8,7 +8,9 @@ import {
   CLINIC_PLAN_TIERS,
   CLINIC_SEAT_CAPS,
   CURRENT_SUBSCRIPTION_STATUSES,
+  PlanTooSmallError,
   SEAT_PRICE_TYPE,
+  isClinicPlanTier,
   type ClinicPlanTier,
 } from "./seat-cap"
 import {
@@ -268,6 +270,16 @@ async function startCheckoutUnderLock(input: {
   if (isCurrent(await getClinicSubscription(input.orgId))) {
     throw new ClinicBillingError("SUBSCRIPTION_EXISTS")
   }
+  // The plan must hold the experts already publishing (the page offers only
+  // plans that fit; an API caller might not). Read under the seat lock.
+  const seatsInUse = await countBillableSeats(input.orgId)
+  if (seatsInUse > CLINIC_SEAT_CAPS[input.tier]) {
+    throw new PlanTooSmallError(
+      seatsInUse,
+      CLINIC_SEAT_CAPS[input.tier],
+      input.tier
+    )
+  }
   const customerId = await requireCustomer(input.orgId)
   const subscriptions = await listClinicStripeSubscriptions(customerId)
   if (subscriptions.some(isCurrent)) {
@@ -301,17 +313,25 @@ async function startCheckoutUnderLock(input: {
     }
     throw err
   }
+  let after: Stripe.Subscription[]
   try {
     await expireOtherClinicCheckouts(input, customerId, session.id)
+    // An earlier Checkout completed between the check above and the expiry
+    // pass is no longer "open" to expire: the check below catches it.
+    after = await listClinicStripeSubscriptions(customerId)
   } catch (err) {
-    // An earlier Checkout we could not close may still be payable: never
-    // hand out a second one next to it.
-    await expireCheckout(input, session.id, "replaced_by_newer_checkout")
+    // We could not confirm this is the only payable attempt: never hand it
+    // out. If closing it fails too, the original error still surfaces and
+    // Stripe ends the session within a day on its own.
+    await expireCheckout(input, session.id, "replaced_by_newer_checkout").catch(
+      (expireErr: unknown) =>
+        console.error(
+          `[clinic-billing] could not expire checkout ${session.id}`,
+          expireErr instanceof Error ? expireErr.message : expireErr
+        )
+    )
     throw err
   }
-  // An earlier Checkout completed between the check above and the expiry
-  // pass is no longer "open" to expire: close this one instead.
-  const after = await listClinicStripeSubscriptions(customerId)
   if (after.some(isCurrent) || after.some(isPaymentUnderway)) {
     await expireCheckout(input, session.id, "plan_paid_meanwhile")
     throw new ClinicBillingError(
@@ -372,10 +392,11 @@ async function cancelUnpaidAttempt(
   input: { orgId: string; actorUserId: string },
   subscriptionId: string
 ): Promise<void> {
+  // Stripe first, outside the database transaction; the audit row follows.
+  await stripe().subscriptions.cancel(subscriptionId)
   await withAudit(
     { orgId: input.orgId, actorUserId: input.actorUserId },
     async (_tx, ctx) => {
-      await stripe().subscriptions.cancel(subscriptionId)
       await ctx.emit({
         entity: "billing_subscription",
         action: "canceled",
@@ -398,15 +419,20 @@ async function expireOtherClinicCheckouts(
   customerId: string,
   keepId: string
 ): Promise<void> {
-  const open = await stripe().checkout.sessions.list({
+  // Collect every page first, then expire: expiring while paging would
+  // shift the list under the cursor.
+  const stale: string[] = []
+  for await (const session of stripe().checkout.sessions.list({
     customer: customerId,
     status: "open",
-    limit: 20,
-  })
-  for (const session of open.data) {
+    limit: 100,
+  })) {
     if (session.id === keepId) continue
     if (!CLINIC_TIERS.has(session.metadata?.eleva_tier ?? "")) continue
-    await expireCheckout(input, session.id, "replaced_by_newer_checkout")
+    stale.push(session.id)
+  }
+  for (const id of stale) {
+    await expireCheckout(input, id, "replaced_by_newer_checkout")
   }
 }
 
@@ -415,10 +441,11 @@ async function expireCheckout(
   sessionId: string,
   reason: "replaced_by_newer_checkout" | "plan_paid_meanwhile"
 ): Promise<void> {
+  // Stripe first, outside the database transaction; the audit row follows.
+  await stripe().checkout.sessions.expire(sessionId)
   await withAudit(
     { orgId: input.orgId, actorUserId: input.actorUserId },
     async (_tx, ctx) => {
-      await stripe().checkout.sessions.expire(sessionId)
       await ctx.emit({
         entity: "billing_checkout",
         action: "expired",
@@ -440,10 +467,18 @@ export async function changeClinicPlan(input: {
   actorUserId: string
   tier: ClinicPlanTier
 }): Promise<{ tier: ClinicPlanTier; status: string }> {
-  const current = await getClinicSubscription(input.orgId)
-  if (!current || !isCurrent(current)) {
+  const mirrored = await getClinicSubscription(input.orgId)
+  if (!mirrored) throw new ClinicBillingError("NO_SUBSCRIPTION")
+  // Stripe's own state, not the webhook mirror: a change made a moment ago
+  // may not have reached our database yet.
+  const live = await stripe().subscriptions.retrieve(
+    mirrored.stripeSubscriptionId
+  )
+  const liveTier = live.metadata?.eleva_tier
+  if (!isCurrent(live) || !isClinicPlanTier(liveTier)) {
     throw new ClinicBillingError("NO_SUBSCRIPTION")
   }
+  const current = { stripeSubscriptionId: live.id, tier: liveTier }
   if (current.tier === input.tier) {
     throw new ClinicBillingError("PLAN_UNCHANGED")
   }

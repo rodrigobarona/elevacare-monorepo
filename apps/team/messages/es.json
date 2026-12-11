@@ -265,7 +265,7 @@
         "too-small": "{inUse, plural, one {# especialista de tu clínica tiene} other {# especialistas de tu clínica tienen}} un servicio publicado y este plan tiene sitio para {included}. Una plaza queda libre cuando un especialista deja de tener servicios publicados o sale del equipo.",
         "unchanged": "Tu clínica ya está en este plan.",
         "no-plan": "Tu clínica no tiene un plan activo que cambiar. Actualiza la página para elegir uno.",
-        "failed": "No hemos podido cambiar tu plan. No se ha cambiado nada; inténtalo de nuevo en un momento."
+        "failed": "No hemos podido confirmar el cambio de plan. Actualiza la página para ver tu plan actual antes de intentarlo de nuevo."
       }
     },
     "choose": {
