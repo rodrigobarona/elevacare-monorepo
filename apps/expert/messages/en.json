@@ -222,6 +222,8 @@
       "delete-failed": "Could not delete the event type. Please try again.",
       "connect-incomplete": "Complete Payments setup before publishing. Stripe still needs payout details.",
       "seat-limit-reached": "Your clinic's seats are all in use, so this service cannot be published yet. Each expert with a published service uses one seat. Ask the clinic's owner or an admin to free a seat. Their Team page shows who holds each one.",
+      "seat-limit-larger": "All {cap} seats on your clinic's {plan, select, clinic_growth {Growth} other {Starter}} plan are in use, so this service can't be published yet. Each expert with a published service uses one seat. Ask the clinic's owner or an admin to free a seat, or to move the clinic to {larger, select, clinic_growth {Growth} other {Starter}}, which includes {largerCap} seats.",
+      "seat-limit-largest": "All {cap} seats on your clinic's {plan, select, clinic_growth {Growth} other {Starter}} plan are in use, so this service can't be published yet. Each expert with a published service uses one seat. Ask the clinic's owner or an admin to free a seat. Their Team page shows who holds each one.",
       "offer-invariant": "This offer cannot be published yet. Add a valid delivery mode and fix any country or language issues.",
       "generic": "Something went wrong. Please try again."
     },

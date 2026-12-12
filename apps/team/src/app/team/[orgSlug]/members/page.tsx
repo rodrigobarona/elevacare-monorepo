@@ -2,7 +2,9 @@ import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 import { getClinicSummary, listTeamMembers } from "@eleva/auth"
 import { getSessionForOrg } from "@eleva/auth/server"
-import { getClinicSeatAllowance } from "@eleva/billing/server"
+import { resolveTeamWorkspaceBase } from "@eleva/auth/org-routing"
+import { getClinicSeatAllowance, largerClinicPlan } from "@eleva/billing/server"
+import { LEGAL_ENTITY } from "@eleva/config/legal-entity"
 import { PageHeader } from "@eleva/ui/components/page-header"
 import { TeamRoster } from "./team-roster"
 
@@ -28,7 +30,15 @@ export default async function TeamMembersPage({
       <TeamRoster
         clinicName={clinic.profile.displayName}
         currentUserId={session.user.id}
-        seats={{ used: roster.billableSeats, cap: allowance.cap }}
+        seats={{
+          used: roster.billableSeats,
+          cap: allowance.cap,
+          plan: allowance.plan,
+          larger: largerClinicPlan(allowance.plan),
+          // Members:manage and billing:manage_org go to the same people.
+          billingHref: `${resolveTeamWorkspaceBase(orgSlug)}/billing`,
+          contactEmail: LEGAL_ENTITY.supportEmail,
+        }}
         members={roster.members.map((member) => ({
           memberId: member.memberId,
           userId: member.userId,

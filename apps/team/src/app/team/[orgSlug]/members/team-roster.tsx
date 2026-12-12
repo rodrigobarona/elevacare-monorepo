@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { CheckIcon, DotsThreeIcon, EnvelopeIcon, PlusIcon } from "@eleva/icons"
@@ -44,6 +45,7 @@ import {
   SelectValue,
 } from "@eleva/ui/components/select"
 import { StatusPill } from "@eleva/ui/components/status-pill"
+import type { ClinicPlanTier } from "@eleva/api-client"
 import {
   changeMemberRole,
   inviteMember,
@@ -81,6 +83,15 @@ function initials(name: string): string {
   return (first + last).toUpperCase() || "?"
 }
 
+type SeatLine = {
+  used: number
+  cap: number
+  plan: ClinicPlanTier
+  larger: { tier: ClinicPlanTier; cap: number } | null
+  billingHref: string
+  contactEmail: string
+}
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Errors about the address itself sit under the field; the rest above the buttons. */
@@ -98,12 +109,16 @@ export function TeamRoster({
 }: {
   clinicName: string
   currentUserId: string
-  /** Members with a published service, against what the plan includes. */
-  seats: { used: number; cap: number }
+  /**
+   * Members with a published service against what the plan includes, and
+   * where a full clinic goes for more: the next plan up, or a word with us.
+   */
+  seats: SeatLine
   members: RosterMember[]
   invitations: RosterInvitation[]
 }) {
   const t = useTranslations("members")
+  const planName = useTranslations("billing.plan")
   const seatStanding =
     seats.used > seats.cap ? "over" : seats.used === seats.cap ? "full" : "open"
   const format = useFormatter()
@@ -363,11 +378,44 @@ export function TeamRoster({
             }
           >
             {seatStanding === "over"
-              ? t("seatsOver", seats)
+              ? t("seatsOver", { used: seats.used, cap: seats.cap })
               : seatStanding === "full"
-                ? t("seatsFull", seats)
-                : t("seats", seats)}
+                ? t("seatsFull", { cap: seats.cap })
+                : t("seats", { used: seats.used, cap: seats.cap })}
           </p>
+          {/* A full clinic is told what the next plan up gives, or whom to ask. */}
+          {seatStanding === "open" ? null : seats.larger ? (
+            <p data-testid="team-seats-upgrade">
+              {t.rich("seatsUpgrade", {
+                plan: planName(seats.larger.tier),
+                cap: seats.larger.cap,
+                link: (chunks) => (
+                  <Link
+                    href={seats.billingHref}
+                    className="font-medium underline underline-offset-4"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          ) : (
+            <p data-testid="team-seats-contact">
+              {t.rich("seatsLargest", {
+                plan: planName(seats.plan),
+                cap: seats.cap,
+                email: seats.contactEmail,
+                link: (chunks) => (
+                  <a
+                    href={`mailto:${seats.contactEmail}`}
+                    className="font-medium underline underline-offset-4"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          )}
         </div>
         <p className="max-w-prose text-sm text-muted-foreground">
           {t("ownerNote")}

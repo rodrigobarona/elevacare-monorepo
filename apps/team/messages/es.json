@@ -45,6 +45,8 @@
     "seatsFull": "Las {cap} plazas están ocupadas. Una plaza queda libre cuando un especialista deja de tener servicios publicados o sale del equipo; entonces otro especialista puede publicar.",
     "seatsFullPill": "Todas las plazas ocupadas",
     "seatsOver": "{used} especialistas tienen un servicio publicado; tu plan incluye {cap} plazas. Quien ya tiene servicios publicados los conserva. Una plaza queda libre cuando un especialista deja de tener servicios publicados o sale del equipo; otro especialista podrá publicar cuando haya menos de {cap} plazas ocupadas.",
+    "seatsUpgrade": "Para dar cabida a más especialistas, cambia al plan {plan}: incluye {cap} plazas. <link>Ver planes</link>",
+    "seatsLargest": "{plan} es nuestro plan más grande. Para más de {cap} plazas, escríbenos a <link>{email}</link> y acordamos las condiciones para tu clínica.",
     "role": {
       "owner": "Titular",
       "admin": "Admin",
@@ -289,6 +291,7 @@
       "title": "Plazas de especialista",
       "inUse": "{inUse} de {included} plazas ocupadas",
       "help": "Una plaza se ocupa cuando un especialista de tu clínica tiene un servicio publicado, y queda libre cuando deja de tenerlo o sale del equipo.",
+      "more": "¿Necesitas más de {included} plazas? Escríbenos a <link>{email}</link> y acordamos las condiciones para tu clínica.",
       "link": "Ver tu equipo"
     },
     "invoices": {
