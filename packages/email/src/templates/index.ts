@@ -32,6 +32,13 @@ export {
   type ClinicDecisionProps,
 } from "./clinic-decision"
 export {
+  TeamMembershipEmail,
+  teamMembershipCopy,
+  type TeamMembershipCopy,
+  type TeamMembershipKind,
+  type TeamMembershipProps,
+} from "./team-membership"
+export {
   PartnerDecisionEmail,
   partnerDecisionCopy,
   type PartnerDecisionKind,

@@ -6,12 +6,14 @@ const {
   sendPaymentPayoutNotification,
   sendPartnerDecisionNotification,
   sendClinicDecisionNotification,
+  sendTeamMembershipNotification,
 } = vi.hoisted(() => ({
   sendClosedGateInvoiceNotification: vi.fn().mockResolvedValue(undefined),
   sendBookingNotification: vi.fn().mockResolvedValue(undefined),
   sendPaymentPayoutNotification: vi.fn().mockResolvedValue(undefined),
   sendPartnerDecisionNotification: vi.fn().mockResolvedValue(undefined),
   sendClinicDecisionNotification: vi.fn().mockResolvedValue(undefined),
+  sendTeamMembershipNotification: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock("@eleva/notifications", () => ({
@@ -20,8 +22,18 @@ vi.mock("@eleva/notifications", () => ({
   sendPaymentPayoutNotification,
   sendPartnerDecisionNotification,
   sendClinicDecisionNotification,
+  sendTeamMembershipNotification,
   isPartnerDecisionKind: (type: string) => type.startsWith("partner."),
-  isClinicDecisionKind: (type: string) => type.startsWith("clinic."),
+  isClinicDecisionKind: (type: string) =>
+    ["clinic.verified", "clinic.needs_changes", "clinic.rejected"].includes(
+      type
+    ),
+  isTeamMembershipKind: (type: string) =>
+    [
+      "clinic.member_joined",
+      "clinic.member_left",
+      "clinic.member_removed",
+    ].includes(type),
   parseBookingNotificationPayload: (
     type: string,
     payload: Record<string, unknown>
@@ -243,6 +255,29 @@ describe("handleSendNotification", () => {
       expect(sendPartnerDecisionNotification).not.toHaveBeenCalled()
     }
   )
+
+  it.each([
+    "clinic.member_joined",
+    "clinic.member_left",
+    "clinic.member_removed",
+  ])("forwards %s to sendTeamMembershipNotification", async (type) => {
+    sendTeamMembershipNotification.mockClear()
+    sendClinicDecisionNotification.mockClear()
+    const event = {
+      id: "evt-6",
+      type,
+      orgId: "org-1",
+      payload: {
+        memberId: "m-1",
+        userId: "u-1",
+        role: "member",
+        unpublishedServices: 0,
+      },
+    }
+    await handleSendNotification(event as never)
+    expect(sendTeamMembershipNotification).toHaveBeenCalledWith(event)
+    expect(sendClinicDecisionNotification).not.toHaveBeenCalled()
+  })
 
   it("refuses an event type no sender claims", async () => {
     await expect(

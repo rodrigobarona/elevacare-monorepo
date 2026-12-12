@@ -14,9 +14,11 @@ import {
   domainEventWritten,
   main,
   PARTNER_DECISION_EVENT_TYPES,
+  TEAM_MEMBERSHIP_EVENT_TYPES,
   withPlatformAdminContext,
   type ClinicDecisionPayload,
   type PartnerDecisionPayload,
+  type TeamMembershipPayload,
   type Tx,
 } from "@eleva/db"
 import {
@@ -37,6 +39,7 @@ export const DOMAIN_EVENT_TYPES = [
   ...CLOSED_GATE_INVOICE_EVENT_TYPES,
   ...PARTNER_DECISION_EVENT_TYPES,
   ...CLINIC_DECISION_EVENT_TYPES,
+  ...TEAM_MEMBERSHIP_EVENT_TYPES,
 ] as const
 
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number]
@@ -95,6 +98,12 @@ export type DomainEvent =
       idempotencyKey: string
       payload: ClinicDecisionPayload
     }
+  | {
+      type: (typeof TEAM_MEMBERSHIP_EVENT_TYPES)[number]
+      orgId: string
+      idempotencyKey: string
+      payload: TeamMembershipPayload
+    }
 
 const BOOKING_NOTIFICATION_SUBSCRIBERS = {
   "booking.confirmed": [SEND_NOTIFICATION_SUBSCRIBER],
@@ -127,6 +136,9 @@ export const DEFAULT_SUBSCRIBERS: Record<DomainEventType, readonly string[]> = {
   "clinic.verified": [SEND_NOTIFICATION_SUBSCRIBER],
   "clinic.needs_changes": [SEND_NOTIFICATION_SUBSCRIBER],
   "clinic.rejected": [SEND_NOTIFICATION_SUBSCRIBER],
+  "clinic.member_joined": [SEND_NOTIFICATION_SUBSCRIBER],
+  "clinic.member_left": [SEND_NOTIFICATION_SUBSCRIBER],
+  "clinic.member_removed": [SEND_NOTIFICATION_SUBSCRIBER],
 }
 
 export const OBSERVATIONAL_SUBSCRIBERS = ["logger"] as const

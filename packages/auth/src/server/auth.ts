@@ -51,6 +51,10 @@ import {
   refuseImpersonationSession,
   refuseUnverifiedSession,
 } from "./account-claim"
+import {
+  clearActiveWorkspaceWith,
+  type SessionStore,
+} from "./clear-active-workspace"
 import { crossSubDomainCookieConfig } from "./cookie-domain"
 import { cookieHeaderHasSession } from "./credentials"
 import { magicLinkServerHeaders } from "./magic-link-headers"
@@ -800,6 +804,21 @@ let authSingleton: ReturnType<typeof createAuth> | undefined
 export function getAuth() {
   if (!authSingleton) authSingleton = createAuth()
   return authSingleton
+}
+
+/**
+ * After someone leaves or is removed from a workspace (11.11): their
+ * sessions that had it open move to their default workspace. Call it once
+ * the membership is gone, never inside the transaction that deletes it.
+ */
+export async function clearActiveWorkspace(input: {
+  userId: string
+  orgId: string
+}): Promise<number> {
+  return clearActiveWorkspaceWith(getAuth() as unknown as SessionStore, {
+    ...input,
+    fallbackOrgId: findDefaultOrganizationId,
+  })
 }
 
 export const auth = {

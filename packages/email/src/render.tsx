@@ -14,6 +14,10 @@ import {
   type ClinicDecisionProps,
 } from "./templates/clinic-decision"
 import {
+  TeamMembershipEmail,
+  type TeamMembershipProps,
+} from "./templates/team-membership"
+import {
   BookingConfirmedEmail,
   type BookingConfirmedProps,
 } from "./templates/booking-confirmed"
@@ -110,6 +114,12 @@ export async function renderClinicDecision(
   props: ClinicDecisionProps
 ): Promise<string> {
   return render(<ClinicDecisionEmail {...props} />)
+}
+
+export async function renderTeamMembership(
+  props: TeamMembershipProps
+): Promise<string> {
+  return render(<TeamMembershipEmail {...props} />)
 }
 
 export async function renderPaymentPayoutNotice(

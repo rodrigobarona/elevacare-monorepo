@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => {
     memberReadAuth: vi.fn(),
     markSeatSyncPending: vi.fn(),
     enqueueSeatSync: vi.fn(),
+    clearActiveWorkspace: vi.fn(),
   }
 })
 
@@ -43,6 +44,11 @@ vi.mock("@eleva/auth", () => ({
   changeTeamMemberRole: (...args: unknown[]) =>
     mocks.changeTeamMemberRole(...args),
   leaveTeam: (...args: unknown[]) => mocks.leaveTeam(...args),
+}))
+
+vi.mock("@eleva/auth/server/auth", () => ({
+  clearActiveWorkspace: (...args: unknown[]) =>
+    mocks.clearActiveWorkspace(...args),
 }))
 
 vi.mock("@eleva/billing/server", () => ({
@@ -394,6 +400,30 @@ describe("/teams/{teamId} members and invitations", () => {
       expect(mocks.enqueueSeatSync).toHaveBeenCalledWith(TEAM_ID, USER_ID)
     })
 
+    it("moves the removed person's sessions off the clinic, after the removal", async () => {
+      const REMOVED = "00000000-0000-4000-8000-0000000000e2"
+      mocks.removeTeamMember.mockResolvedValue({
+        userId: REMOVED,
+        unpublishedServices: 0,
+      })
+      expect((await remove()).status).toBe(200)
+      expect(mocks.clearActiveWorkspace).toHaveBeenCalledWith({
+        userId: REMOVED,
+        orgId: TEAM_ID,
+      })
+      // Still removed when the session store cannot be reached.
+      mocks.clearActiveWorkspace.mockRejectedValueOnce(new Error("redis down"))
+      expect((await remove()).status).toBe(200)
+    })
+
+    it("clears no session when the removal is refused", async () => {
+      mocks.removeTeamMember.mockRejectedValue(
+        new mocks.TeamMemberError("CANNOT_REMOVE_OWNER")
+      )
+      await remove()
+      expect(mocks.clearActiveWorkspace).not.toHaveBeenCalled()
+    })
+
     it("still answers 200 when the Stripe sync has to wait", async () => {
       mocks.removeTeamMember.mockResolvedValue({
         userId: USER_ID,
@@ -518,6 +548,11 @@ describe("/teams/{teamId} members and invitations", () => {
       )
       expect(mocks.markSeatSyncPending).toHaveBeenCalledWith(TEAM_ID, "tx")
       expect(mocks.enqueueSeatSync).toHaveBeenCalledWith(TEAM_ID, USER_ID)
+      // The leaver's other sessions stop opening the clinic too.
+      expect(mocks.clearActiveWorkspace).toHaveBeenCalledWith({
+        userId: USER_ID,
+        orgId: TEAM_ID,
+      })
     })
 
     it("only leaves the active team, and never an expert practice", async () => {

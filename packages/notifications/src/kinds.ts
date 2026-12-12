@@ -168,6 +168,30 @@ export const NOTIFICATION_KINDS = {
     category: "system",
     templateId: "clinic.rejected",
   },
+  // Someone joined or left a clinic: its owner and admins are told.
+  "clinic.member_joined": {
+    channels: ["email", "in_app"],
+    urgency: "normal",
+    scope: "org",
+    category: "system",
+    templateId: "clinic.member_joined",
+  },
+  "clinic.member_left": {
+    channels: ["email", "in_app"],
+    urgency: "normal",
+    scope: "org",
+    category: "system",
+    templateId: "clinic.member_left",
+  },
+  // Told to the person removed: email only, as they have no inbox in the
+  // clinic any more.
+  "clinic.member_removed": {
+    channels: ["email"],
+    urgency: "normal",
+    scope: "org",
+    category: "system",
+    templateId: "clinic.member_removed",
+  },
   "auth.magic_link": {
     channels: ["email"],
     urgency: "urgent",

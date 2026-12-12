@@ -4,12 +4,14 @@ import {
   isClosedGateKind,
   isPartnerDecisionKind,
   isPaymentPayoutNotificationKind,
+  isTeamMembershipKind,
   parseBookingNotificationPayload,
   sendBookingNotification,
   sendClinicDecisionNotification,
   sendClosedGateInvoiceNotification,
   sendPartnerDecisionNotification,
   sendPaymentPayoutNotification,
+  sendTeamMembershipNotification,
 } from "@eleva/notifications"
 import type { DomainEventSubscriber } from "../domain-events"
 import { scheduleBookingReminders } from "../notifications/reminders"
@@ -84,6 +86,15 @@ export const handleSendNotification: DomainEventSubscriber = async (event) => {
   }
   if (isClinicDecisionKind(event.type)) {
     await sendClinicDecisionNotification({
+      id: event.id,
+      type: event.type,
+      orgId: event.orgId,
+      payload: event.payload,
+    })
+    return
+  }
+  if (isTeamMembershipKind(event.type)) {
+    await sendTeamMembershipNotification({
       id: event.id,
       type: event.type,
       orgId: event.orgId,

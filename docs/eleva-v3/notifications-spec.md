@@ -257,10 +257,14 @@ Appended since: Phase 10 `crm.follow_up_due`; Phase 12 `partner.approved` /
 `needs_changes` / `rejected` (email to the expert); Phase 11.5
 `clinic.verified` / `needs_changes` / `rejected` (email and inbox notice to
 the clinic's owner and admins; the reason is in the email only, never in
-the subject or the inbox line).
+the subject or the inbox line); Phase 11.11 `clinic.member_joined` and
+`clinic.member_left` (email and inbox notice to the clinic's owner and
+admins, without the person the notice is about) and `clinic.member_removed`
+(email only, to the person removed: they have no inbox in the clinic any
+more). Clinic invitations stay `auth.org_invitation` (the invitee may have no
+account), so no `team.invitation` kind is added.
 
-Still to be appended by their phase, in their own PR: Phase 11
-`team.invitation`, `team.member_joined`; Phase 14
+Still to be appended by their phase, in their own PR: Phase 14
 `calendar.reconnect_required`, `migration.welcome`.
 
 **Not in Lane 1**: anything Multibanco-voucher-related (feature excluded).

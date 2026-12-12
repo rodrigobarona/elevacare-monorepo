@@ -61,6 +61,11 @@ vi.mock("@eleva/db", () => ({
     "clinic.needs_changes",
     "clinic.rejected",
   ],
+  TEAM_MEMBERSHIP_EVENT_TYPES: [
+    "clinic.member_joined",
+    "clinic.member_left",
+    "clinic.member_removed",
+  ],
   main: {
     domainEventDeliveries: {
       id: "id",

@@ -214,6 +214,11 @@ export {
   type ClinicDecisionEventType,
   type ClinicDecisionPayload,
 } from "./queries/clinic-verifications"
+export {
+  TEAM_MEMBERSHIP_EVENT_TYPES,
+  type TeamMembershipEventType,
+  type TeamMembershipPayload,
+} from "./queries/team-membership-events"
 export type {
   ExpertCredential,
   ExpertSocialLink,

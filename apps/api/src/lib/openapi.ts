@@ -4324,7 +4324,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
           operationId: "removeTeamMember",
           summary: "Remove someone from the clinic",
           description:
-            "Requires members:manage in the active team org and a revocable credential. The person loses access to the clinic, their services in it are unpublished in the same transaction and they take no new booking there; the Stripe seat count is then synced. The owner and the admins may remove an admin. 409 CANNOT_REMOVE_OWNER, 409 CANNOT_REMOVE_SELF (to go yourself, POST /teams/{teamId}/leave), and 409 MEMBER_HAS_UPCOMING_SESSIONS while the member has sessions booked (upcomingSessions: they have to be done or cancelled first) or a slot someone is paying for right now (pendingBookings: try again in a few minutes). Audited as membership.removed.",
+            "Requires members:manage in the active team org and a revocable credential. The person loses access to the clinic, their services in it are unpublished in the same transaction and they take no new booking there; the Stripe seat count is then synced. The owner and the admins may remove an admin. 409 CANNOT_REMOVE_OWNER, 409 CANNOT_REMOVE_SELF (to go yourself, POST /teams/{teamId}/leave), and 409 MEMBER_HAS_UPCOMING_SESSIONS while the member has sessions booked (upcomingSessions: they have to be done or cancelled first) or a slot someone is paying for right now (pendingBookings: try again in a few minutes). The removed person is told by email (clinic.member_removed), and their sessions that had the clinic open move to their default workspace. Audited as membership.removed.",
           tags: ["Teams"],
           requestParams: {
             path: z.object({
@@ -4401,7 +4401,7 @@ export function generateOpenApiSpec(): ReturnType<typeof createDocument> {
           operationId: "leaveTeam",
           summary: "Leave the clinic",
           description:
-            "Any member of the clinic, for themself, with a revocable credential; teamId must be the caller's active team org. The caller loses access to the clinic, their services in it are unpublished in the same transaction, and the Stripe seat count is then synced. Their Eleva account and Space stay as they are. 409 OWNER_CANNOT_LEAVE: the owner stays with the clinic. 409 MEMBER_HAS_UPCOMING_SESSIONS while the caller has sessions booked in the clinic (upcomingSessions) or a slot someone is paying for right now (pendingBookings). Audited as membership.removed with left true.",
+            "Any member of the clinic, for themself, with a revocable credential; teamId must be the caller's active team org. The caller loses access to the clinic, their services in it are unpublished in the same transaction, and the Stripe seat count is then synced. Their Eleva account and Space stay as they are. 409 OWNER_CANNOT_LEAVE: the owner stays with the clinic. 409 MEMBER_HAS_UPCOMING_SESSIONS while the caller has sessions booked in the clinic (upcomingSessions) or a slot someone is paying for right now (pendingBookings). The clinic's owner and admins are told by email and inbox (clinic.member_left), and the caller's sessions that had the clinic open move to their default workspace. Audited as membership.removed with left true.",
           tags: ["Teams"],
           requestParams: { path: z.object({ teamId: z.string().uuid() }) },
           responses: {

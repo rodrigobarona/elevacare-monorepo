@@ -328,6 +328,30 @@
       "why": "A role change is undone with the same menu, so it saves at once; only Delete is destructive and treated differently.",
       "apply": "11.10: a role change saves on choice and confirms with a toast ('{name} is now an admin'); only removing and leaving ask first.",
       "query": "team members settings with change member role menu"
+    },
+    {
+      "id": "11-team/28",
+      "file": "img/28-postman-left-team-data-stays.jpg",
+      "app": "Postman",
+      "platform": "web",
+      "type": "screen",
+      "mobbin_url": "https://mobbin.com/screens/db4b8f10-cff4-4643-95ce-3610dc733e19?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp",
+      "pattern": "Leaving a team says what stays yours: the data moves to your personal workspaces",
+      "why": "The worry after leaving is losing your own things; the first sentence answers it and the one button goes home.",
+      "apply": "11.11: the removal email says the account and the Space stay just as they are, and its one button opens Eleva, not the clinic.",
+      "query": "email telling a user they were removed from a team workspace"
+    },
+    {
+      "id": "11-team/29",
+      "file": "img/29-bonsai-removal-revokes-access.jpg",
+      "app": "Bonsai",
+      "platform": "web",
+      "type": "screen",
+      "mobbin_url": "https://mobbin.com/screens/5b4cbb52-c232-4bfa-9ffd-4dafa18fa355?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp",
+      "pattern": "Removing a person names the consequence in one sentence: their access to everything ends",
+      "why": "Plain cause and effect, no jargon; the person is named, so it is clear who is affected.",
+      "apply": "11.11: the notices name the person and the clinic, and say in one sentence that access to the clinic ended; services taken off its pages are counted.",
+      "query": "email telling a user they were removed from a team workspace"
     }
   ],
   "judging_criteria": [
