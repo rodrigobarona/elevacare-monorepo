@@ -81,6 +81,20 @@ export function humanApiMessage(err: unknown): string | undefined {
   return undefined
 }
 
+/** The clinic's plan and its seat count from a SEAT_LIMIT_REACHED refusal. */
+export function seatLimitDetails(
+  err: unknown
+): { plan: "clinic_starter" | "clinic_growth"; cap: number } | undefined {
+  const body = readBodyRecord(err)
+  if (!body || body.error !== "SEAT_LIMIT_REACHED") return undefined
+  const { plan, cap } = body
+  if (plan !== "clinic_starter" && plan !== "clinic_growth") return undefined
+  if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 1) {
+    return undefined
+  }
+  return { plan, cap }
+}
+
 function readBodyRecord(err: unknown): Record<string, unknown> | null {
   if (!(err instanceof ApiClientError)) return null
   const body = err.body

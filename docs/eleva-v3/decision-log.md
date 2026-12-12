@@ -76,6 +76,40 @@ Each entry should include:
   why the reader got it; the five-minute cookie window above is the open point). Captures:
   `captures/2026-12-12-11-11-team-notices-after/11-team/19-email-*`.
 
+### 2026-12-11: 11.9 "No seat left" points to Billing (active)
+
+- **Owner.** The founder (product); engineering keeps the next-plan rule in `@eleva/billing`
+  (`largerClinicPlan` in `seat-cap.ts`).
+- **What shipped.** When every seat is in use (or more than the plan includes), the Team page's seat
+  line now says what the next plan up gives, "move to Growth: it includes 20 seats", with a "See
+  plans" link to `/team/{slug}/billing`. A clinic already on Growth reads that Growth is the largest
+  plan and gets the support address for more than 20 seats (F-06: no published Enterprise plan;
+  terms agreed per clinic). The Billing page's seat section carries the same address for a clinic
+  on the largest plan.
+- **The expert's message names the plan, without a link.** Only clinicians (role `member`) publish
+  in `/expert/{clinic}`: owners and admins are sent to `/team/{clinic}`, and an admin keeps no
+  practice (11.10). A clinician cannot open Billing, so their "no seat left" message says which plan
+  is full, how many seats it has, and asks the owner or an admin to free a seat or move the clinic
+  to Growth (20 seats). It has no link that would end in a 404. The plan and cap come from the
+  `SEAT_LIMIT_REACHED` body; nothing in the API changed.
+- **No price on the Team page.** The seat line names the seats the bigger plan includes, not its
+  price: prices come from Stripe, and the Billing page already shows the monthly total before VAT
+  and the proration before any change. The Team page makes no Stripe call.
+- **Research and panel.** Mobbin reference 11-team/18 (Navattic's limit prompt; Eleva says both
+  the limit and what upgrading gives). Judges: UI 8.6, UX and writing 8.8, trust, legal and
+  accessibility 8.6. Before:
+  `design-audit/captures/2026-12-09-11-10-roles-after/11-team/11-team-seats-full.desktop.jpg`;
+  after: `design-audit/captures/2026-12-11-11-9-seats-after/11-team/`.
+- **Proof.** Unit tests for the next plan (`seat-cap.test.ts`) and the refusal's details
+  (`apps/expert/src/lib/map-api-error.test.ts`); the opt-in `e2e/team-members.spec.ts` passes on
+  loopback and checks the Growth line and the Billing link on a full Starter clinic. The expert's
+  message and the Growth contact line are proven by tests and copy review, not by a capture.
+- **Follow-ups from 11.8 (CodeRabbit, not built).** (1) A plan change that Stripe applied cannot be
+  reconciled if the audit write after it fails: that needs the intent recorded before the swap and
+  a reconciling retry. The error copy no longer claims nothing changed. (2) A downgrade counts seats
+  under the Redis lock, but an expert can publish between that count and Stripe's update: closing it
+  means a pending cap held under the Postgres seat lock, which touches the publish path.
+
 ### 2026-12-11: 11.8 The clinic's Billing page (active)
 
 - **Owner.** The founder (product); engineering keeps the code in `@eleva/billing`

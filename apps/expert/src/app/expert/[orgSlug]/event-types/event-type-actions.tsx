@@ -20,7 +20,11 @@ import {
   AlertDialogTitle,
 } from "@eleva/ui/components/alert-dialog"
 import { isOfferInvariantError } from "@eleva/scheduling/offer-invariant-fields"
-import { togglePublishAction, deleteEventTypeAction } from "./actions"
+import {
+  togglePublishAction,
+  deleteEventTypeAction,
+  type SeatLimit,
+} from "./actions"
 
 interface Props {
   eventTypeId: string
@@ -48,8 +52,26 @@ export function EventTypeActions({
   const [deleteOpen, setDeleteOpen] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
-  function friendlyError(code: string, message?: string): string {
+  function friendlyError(
+    code: string,
+    message?: string,
+    seatLimit?: SeatLimit
+  ): string {
     if (message && message.trim().length > 0) return message
+    // Say which plan is full and what the next one up includes (11.9).
+    if (code === "seat-limit-reached" && seatLimit) {
+      return seatLimit.larger
+        ? t("error.seat-limit-larger", {
+            cap: seatLimit.cap,
+            plan: seatLimit.plan,
+            larger: seatLimit.larger.tier,
+            largerCap: seatLimit.larger.cap,
+          })
+        : t("error.seat-limit-largest", {
+            cap: seatLimit.cap,
+            plan: seatLimit.plan,
+          })
+    }
     if ((ERROR_KEYS as readonly string[]).includes(code)) {
       return t(`error.${code}` as Parameters<typeof t>[0])
     }
@@ -80,7 +102,7 @@ export function EventTypeActions({
             return
           }
         }
-        setError(friendlyError(result.error, result.message))
+        setError(friendlyError(result.error, result.message, result.seatLimit))
         return
       }
       router.refresh()

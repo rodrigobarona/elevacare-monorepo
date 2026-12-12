@@ -45,6 +45,8 @@
     "seatsFull": "All {cap} seats are in use. A seat frees up when an expert unpublishes their last service or leaves the team; then another expert can publish.",
     "seatsFullPill": "All seats in use",
     "seatsOver": "{used} experts have a published service; your plan includes {cap} seats. Everyone who is published stays published. A seat frees up when an expert unpublishes their last service or leaves the team; another expert can publish once fewer than {cap} seats are in use.",
+    "seatsUpgrade": "To make room for more experts, move to {plan}: it includes {cap} seats. <link>See plans</link>",
+    "seatsLargest": "{plan} is our largest plan. For more than {cap} seats, write to us at <link>{email}</link> and we'll agree terms for your clinic.",
     "role": {
       "owner": "Owner",
       "admin": "Admin",
@@ -289,6 +291,7 @@
       "title": "Expert seats",
       "inUse": "{inUse} of {included} seats in use",
       "help": "A seat is taken when an expert in your clinic has a published service, and frees up when they unpublish or leave.",
+      "more": "Need more than {included} seats? Write to us at <link>{email}</link> and we'll agree terms for your clinic.",
       "link": "See your team"
     },
     "invoices": {
