@@ -1,6 +1,11 @@
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 import { resolveTeamWorkspaceBase } from "@eleva/auth/org-routing"
+import {
+  isClinicPlanTier,
+  largerClinicPlan,
+  type ClinicPlanTier,
+} from "@eleva/billing/server"
 import { getSessionForOrg } from "@eleva/auth/server"
 import { env, resolveGatewayUrl } from "@eleva/config/env"
 import { LEGAL_ENTITY } from "@eleva/config/legal-entity"
@@ -27,6 +32,12 @@ export default async function TeamBillingPage({
     searchParams,
   ])
   const billing = await api.teams.getBilling(session.orgId)
+  // From the subscription's tier and the shared seat caps, not from the
+  // plans Stripe offers for sale right now: a plan taken off sale is still
+  // the clinic's plan.
+  const tier = billing.subscription?.tier
+  const onLargestPlan =
+    isClinicPlanTier(tier) && largerClinicPlan(tier as ClinicPlanTier) === null
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -39,6 +50,7 @@ export default async function TeamBillingPage({
         stripePublishableKey={env().STRIPE_PUBLISHABLE_KEY ?? ""}
         termsHref={`${resolveGatewayUrl()}/legal/terms`}
         contactEmail={LEGAL_ENTITY.supportEmail}
+        onLargestPlan={onLargestPlan}
       />
     </div>
   )

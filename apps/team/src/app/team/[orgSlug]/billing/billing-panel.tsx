@@ -46,6 +46,7 @@ export function BillingPanel({
   stripePublishableKey,
   termsHref,
   contactEmail,
+  onLargestPlan: onLargestTier,
 }: {
   billing: TeamBilling
   teamBase: string
@@ -54,6 +55,8 @@ export function BillingPanel({
   termsHref: string
   /** Where a clinic on the largest plan writes for more seats (F-06). */
   contactEmail: string
+  /** The subscription's tier is the largest there is (more is agreed). */
+  onLargestPlan: boolean
 }) {
   const t = useTranslations("billing")
   const { subscription, seats, plans, invoices } = billing
@@ -64,10 +67,8 @@ export function BillingPanel({
   const currentPlan = current
     ? plans.find((plan) => plan.tier === current.tier)
     : undefined
-  // No published plan is bigger: more seats are agreed with us (F-06).
-  const onLargestPlan =
-    currentPlan !== undefined &&
-    !plans.some((plan) => plan.includedSeats > currentPlan.includedSeats)
+  // No plan is bigger: more seats are agreed with us (F-06).
+  const onLargestPlan = current !== null && onLargestTier
 
   return (
     <div className="space-y-8">

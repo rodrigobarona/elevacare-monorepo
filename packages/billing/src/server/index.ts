@@ -70,6 +70,7 @@ export {
   assertSeatAvailable,
   clinicPlanTier,
   getClinicSeatAllowance,
+  isClinicPlanTier,
   largerClinicPlan,
   type ClinicPlanTier,
 } from "./seat-cap"
