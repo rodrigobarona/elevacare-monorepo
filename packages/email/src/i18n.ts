@@ -143,6 +143,39 @@ const translations = {
       why: (clinic: string) =>
         `You received this email because you are an owner or admin of ${clinic} on Eleva Care.`,
     },
+    team: {
+      joinedTitle: (name: string) => `${name} joined your clinic`,
+      joinedExpert: (name: string, clinic: string) =>
+        `${name} accepted your invitation and is now an expert at ${clinic}. They take a seat on your plan when they publish their first service.`,
+      joinedAdmin: (name: string, clinic: string) =>
+        `${name} accepted your invitation and is now an admin of ${clinic}. Admins manage the team, the clinic profile and billing.`,
+      leftTitle: (name: string) => `${name} left your clinic`,
+      leftBody: (name: string, clinic: string) =>
+        `${name} left ${clinic} and no longer has access to it. Their Eleva Care account stays as it is.`,
+      leftServices: (count: number) =>
+        count === 1
+          ? "Their published service was taken off your clinic's pages, so their seat is free again."
+          : `Their ${count} published services were taken off your clinic's pages, so their seat is free again.`,
+      removedTitle: (clinic: string) => `You're no longer part of ${clinic}`,
+      removedBody: (clinic: string) =>
+        `You no longer have access to ${clinic}'s workspace on Eleva Care. Your Eleva Care account and your Space stay just as they are.`,
+      removedServices: (count: number) =>
+        count === 1
+          ? "Your service in the clinic was taken off its pages."
+          : `Your ${count} services in the clinic were taken off its pages.`,
+      removedHelp:
+        "If you think this is a mistake, please talk to the clinic directly.",
+      personLabel: "Person",
+      roleLabel: "Role",
+      roleExpert: "Expert",
+      roleAdmin: "Admin",
+      ctaTeam: "Open your team",
+      ctaEleva: "Open Eleva Care",
+      someone: "Someone",
+      theClinic: "the clinic",
+      removedWhy: (clinic: string) =>
+        `You received this email because you were part of ${clinic} on Eleva Care.`,
+    },
     payout: {
       paidTitle: "Payout sent",
       paidSubtitle: "Your payout is on the way to your bank account.",
@@ -371,6 +404,39 @@ const translations = {
       yourClinic: "a sua clínica",
       why: (clinic: string) =>
         `Recebeu este email porque é titular ou administra ${clinic} na Eleva Care.`,
+    },
+    team: {
+      joinedTitle: (name: string) => `${name} juntou-se à sua clínica`,
+      joinedExpert: (name: string, clinic: string) =>
+        `${name} aceitou o seu convite e é agora especialista em ${clinic}. Passa a ocupar um lugar no seu plano quando publicar o primeiro serviço.`,
+      joinedAdmin: (name: string, clinic: string) =>
+        `${name} aceitou o seu convite e passa a administrar ${clinic}. Quem administra gere a equipa, o perfil da clínica e a faturação.`,
+      leftTitle: (name: string) => `${name} saiu da sua clínica`,
+      leftBody: (name: string, clinic: string) =>
+        `${name} saiu de ${clinic} e deixou de ter acesso à clínica. A conta Eleva Care de ${name} mantém-se como está.`,
+      leftServices: (count: number) =>
+        count === 1
+          ? "O serviço publicado foi retirado das páginas da sua clínica, por isso o lugar ficou livre."
+          : `Os ${count} serviços publicados foram retirados das páginas da sua clínica, por isso o lugar ficou livre.`,
+      removedTitle: (clinic: string) => `Já não faz parte de ${clinic}`,
+      removedBody: (clinic: string) =>
+        `Já não tem acesso à área de trabalho de ${clinic} na Eleva Care. A sua conta Eleva Care e o seu Espaço mantêm-se como estão.`,
+      removedServices: (count: number) =>
+        count === 1
+          ? "O seu serviço na clínica foi retirado das páginas dela."
+          : `Os seus ${count} serviços na clínica foram retirados das páginas dela.`,
+      removedHelp:
+        "Se acha que isto é um engano, fale diretamente com a clínica.",
+      personLabel: "Pessoa",
+      roleLabel: "Função",
+      roleExpert: "Especialista",
+      roleAdmin: "Administração",
+      ctaTeam: "Abrir a equipa",
+      ctaEleva: "Abrir a Eleva Care",
+      someone: "Alguém",
+      theClinic: "a clínica",
+      removedWhy: (clinic: string) =>
+        `Recebeu este email porque fazia parte de ${clinic} na Eleva Care.`,
     },
     payout: {
       paidTitle: "Pagamento enviado",
@@ -603,6 +669,39 @@ const translations = {
       why: (clinic: string) =>
         `Has recibido este correo porque eres titular o administras ${clinic} en Eleva Care.`,
     },
+    team: {
+      joinedTitle: (name: string) => `${name} se ha unido a tu clínica`,
+      joinedExpert: (name: string, clinic: string) =>
+        `${name} ha aceptado tu invitación y ahora es especialista en ${clinic}. Ocupará una plaza de tu plan cuando publique su primer servicio.`,
+      joinedAdmin: (name: string, clinic: string) =>
+        `${name} ha aceptado tu invitación y ahora administra ${clinic}. Quien administra gestiona el equipo, el perfil de la clínica y la facturación.`,
+      leftTitle: (name: string) => `${name} ha dejado tu clínica`,
+      leftBody: (name: string, clinic: string) =>
+        `${name} ha dejado ${clinic} y ya no tiene acceso a la clínica. Su cuenta de Eleva Care sigue como está.`,
+      leftServices: (count: number) =>
+        count === 1
+          ? "Su servicio publicado se ha retirado de las páginas de tu clínica, así que su plaza vuelve a estar libre."
+          : `Sus ${count} servicios publicados se han retirado de las páginas de tu clínica, así que su plaza vuelve a estar libre.`,
+      removedTitle: (clinic: string) => `Ya no formas parte de ${clinic}`,
+      removedBody: (clinic: string) =>
+        `Ya no tienes acceso al espacio de trabajo de ${clinic} en Eleva Care. Tu cuenta de Eleva Care y tu Espacio siguen tal como están.`,
+      removedServices: (count: number) =>
+        count === 1
+          ? "Tu servicio en la clínica se ha retirado de sus páginas."
+          : `Tus ${count} servicios en la clínica se han retirado de sus páginas.`,
+      removedHelp:
+        "Si crees que es un error, habla directamente con la clínica.",
+      personLabel: "Persona",
+      roleLabel: "Función",
+      roleExpert: "Especialista",
+      roleAdmin: "Administración",
+      ctaTeam: "Abrir el equipo",
+      ctaEleva: "Abrir Eleva Care",
+      someone: "Alguien",
+      theClinic: "la clínica",
+      removedWhy: (clinic: string) =>
+        `Has recibido este correo porque formabas parte de ${clinic} en Eleva Care.`,
+    },
     payout: {
       paidTitle: "Pago enviado",
       paidSubtitle: "Tu payout está en camino a tu cuenta bancaria.",
@@ -801,6 +900,27 @@ export interface EmailTranslations {
     ctaSee: string
     yourClinic: string
     why: (clinic: string) => string
+  }
+  team: {
+    joinedTitle: (name: string) => string
+    joinedExpert: (name: string, clinic: string) => string
+    joinedAdmin: (name: string, clinic: string) => string
+    leftTitle: (name: string) => string
+    leftBody: (name: string, clinic: string) => string
+    leftServices: (count: number) => string
+    removedTitle: (clinic: string) => string
+    removedBody: (clinic: string) => string
+    removedServices: (count: number) => string
+    removedHelp: string
+    personLabel: string
+    roleLabel: string
+    roleExpert: string
+    roleAdmin: string
+    ctaTeam: string
+    ctaEleva: string
+    someone: string
+    theClinic: string
+    removedWhy: (clinic: string) => string
   }
   payout: {
     paidTitle: string

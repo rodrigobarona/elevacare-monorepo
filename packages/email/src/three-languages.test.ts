@@ -13,6 +13,7 @@ import {
   renderInvoiceClosedGate,
   renderPartnerDecision,
   renderPaymentPayoutNotice,
+  renderTeamMembership,
 } from "./render"
 
 /**
@@ -423,6 +424,91 @@ const EMAILS: Record<string, Render> = {
       verified: true,
       locale,
     }),
+  "someone joined a clinic as an expert": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_joined",
+      href: GIVEN.href,
+      clinicName: GIVEN.clinic,
+      memberName: GIVEN.expert,
+      role: "member",
+      name: GIVEN.member,
+      locale,
+    }),
+  "someone joined a clinic as an admin": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_joined",
+      href: GIVEN.href,
+      clinicName: GIVEN.clinic,
+      memberName: GIVEN.expert,
+      role: "admin",
+      locale,
+    }),
+  "someone left a clinic": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_left",
+      href: GIVEN.href,
+      clinicName: GIVEN.clinic,
+      memberName: GIVEN.expert,
+      role: "member",
+      name: GIVEN.member,
+      locale,
+    }),
+  "someone left a clinic, their services unpublished": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_left",
+      href: GIVEN.href,
+      clinicName: GIVEN.clinic,
+      memberName: GIVEN.expert,
+      role: "member",
+      unpublishedServices: 2,
+      locale,
+    }),
+  "someone left a clinic, one service unpublished": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_left",
+      href: GIVEN.href,
+      clinicName: GIVEN.clinic,
+      memberName: GIVEN.expert,
+      role: "member",
+      unpublishedServices: 1,
+      locale,
+    }),
+  "removed from a clinic": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_removed",
+      href: GIVEN.href,
+      clinicName: GIVEN.clinic,
+      memberName: GIVEN.expert,
+      role: "member",
+      name: GIVEN.expert,
+      locale,
+    }),
+  "removed from a clinic, services unpublished": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_removed",
+      href: GIVEN.href,
+      clinicName: GIVEN.clinic,
+      role: "member",
+      unpublishedServices: 2,
+      locale,
+    }),
+  "removed from a clinic, one service unpublished": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_removed",
+      href: GIVEN.href,
+      clinicName: GIVEN.clinic,
+      role: "member",
+      unpublishedServices: 1,
+      locale,
+    }),
+  "someone left a clinic, names not usable": (locale) =>
+    renderTeamMembership({
+      kind: "clinic.member_left",
+      href: GIVEN.href,
+      clinicName: "",
+      role: "member",
+      locale,
+    }),
   "payment failed": (locale) =>
     renderPaymentPayoutNotice({
       kind: "payment.failed",
@@ -772,7 +858,7 @@ describe("the list of emails above", () => {
         /export (?:async function|function|const) (render\w+)/g
       ),
     ].map((match) => match[1]!)
-    // The nine there are today; more are found by the pattern above.
+    // The ten there are today; more are found by the pattern above.
     expect(renderers).toEqual(
       expect.arrayContaining([
         "renderAuthEmail",
@@ -784,6 +870,7 @@ describe("the list of emails above", () => {
         "renderPartnerDecision",
         "renderClinicDecision",
         "renderPaymentPayoutNotice",
+        "renderTeamMembership",
       ])
     )
     for (const renderer of renderers) {

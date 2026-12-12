@@ -16,6 +16,7 @@ import {
   LIVE_HOLD_STATUSES,
   lockExpertProfilesForRemoval,
 } from "@eleva/db/queries/practice-closure"
+import { _emitTeamMembershipEvent } from "@eleva/db/queries/team-membership-events"
 import { toMembershipSeniority } from "./capabilities"
 import { invitationAcceptUrl } from "./invitation-accept-url"
 import { sendOrgInvitationEmail } from "./send-auth-email"
@@ -775,6 +776,15 @@ export async function removeTeamMember(input: {
         input.now
       )
       await input.afterRemove?.(tx)
+      // The person removed is told by email (11.11).
+      await _emitTeamMembershipEvent(tx, {
+        orgId: input.orgId,
+        type: "clinic.member_removed",
+        memberId: target.id,
+        userId: target.userId,
+        role: role === "admin" ? "admin" : "member",
+        unpublishedServices,
+      })
       await ctx.emit({
         entity: "membership",
         action: "removed",
@@ -829,6 +839,15 @@ export async function leaveTeam(input: {
         input.now
       )
       await input.afterRemove?.(tx)
+      // The owner and admins are told who left (11.11).
+      await _emitTeamMembershipEvent(tx, {
+        orgId: input.orgId,
+        type: "clinic.member_left",
+        memberId: target.id,
+        userId: target.userId,
+        role: role === "admin" ? "admin" : "member",
+        unpublishedServices,
+      })
       await ctx.emit({
         entity: "membership",
         action: "removed",

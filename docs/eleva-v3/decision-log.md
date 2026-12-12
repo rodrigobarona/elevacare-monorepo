@@ -32,6 +32,50 @@ Each entry should include:
 
 ## Current Entries
 
+### 2026-12-12: 11.11 People notices (active)
+
+- **Owner.** The founder (product); engineering keeps the code in `@eleva/auth`
+  (`team-members.ts`, `invitations.ts`, `server/clear-active-workspace.ts`), `@eleva/notifications`
+  (`send-team-membership.ts`) and `@eleva/email` (`templates/team-membership.tsx`).
+- **What shipped.** Three notification kinds, each with an EN/PT/ES email: `clinic.member_joined`
+  and `clinic.member_left` go to the clinic's owner and admins (email and inbox notice, never to the
+  person the notice is about); `clinic.member_removed` goes to the person removed (email only: they
+  have no inbox in the clinic any more). Each is a domain event written in the same transaction as
+  the change and its audit row (joining from the invitation hook, clinics only; leaving and removal
+  in `leaveTeam` and `removeTeamMember`), so a change is never saved without its notice queued. The
+  event key is `{kind}:{memberId}`, so a retried write queues nothing twice. Migration `0080` adds
+  the three kinds to both notification checks.
+- **The words.** The managers' notices name the person, the role and the clinic, and say what it
+  means for them: a new expert takes a seat when they publish their first service; someone who left
+  had their published services taken off the clinic's pages, so the seat is free again (said only
+  when there were services). The removed person's email says they no longer have access to the
+  clinic, that their account and Space stay as they are, and to talk to the clinic if it looks wrong;
+  its button opens Eleva, not the clinic. References `11-team/28` (Postman: what stays yours) and
+  `11-team/29` (Bonsai: removal names its consequence).
+- **Active workspace cleared.** After a removal or a leave, the API moves every session of that
+  person whose active workspace is the clinic to their default workspace (their Space, else the
+  oldest membership), through Better Auth's own session store (`internalAdapter.listSessions` /
+  `updateSession`, Redis in production). It runs after the commit; if it fails, nothing is refused
+  that was not already refused. A browser can keep the old choice in its signed session cookie for up
+  to five minutes (the cookie cache); every request in that time is still refused, as each one
+  checks membership.
+- **Keys need no change.** API keys belong to the person, not to a workspace: every request resolves
+  its workspace and checks the membership again, so a removed person's key stops reaching the clinic
+  the moment the membership is gone. Revoking the person's keys would also cut them off from their
+  own practice, so it is not done.
+- **No other way round.** Better Auth's own `/organization/leave` is disabled, and its member
+  removal, role change and invitation renewal are refused for clinics, so every change goes through
+  the functions that queue the notice.
+- **Not in this slice.** No notice when a role changes (the person sees it in the Team page); no
+  notice to the clinic when an invitation is declined.
+- **Operator step.** Apply migration `0080_team_membership_kinds` to the production Neon primary
+  (unpooled URL) when this merges; until then those notices fail their check and are retried.
+- **Review panel.** UI 8.7 (the branded email kit, the detail card only where it adds the person and
+  role), UX and writing 8.8 (what changed, what it means, what stays, one next step; no line repeats
+  the title), trust, legal and accessibility 8.6 (names made safe for email, no health data, says
+  why the reader got it; the five-minute cookie window above is the open point). Captures:
+  `captures/2026-12-12-11-11-team-notices-after/11-team/19-email-*`.
+
 ### 2026-12-11: 11.8 The clinic's Billing page (active)
 
 - **Owner.** The founder (product); engineering keeps the code in `@eleva/billing`

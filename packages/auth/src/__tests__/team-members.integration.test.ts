@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { auth, db, main, withOrgContext } from "@eleva/db"
 import { lockOpenExpertProfile } from "@eleva/db/queries/practice-closure"
+import { recordInvitationResponse } from "../invitations"
 import {
   setAuthTransactionalMailer,
   type AuthTransactionalMailer,
@@ -205,6 +206,31 @@ describe.skipIf(!enabled || !databaseUrl)(
           capabilityHash: "0".repeat(64),
         })
     })
+
+    /** The membership notices queued for one member row, with delivery. */
+    async function notices(memberRowId: string) {
+      return db()
+        .select({
+          type: main.domainEventsOutbox.type,
+          payload: main.domainEventsOutbox.payload,
+          subscriberId: main.domainEventDeliveries.subscriberId,
+          status: main.domainEventDeliveries.status,
+        })
+        .from(main.domainEventsOutbox)
+        .innerJoin(
+          main.domainEventDeliveries,
+          eq(main.domainEventDeliveries.eventId, main.domainEventsOutbox.id)
+        )
+        .where(
+          and(
+            eq(main.domainEventsOutbox.orgId, orgId),
+            eq(
+              main.domainEventsOutbox.idempotencyKey,
+              sql`${main.domainEventsOutbox.type} || ':' || ${memberRowId}`
+            )
+          )
+        )
+    }
 
     afterAll(async () => {
       await db()
@@ -711,6 +737,44 @@ describe.skipIf(!enabled || !databaseUrl)(
       expect(audit).toHaveLength(3)
     })
 
+    it("tells the owner and admins once when someone accepts an invitation", async () => {
+      // Better Auth has written the membership; the hook records the answer.
+      const joined = await memberId(secondAdmin)
+      const answer = {
+        orgId,
+        userId: secondAdmin,
+        invitationId: randomUUID(),
+        role: "admin",
+        memberId: joined,
+        outcome: "accepted" as const,
+      }
+      await recordInvitationResponse(answer)
+      // A second call (the hook's retry after a write that did commit)
+      // queues nothing more.
+      await recordInvitationResponse(answer)
+      expect(await notices(joined)).toEqual([
+        {
+          type: "clinic.member_joined",
+          payload: {
+            memberId: joined,
+            userId: secondAdmin,
+            role: "admin",
+            unpublishedServices: 0,
+          },
+          subscriberId: "send-notification",
+          status: "pending",
+        },
+      ])
+      // Declining tells nobody.
+      await recordInvitationResponse({
+        ...answer,
+        invitationId: randomUUID(),
+        memberId: undefined,
+        outcome: "rejected",
+      })
+      expect(await notices(joined)).toHaveLength(1)
+    })
+
     it("lets an admin remove another admin (F-07)", async () => {
       const target = await memberId(secondAdmin)
       await removeTeamMember({ orgId, actorUserId: admin, memberId: target })
@@ -750,6 +814,20 @@ describe.skipIf(!enabled || !databaseUrl)(
         )
       expect(audit?.actor).toBe(leaver)
       expect(audit?.payload).toMatchObject({ left: true })
+      // The owner and admins are told, in the same transaction (11.11).
+      expect(await notices(leaverMemberId)).toEqual([
+        {
+          type: "clinic.member_left",
+          payload: {
+            memberId: leaverMemberId,
+            userId: leaver,
+            role: "member",
+            unpublishedServices: 0,
+          },
+          subscriberId: "send-notification",
+          status: "pending",
+        },
+      ])
     })
 
     it("keeps a member with a session booked or a slot being paid for", async () => {
@@ -831,6 +909,20 @@ describe.skipIf(!enabled || !databaseUrl)(
           )
         )
       expect(audit).toHaveLength(1)
+      // The clinician is told they were removed (11.11).
+      expect(await notices(clinicianMemberId)).toEqual([
+        {
+          type: "clinic.member_removed",
+          payload: {
+            memberId: clinicianMemberId,
+            userId: clinician,
+            role: "member",
+            unpublishedServices: 1,
+          },
+          subscriberId: "send-notification",
+          status: "pending",
+        },
+      ])
     })
 
     it("stops a caller who no longer manages the clinic", async () => {

@@ -1,6 +1,7 @@
 import { RemoveTeamMemberResponseSchema } from "@eleva/api-client"
 import { leaveTeam } from "@eleva/auth"
 import { enqueueSeatSync, markSeatSyncPending } from "@eleva/billing/server"
+import { clearActiveWorkspace } from "@eleva/auth/server/auth"
 import { logError } from "@eleva/observability"
 import { corsHeaders } from "@/lib/cors"
 import { rejectUnexpectedBody } from "@/lib/empty-body"
@@ -54,6 +55,14 @@ export async function POST(request: Request, context: Context) {
     await enqueueSeatSync(caller.orgId, caller.userId)
   } catch (err) {
     logError("[teams] seat sync pending after leaving", err)
+  }
+  // Their sessions that had the clinic open move to their own Space: the
+  // clinic would refuse them now. A failure here refuses nothing more, as
+  // each request checks membership again.
+  try {
+    await clearActiveWorkspace({ userId: caller.userId, orgId: caller.orgId })
+  } catch (err) {
+    logError("[teams] active workspace not cleared after leaving", err)
   }
   return secureJson(RemoveTeamMemberResponseSchema.parse(left), {
     status: 200,

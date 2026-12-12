@@ -40,15 +40,18 @@ describe("migration journal helpers", () => {
     const folder = resolve(import.meta.dirname, "../migrations/main")
     const migrations = readPreparedMigrations(folder)
     const last = migrations.at(-1)
-    expect(last?.tag).toBe("0079_clinic_decision_kinds")
+    expect(last?.tag).toBe("0080_team_membership_kinds")
     // Two checks, each dropped and added again: four statements, and the
-    // three clinic kinds are in both.
+    // three membership kinds are in both, beside the decision kinds.
     expect(last?.statements).toHaveLength(4)
     expect(
       last?.statements.filter((statement) =>
-        ["clinic.verified", "clinic.needs_changes", "clinic.rejected"].every(
-          (kind) => statement.includes(`'${kind}'`)
-        )
+        [
+          "clinic.verified",
+          "clinic.member_joined",
+          "clinic.member_left",
+          "clinic.member_removed",
+        ].every((kind) => statement.includes(`'${kind}'`))
       )
     ).toHaveLength(2)
     const reminders = migrations.find(
